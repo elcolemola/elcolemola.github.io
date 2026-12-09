@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Webs de la clase</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#app">Saltar al contenido</a>
+  <header class="top">
+    <nav class="top-in" aria-label="Principal">
+      <a href="#/" class="brand"><span class="brand-icon" aria-hidden="true">🌍</span> Webs de la clase</a>
+      <div class="top-actions" id="top-actions"></div>
+    </nav>
+    <p class="pub-state" id="pub-state" role="status" aria-live="polite" hidden></p>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <footer class="foot">Webs de la clase · se pueden ver desde cualquier sitio</footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="dialog" aria-labelledby="dlg-title" aria-describedby="dlg-text">
+    <form method="dialog" id="dlg-form">
+      <h2 id="dlg-title"></h2>
+      <p id="dlg-text"></p>
+      <div id="dlg-field" hidden>
+        <label for="dlg-input" id="dlg-label"></label>
+        <input id="dlg-input" autocomplete="off">
+        <p class="field-error" id="dlg-error" role="alert"></p>
+      </div>
+      <label class="dlg-check" id="dlg-check" hidden><input type="checkbox" id="dlg-check-input"> <span id="dlg-check-label"></span></label>
+      <div class="actions end">
+        <button class="btn" value="cancel" type="button" id="dlg-cancel">Cancelar</button>
+        <button class="btn primary" value="ok" id="dlg-ok">Aceptar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.5.2/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js" integrity="sha384-DdGlNq+wVXAn83gXqwyeFHB7iyXy6L0rLrNzgDmhKWPjiJLg9vj6qosYmZmkMfQ+" crossorigin="anonymous" defer></script>
+  <script src="gh.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
