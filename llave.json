@@ -6,10 +6,13 @@
       "nombre": "Profe principal",
       "rol": "jefe",
       "iter": 600000,
-      "salt": "ftolrunYnKmNh9g+h6UpeQ==",
-      "iv": "PN9ObN9Lq7xjaDWD",
-      "data": "cUrI4lSMr0jxH7Sv6O3hu0V7/fjwGQTYqrtyPaZOfR/vX+jzAhwLSmkIZ9bcxik+C5Kfotsottd6fHntPwzU3OukyYutn5XsdW7c/kJ5ebafiB6N6gZwSKyvIhx7OqyLiK100Sxelzn6MhNd1A==",
-      "updatedAt": "2026-12-10T11:25:09.053Z"
+      "salt": "bKBx9tA2MghBRbTCdBqjlg==",
+      "iv": "ZSVaYXKmq08gPWNq",
+      "data": "pseaC4X7h+NmRsmqek2ybkyVJnlURk7bgYMPvW0PNH8gSNX+aE1HZeTKkXza+Xx0sMebPzhKbZdVy4oDZM7JyFiz2KpJch4cvWy17b1RNtYM9PjT5Mp1Jcd7Zfk8BJUnoc8jcKMeNQO1554QaA==",
+      "updatedAt": "2026-12-10T21:44:14.721Z",
+      "pub": "cg-Y8v4RS3bjNBGCNvvJD2eU3Gbw93YNvgcF_G_UnmI",
+      "fiv": "weDdd+e6nyS0GMkc",
+      "fdata": "Dh/ifMz6fkfNoP5haOzudl54A1fO5thWp/7zqWX8LT8BYfZZrmKDaFfsPt5JTs4K"
     },
     {
       "id": "b65411fd",
