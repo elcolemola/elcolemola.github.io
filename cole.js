@@ -4,6 +4,8 @@ const $app = document.getElementById('app');
 let COLE = null;      // cole.json: título, cursos y asignaturas
 let LISTA = [];       // materiales.json
 let AVISOS = [];      // avisos.json: tablón de avisos
+let EXAMENES = [];    // examenes.json: fechas de exámenes
+let INFO = [];        // info.json: información importante (fija)
 
 // ---------- Utilidades ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -211,8 +213,9 @@ async function entrar() {
   return alEntrar(true);
 }
 async function cargarFresco() {
-  const [l, c, a] = await Promise.all([Nube.fresco(), Nube.leer('cole.json', COLE), Nube.leer('avisos.json', { avisos: AVISOS })]);
-  LISTA = l; COLE = c; AVISOS = a.avisos || [];
+  const [l, c, a, ex, inf] = await Promise.all([Nube.fresco(), Nube.leer('cole.json', COLE), Nube.leer('avisos.json', { avisos: AVISOS }),
+    Nube.leer('examenes.json', { examenes: EXAMENES }), Nube.leer('info.json', { info: INFO })]);
+  LISTA = l; COLE = c; AVISOS = a.avisos || []; EXAMENES = ex.examenes || []; INFO = inf.info || [];
 }
 async function alEntrar(silencioso) {
   try { await cargarFresco(); } catch { /* se queda lo publicado */ }
@@ -316,7 +319,7 @@ function marco({ titulo, color = '#ef476f', portada = false }) {
 }
 function animarEntrada(el = $app) {
   if (el === $app) { $app.classList.remove('entra'); void $app.offsetWidth; $app.classList.add('entra'); }
-  el.querySelectorAll('.cursos > li, .asignaturas > li, .materiales > li, .avisos > li').forEach((li, i) => li.style.setProperty('--i', Math.min(i, 14)));
+  el.querySelectorAll('.cursos > li, .asignaturas > li, .materiales > li, .avisos > li, .examenes > li, .infos > li').forEach((li, i) => li.style.setProperty('--i', Math.min(i, 14)));
 }
 
 // ---------- Tablón de avisos ----------
@@ -337,6 +340,234 @@ function tablon(cursoSlug) {
         ${admin ? `<div class="mat-ops"><button class="boton mini" data-aviso-editar="${esc(a.id)}" type="button">✏️ Cambiar</button><button class="boton mini peligro" data-aviso-borrar="${esc(a.id)}" type="button">🗑️ Quitar</button></div>` : ''}
       </li>`; }).join('')}</ul>` : '<p class="pista">No hay avisos. Los que pongas aquí los verán las familias en la portada.</p>'}
   </section>`;
+}
+
+// ---------- Exámenes ----------
+const diasHasta = (f) => Math.round((new Date(f + 'T12:00') - new Date(hoy() + 'T12:00')) / 864e5);
+function cuentaAtras(f) {
+  const d = diasHasta(f);
+  return d < 0 ? (d === -1 ? 'Fue ayer' : `Hace ${-d} días`) : d === 0 ? '¡Es hoy!' : d === 1 ? '¡Mañana!' : d < 7 ? `En ${d} días` : d < 14 ? 'En 1 semana' : `En ${Math.floor(d / 7)} semanas`;
+}
+const puedeExamen = (e) => esJefe() || (!!yo() && e.autor === yo().id);
+const ordenExamen = (a, b) => a.fecha.localeCompare(b.fecha) || (a.curso || '').localeCompare(b.curso || '');
+const examenesDe = (cs, as, pasados = false) => EXAMENES.filter((e) => (!cs || e.curso === cs) && (!as || e.asig === as) && (pasados ? e.fecha < hoy() : e.fecha >= hoy()));
+function nombreExamen(e, conCurso = true) {
+  const c = curso(e.curso), a = e.asig && asignatura(e.asig);
+  return `Examen de ${a ? a.carpeta : 'clase'}${e.titulo ? `: ${e.titulo}` : ''}${conCurso && c ? ` (${c.comun ? c.nombre : c.nombre + ' Primaria'})` : ''}`;
+}
+function tarjetaExamen(e, { conCurso = true } = {}) {
+  const c = curso(e.curso), a = e.asig && asignatura(e.asig), d = new Date(e.fecha + 'T12:00'), n = diasHasta(e.fecha);
+  const id = esc(e.id);
+  return `<li class="examen${n < 0 ? ' pasado' : n <= 2 ? ' pronto' : ''}" style="--a:${a?.color || c?.color || '#3b8fe6'}">
+    <span class="ex-fecha" aria-hidden="true"><small>${d.toLocaleDateString('es-ES', { weekday: 'short' })}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('es-ES', { month: 'short' })}</small></span>
+    <span class="ex-texto">
+      <strong>${a ? `${esc(a.icono)} ${esc(a.carpeta)}` : '📝 Examen'}</strong>
+      ${e.titulo ? `<span class="ex-tema">${esc(e.titulo)}</span>` : ''}
+      <small>${conCurso && c ? `<span class="ex-curso" style="--c:${c.color}">${esc(corto(c))}</span>` : ''}<span class="ex-cuenta">${cuentaAtras(e.fecha)}</span><span class="sr">, ${d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</span>${Nube.isAdmin() && e.por ? ` · por ${esc(e.por)}` : ''}</small>
+      ${e.notas ? `<span class="ex-notas">${enlazar(e.notas)}</span>` : ''}
+    </span>
+    <span class="ex-ops">${n >= 0 ? `<button class="boton mini" type="button" data-ics="${id}" title="Añadir a mi calendario" aria-label="Añadir a mi calendario">📅</button>` : ''}
+      ${puedeExamen(e) ? `<button class="boton mini" type="button" data-examen-editar="${id}" title="Cambiar" aria-label="Cambiar">✏️</button><button class="boton mini peligro" type="button" data-examen-borrar="${id}" title="Quitar" aria-label="Quitar">🗑️</button>` : ''}</span>
+  </li>`;
+}
+function tablonExamenes(cs = '', as = '', { limite = 0 } = {}) {
+  const profe = Nube.isAdmin();
+  const l = examenesDe(cs, as).sort(ordenExamen);
+  if (!l.length && !profe) return '';
+  const vis = limite ? l.slice(0, limite) : l;
+  return `<section class="tablon tablon-ex" aria-label="Próximos exámenes">
+    <div class="tablon-cab"><h2 class="seccion">📅 Próximos exámenes</h2><div class="cab-ops">
+      ${l.length ? `<button class="boton peque" type="button" data-ics-todos="${esc(cs)}|${esc(as)}" title="Descarga las fechas para el calendario del móvil o del ordenador">📲 Al calendario</button>` : ''}
+      ${!cs ? '<a class="boton peque" href="#/examenes">🗓️ Ver todos</a>' : ''}
+      ${profe ? `<button class="boton peque principal" type="button" data-examen-nuevo="${esc(cs)}|${esc(as)}">➕ Nuevo examen</button>` : ''}</div></div>
+    ${l.length ? `<ul class="examenes">${vis.map((e) => tarjetaExamen(e, { conCurso: !cs })).join('')}</ul>
+      ${limite && l.length > limite ? `<p class="mas"><a href="#/examenes">Ver los ${l.length} exámenes →</a></p>` : ''}`
+      : '<p class="pista">No hay exámenes apuntados. Los que pongas aquí los verán las familias.</p>'}
+  </section>`;
+}
+// Archivo .ics: lo abre el calendario del móvil o del ordenador
+function descargarCalendario(lista, nombre) {
+  if (!lista.length) return toast('No hay exámenes que añadir.', true);
+  const dia = (f) => f.replace(/-/g, '');
+  const siguiente = (f) => { const x = new Date(f + 'T12:00'); x.setDate(x.getDate() + 1); return dia(x.toLocaleDateString('sv')); };
+  const t = (v) => String(v).replace(/[\\;,]/g, (m) => '\\' + m).replace(/\r?\n/g, '\\n');
+  const sello = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const eventos = lista.map((e) => ['BEGIN:VEVENT', `UID:${e.id}-${e.fecha}@${location.host || 'mi-cole'}`, `DTSTAMP:${sello}`,
+    `DTSTART;VALUE=DATE:${dia(e.fecha)}`, `DTEND;VALUE=DATE:${siguiente(e.fecha)}`, `SUMMARY:${t('📝 ' + nombreExamen(e))}`,
+    `DESCRIPTION:${t([e.notas, `${COLE.titulo}: ${Nube.config.base}#/${e.curso}${e.asig ? '/' + e.asig : ''}`].filter(Boolean).join('\n\n'))}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT6H', 'ACTION:DISPLAY', `DESCRIPTION:${t('Mañana: ' + nombreExamen(e))}`, 'END:VALARM', 'END:VEVENT'].join('\r\n'));
+  const doblar = (linea) => { // líneas de máximo 75 bytes, como pide el estándar
+    const te = new TextEncoder(), partes = []; let cur = '', n = 0;
+    for (const ch of linea) { const b = te.encode(ch).length; if (n + b > 74) { partes.push(cur); cur = ' '; n = 1; } cur += ch; n += b; }
+    return [...partes, cur].join('\r\n');
+  };
+  const txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${t(COLE.titulo)}//ES`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...eventos, 'END:VCALENDAR'].join('\r\n').split('\r\n').map(doblar).join('\r\n') + '\r\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar;charset=utf-8' }));
+  a.download = `${nombre.replace(/[^\p{L}\p{N} .-]+/gu, '').trim() || 'examenes'}.ics`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(lista.length === 1 ? '📅 Ábrelo para añadirlo a tu calendario (te avisará el día antes).' : `📅 Ábrelo para añadir ${lista.length} exámenes a tu calendario (te avisará el día antes).`);
+}
+async function guardarExamenes(message, fn) {
+  const r = await run(() => Nube.commit({ message, json: { 'examenes.json': { fn: (d) => ({ examenes: fn(d.examenes || []).sort(ordenExamen) }), vacio: { examenes: [] } } } }));
+  EXAMENES = r['examenes.json'].examenes;
+  vigilarPublicacion();
+  ruta();
+}
+async function editarExamen(id, cs = '', as = '') {
+  const e = EXAMENES.find((x) => x.id === id) || { curso: cs || pref.get('ultimo-curso-ex', ''), asig: as, fecha: '', titulo: '', notas: '' };
+  if (id && !puedeExamen(e)) return;
+  const cursosEx = COLE.cursos.filter((c) => !c.comun);
+  const opAsig = [['', '— Otra o varias —'], ...COLE.asignaturas.map((a) => [a.slug, `${a.icono} ${a.carpeta}`])];
+  const r = await dialogo({
+    title: id ? '✏️ Cambiar examen' : '📅 Nuevo examen',
+    html: 'Lo verán las familias en la portada y en la página del curso, con una cuenta atrás. Desaparece solo cuando pasa la fecha.',
+    fields: [
+      { name: 'curso', label: 'Curso', type: 'select', value: e.curso || cursosEx[0]?.slug, options: COLE.cursos.map((c) => [c.slug, nombreCurso(c)]) },
+      { name: 'asig', label: 'Asignatura', type: 'select', value: e.asig || '', options: opAsig, optional: true },
+      { name: 'fecha', label: 'Día del examen', type: 'date', value: e.fecha },
+      { name: 'titulo', label: 'Qué entra', value: e.titulo, placeholder: 'Por ejemplo: Tema 4 – Las figuras geométricas', optional: true },
+      { name: 'notas', label: 'Notas para las familias', type: 'textarea', value: e.notas, placeholder: 'Por ejemplo: Traed regla y compás. Repasad las fichas 1, 2 y 3.', optional: true },
+    ],
+    ok: id ? 'Guardar' : 'Apuntar examen', ancho: true,
+    validate: (v) => {
+      if (!v.fecha) return 'Elige el día del examen.';
+      if (!id && v.fecha < hoy()) return 'Esa fecha ya ha pasado.';
+      const c = curso(v.curso);
+      if (v.asig && c && !asignaturasDe(c).some((a) => a.slug === v.asig)) return `${asignatura(v.asig)?.carpeta || 'Esa asignatura'} no está en ${nombreCurso(c)}. Elige otra o «Otra o varias».`;
+      if (!v.asig && !v.titulo) return 'Elige la asignatura o escribe qué entra.';
+      return (v.notas || '').length > 800 ? 'Las notas son demasiado largas (máximo 800 letras).' : '';
+    },
+  });
+  if (!r) return;
+  pref.set('ultimo-curso-ex', r.curso);
+  const nuevo = { ...e, id: id || crypto.randomUUID().slice(0, 8), curso: r.curso, asig: r.asig, fecha: r.fecha, titulo: (r.titulo || '').slice(0, 140), notas: (r.notas || '').slice(0, 800),
+    ...(id ? {} : { autor: yo().id, por: yo().nombre, creado: new Date().toISOString() }) };
+  try {
+    await guardarExamenes(`${id ? 'Cambia' : 'Apunta'} ${nombreExamen(nuevo)} el ${r.fecha}`, (l) => (id ? l.map((x) => (x.id === id ? nuevo : x)) : [...l, nuevo]));
+    toast(id ? 'Examen cambiado.' : `📅 Apuntado: ${nombreExamen(nuevo)}, ${fmtDia(r.fecha)}.`);
+  } catch (err) { toast(err.message, true); }
+}
+async function borrarExamen(id) {
+  const e = EXAMENES.find((x) => x.id === id);
+  if (!e || !puedeExamen(e)) return;
+  if (!(await dialogo({ title: '¿Quitar este examen?', html: `<b>${esc(nombreExamen(e))}</b>, ${esc(fmtDia(e.fecha))}.`, ok: 'Quitar', danger: true }))) return;
+  try {
+    await guardarExamenes(`Quita ${nombreExamen(e)}`, (l) => l.filter((x) => x.id !== id));
+    toast('Examen quitado.', false, { texto: '↩️ Deshacer', fn: () => guardarExamenes('Recupera un examen', (l) => [...l, e]).catch((err) => toast(err.message, true)) });
+  } catch (err) { toast(err.message, true); }
+}
+function paginaExamenes() {
+  marco({ titulo: 'Exámenes', color: '#3b8fe6' });
+  migas([['📅 Exámenes']]);
+  const filtro = curso(pref.get('filtro-ex', '')) ? pref.get('filtro-ex', '') : '';
+  const cs = COLE.cursos.filter((c) => EXAMENES.some((e) => e.curso === c.slug));
+  const prox = examenesDe(filtro).sort(ordenExamen), pasados = examenesDe(filtro, '', true).sort((a, b) => ordenExamen(b, a));
+  const porMes = prox.reduce((o, e) => { const k = e.fecha.slice(0, 7); (o[k] = o[k] || []).push(e); return o; }, {});
+  const mes = (k) => { const t = new Date(k + '-15T12:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
+  $app.innerHTML = `<header class="cabecera" style="--c:#3b8fe6"><span class="emoji grande">📅</span>
+      <div class="cab-texto"><p class="antetitulo">Calendario</p><h1>Exámenes</h1><p class="cuenta">${prox.length === 1 ? '1 próximo examen' : `${prox.length} próximos exámenes`}</p></div>
+      ${botonCompartir()}</header>
+    <div class="herramientas">
+      ${cs.length > 1 ? `<div class="chips" role="group" aria-label="Curso"><button type="button" class="chip${filtro ? '' : ' on'}" data-filtro-ex="">Todos</button>${cs.map((c) => `<button type="button" class="chip${filtro === c.slug ? ' on' : ''}" data-filtro-ex="${c.slug}" style="--c:${c.color}">${esc(corto(c))}</button>`).join('')}</div>` : ''}
+      <div class="cab-ops">${prox.length ? `<button class="boton peque" type="button" data-ics-todos="${esc(filtro)}|">📲 Todo al calendario</button>` : ''}
+      ${Nube.isAdmin() ? `<button class="boton peque principal" type="button" data-examen-nuevo="${esc(filtro)}|">➕ Nuevo examen</button>` : ''}</div>
+    </div>
+    ${prox.length ? Object.entries(porMes).map(([k, l]) => `<h2 class="seccion">${esc(mes(k))}</h2><ul class="examenes">${l.map((e) => tarjetaExamen(e, { conCurso: !filtro })).join('')}</ul>`).join('')
+      : '<div class="vacio"><span>🏖️</span><p>No hay exámenes a la vista.</p></div>'}
+    ${pasados.length ? `<details class="pasados"><summary>Exámenes que ya han pasado (${pasados.length})</summary><ul class="examenes">${pasados.map((e) => tarjetaExamen(e, { conCurso: !filtro })).join('')}</ul></details>` : ''}`;
+  $app.querySelectorAll('[data-filtro-ex]').forEach((b) => (b.onclick = () => { pref.set('filtro-ex', b.dataset.filtroEx); paginaExamenes(); animarEntrada(); }));
+}
+
+// ---------- Información importante (fija; solo el profe principal la cambia) ----------
+const COLORES_INFO = ['#3b8fe6', '#2ec27e', '#f7c531', '#ff9f43', '#f15bb5', '#9b5de5', '#ff6b6b', '#00b4d8'];
+function tarjetaInfo(x, i, todos) {
+  const c = x.curso && curso(x.curso), admin = esJefe(), largo = (x.texto || '').length > 260 || (x.texto || '').split('\n').length > 5;
+  const id = esc(x.id), pos = todos.indexOf(x);
+  return `<li class="info${largo ? ' larga' : ''}" style="--a:${x.color || COLORES_INFO[i % COLORES_INFO.length]}">
+    <h3><span class="info-emoji">${esc(x.emoji || 'ℹ️')}</span> ${esc(x.titulo)}</h3>
+    ${c ? `<span class="ex-curso" style="--c:${c.color}">${esc(nombreCurso(c))}</span>` : ''}
+    <div class="info-texto">${enlazar(x.texto || '').replace(/\n/g, '<br>')}</div>
+    ${largo ? '<button class="leer-mas" type="button" data-leer-mas aria-expanded="false">Leer más ▾</button>' : ''}
+    ${admin ? `<div class="mat-ops"><button class="boton mini" type="button" data-info-editar="${id}">✏️ Cambiar</button>
+      ${pos > 0 ? `<button class="boton mini" type="button" data-info-mover="${id}|-1" title="Subir" aria-label="Subir">⬆️</button>` : ''}
+      ${pos < todos.length - 1 ? `<button class="boton mini" type="button" data-info-mover="${id}|1" title="Bajar" aria-label="Bajar">⬇️</button>` : ''}
+      <button class="boton mini peligro" type="button" data-info-borrar="${id}">🗑️ Quitar</button></div>` : ''}
+  </li>`;
+}
+function tablonInfo(cs = '', { todo = false } = {}) {
+  const admin = esJefe();
+  const l = INFO.filter((x) => todo || (cs ? x.curso === cs : !x.curso));
+  const otras = !cs && !todo ? INFO.filter((x) => x.curso).length : 0;
+  if (!l.length && !admin && !otras) return '';
+  return `<section class="tablon tablon-info" aria-label="Información">
+    <div class="tablon-cab"><h2 class="seccion">ℹ️ Información${cs ? ' del curso' : todo ? '' : ' importante'}</h2><div class="cab-ops">
+      ${!cs && !todo && (otras || l.length) ? '<a class="boton peque" href="#/info">📖 Ver toda</a>' : ''}
+      ${admin ? `<button class="boton peque principal" type="button" data-info-nuevo="${esc(cs)}">➕ Nueva información</button>` : ''}</div></div>
+    ${l.length ? `<ul class="infos">${l.map((x, i) => tarjetaInfo(x, i, INFO)).join('')}</ul>`
+      : admin ? '<p class="pista">Aquí puedes poner información que no caduca: horario, contacto, material que hay que traer, normas, enlaces útiles…</p>' : ''}
+    ${otras && !l.length ? `<p class="pista">Hay información de cada curso en <a href="#/info">Información</a>.</p>` : ''}
+  </section>`;
+}
+async function guardarInfo(message, fn) {
+  const r = await run(() => Nube.commit({ message, json: { 'info.json': { fn: (d) => ({ info: fn(d.info || []) }), vacio: { info: [] } } } }));
+  INFO = r['info.json'].info;
+  vigilarPublicacion();
+  ruta();
+}
+async function editarInfo(id, cs = '') {
+  if (!esJefe()) return;
+  const x = INFO.find((y) => y.id === id) || { titulo: '', texto: '', emoji: 'ℹ️', curso: cs, color: '' };
+  const r = await dialogo({
+    title: id ? '✏️ Cambiar información' : 'ℹ️ Nueva información',
+    html: 'Información que no caduca: horario, contacto, normas, material, enlaces útiles… Los enlaces que escribas se podrán pulsar. Para avisos con fecha usa mejor el 📌 tablón de avisos.',
+    fields: [
+      { name: 'titulo', label: 'Título', value: x.titulo, placeholder: 'Por ejemplo: Horario de clase' },
+      { name: 'emoji', label: 'Dibujo', value: x.emoji, list: ['ℹ️', '🕘', '📞', '✉️', '🎒', '📋', '🍽️', '🚌', '🏫', '📚', '💻', '🧑‍⚕️', '🩳', '🔗', '⭐', '❤️'] },
+      { name: 'texto', label: 'Texto', type: 'textarea', value: x.texto, placeholder: 'Escribe aquí. Puedes usar varias líneas.' },
+      { name: 'curso', label: 'Para', type: 'select', value: x.curso || '', options: [['', 'Todo el cole (sale en la portada)'], ...COLE.cursos.map((c) => [c.slug, nombreCurso(c)])] },
+      { name: 'color', label: 'Color', type: 'color', value: x.color || COLORES_INFO[INFO.length % COLORES_INFO.length] },
+    ],
+    ok: id ? 'Guardar' : 'Publicar', ancho: true,
+    validate: (v) => (!v.titulo ? 'Escribe un título.' : !v.texto ? 'Escribe el texto.' : v.texto.length > 3000 ? 'Es demasiado largo (máximo 3000 letras).' : ''),
+  });
+  if (!r) return;
+  const nuevo = { ...x, id: id || crypto.randomUUID().slice(0, 8), titulo: r.titulo.slice(0, 100), texto: r.texto, emoji: [...r.emoji].slice(0, 2).join('') || 'ℹ️', curso: r.curso, color: r.color, fecha: new Date().toISOString() };
+  try {
+    await guardarInfo(`${id ? 'Cambia' : 'Añade'} la información «${nuevo.titulo}»`, (l) => (id ? l.map((y) => (y.id === id ? nuevo : y)) : [...l, nuevo]));
+    toast(id ? 'Información cambiada.' : 'ℹ️ Información publicada.');
+  } catch (err) { toast(err.message, true); }
+}
+async function moverInfo(id, d) {
+  try {
+    await guardarInfo('Ordena la información', (l) => {
+      const i = l.findIndex((y) => y.id === id), j = i + d;
+      if (i < 0 || j < 0 || j >= l.length) return l;
+      [l[i], l[j]] = [l[j], l[i]];
+      return l;
+    });
+  } catch (err) { toast(err.message, true); }
+}
+async function borrarInfo(id) {
+  const x = INFO.find((y) => y.id === id);
+  if (!x || !(await dialogo({ title: '¿Quitar esta información?', html: `<b>${esc(x.titulo)}</b>`, ok: 'Quitar', danger: true }))) return;
+  const pos = INFO.indexOf(x);
+  try {
+    await guardarInfo(`Quita la información «${x.titulo}»`, (l) => l.filter((y) => y.id !== id));
+    toast('Información quitada.', false, { texto: '↩️ Deshacer', fn: () => guardarInfo('Recupera información', (l) => [...l.slice(0, pos), x, ...l.slice(pos)]).catch((err) => toast(err.message, true)) });
+  } catch (err) { toast(err.message, true); }
+}
+function paginaInfo() {
+  marco({ titulo: 'Información', color: '#2ec27e' });
+  migas([['ℹ️ Información']]);
+  const grupos = [['', 'Para todo el cole'], ...COLE.cursos.map((c) => [c.slug, nombreCurso(c)])].map(([cs, t]) => [cs, t, INFO.filter((x) => (x.curso || '') === cs)]).filter(([, , l]) => l.length);
+  $app.innerHTML = `<header class="cabecera" style="--c:#2ec27e"><span class="emoji grande">ℹ️</span>
+      <div class="cab-texto"><p class="antetitulo">Para familias y alumnos</p><h1>Información</h1><p class="cuenta">${INFO.length === 1 ? '1 apartado' : `${INFO.length} apartados`}</p></div>
+      ${botonCompartir()}</header>
+    ${esJefe() ? '<div class="herramientas"><div class="cab-ops"><button class="boton peque principal" type="button" data-info-nuevo="">➕ Nueva información</button></div></div>' : ''}
+    ${grupos.length ? grupos.map(([, t, l]) => `<h2 class="seccion">${esc(t)}</h2><ul class="infos">${l.map((x, i) => tarjetaInfo(x, i, INFO)).join('')}</ul>`).join('')
+      : '<div class="vacio"><span>📭</span><p>Todavía no hay información.</p></div>'}`;
 }
 
 // ---------- Páginas ----------
@@ -374,6 +605,8 @@ function portada() {
 <section id="resultados" hidden aria-live="polite"><h2 class="seccion" id="res-titulo">Resultados</h2><ul class="materiales" id="lista"></ul><div class="vacio" id="nada" hidden><span>🤷</span><p>No hay nada que coincida.</p><p class="pista">Prueba con otra palabra o busca en todos los cursos.</p></div></section>
 <div id="inicio">
 ${tablon('')}
+${tablonExamenes('', '', { limite: 6 })}
+${tablonInfo('')}
 <h2 class="seccion">🎒 Elige tu curso</h2>
 <ul class="cursos">
 ${cs.map((c, i) => { const n = de(c.slug).length, nuevos = de(c.slug).filter(esNuevo).length; return `<li><a href="#/${c.slug}" style="--c:${c.color};--r:${[-2, 1.5, -1, 2, -1.5, 1][i % 6]}deg" class="${c.comun ? 'comun' : ''}">
@@ -428,6 +661,8 @@ function paginaCurso(c) {
       <div class="cab-texto"><p class="antetitulo">${esc(c.ciclo || 'Materiales')}</p><h1>${esc(nombreCurso(c))}</h1><p class="cuenta">${nMat(de(c.slug).length)}</p></div>
       ${botonCompartir()}</header>
     ${tablon(c.slug)}
+    ${c.comun ? '' : tablonExamenes(c.slug)}
+    ${tablonInfo(c.slug)}
     ${asigs.length ? `<h2 class="seccion">📚 Asignaturas</h2><ul class="asignaturas">${asigs.map((a, i) => { const ms = de(c.slug, a.slug), n = ms.length, nuevos = ms.filter(esNuevo).length; return `<li><a href="#/${c.slug}/${a.slug}" style="--a:${a.color};--r:${(i % 2 ? 1 : -1) * 0.8}deg" class="${n ? '' : 'sin'}">
       <span class="emoji">${esc(a.icono)}</span><strong>${esc(a.carpeta)}</strong><small>${n ? nMat(n) : 'vacía'}</small>${nuevos ? '<span class="punto" title="Hay cosas nuevas"></span>' : ''}</a></li>`; }).join('')}</ul>` : ''}
     ${c.comun ? subida(c, null) : ''}
@@ -444,6 +679,7 @@ function paginaAsignatura(c, a) {
   $app.innerHTML = `<header class="cabecera asig" style="--c:${a.color}"><span class="emoji grande">${esc(a.icono)}</span>
       <div class="cab-texto"><p class="antetitulo">${esc(nombreCurso(c))}</p><h1>${esc(a.carpeta)}</h1><p class="cuenta">${nMat(mats.length)}</p></div>
       ${botonCompartir()}</header>
+    ${tablonExamenes(c.slug, a.slug)}
     ${subida(c, a)}
     ${mats.length > 3 ? `<div class="herramientas">
       <div class="buscador mini"><span aria-hidden="true">🔎</span><input id="filtrar" type="search" placeholder="Buscar en ${esc(a.carpeta)}…" aria-label="Buscar en esta asignatura" autocomplete="off"></div>
@@ -1138,6 +1374,19 @@ document.addEventListener('click', (e) => {
   else if ((b = q('[data-destacar]'))) destacar(b.dataset.destacar);
   else if ((b = q('[data-version]'))) nuevaVersion(b.dataset.version);
   else if ((b = q('[data-aviso-nuevo]'))) editarAviso(null, b.dataset.avisoNuevo);
+  else if ((b = q('[data-examen-nuevo]'))) { const [cs, as] = b.dataset.examenNuevo.split('|'); editarExamen(null, cs, as); }
+  else if ((b = q('[data-examen-editar]'))) editarExamen(b.dataset.examenEditar);
+  else if ((b = q('[data-examen-borrar]'))) borrarExamen(b.dataset.examenBorrar);
+  else if ((b = q('[data-ics]'))) { const e = EXAMENES.find((x) => x.id === b.dataset.ics); if (e) descargarCalendario([e], nombreExamen(e)); }
+  else if ((b = q('[data-ics-todos]'))) {
+    const [cs, as] = b.dataset.icsTodos.split('|'), c = cs && curso(cs), a = as && asignatura(as);
+    descargarCalendario(examenesDe(cs, as).sort(ordenExamen), ['Exámenes', a && a.carpeta, c && nombreCurso(c)].filter(Boolean).join(' - '));
+  }
+  else if ((b = q('[data-info-nuevo]'))) editarInfo(null, b.dataset.infoNuevo);
+  else if ((b = q('[data-info-editar]'))) editarInfo(b.dataset.infoEditar);
+  else if ((b = q('[data-info-borrar]'))) borrarInfo(b.dataset.infoBorrar);
+  else if ((b = q('[data-info-mover]'))) { const [id, d] = b.dataset.infoMover.split('|'); moverInfo(id, +d); }
+  else if ((b = q('[data-leer-mas]'))) { const li = b.closest('.info'); const abierto = li.classList.toggle('abierta'); b.setAttribute('aria-expanded', abierto); b.textContent = abierto ? 'Leer menos ▴' : 'Leer más ▾'; }
   else if ((b = q('[data-aviso-editar]'))) editarAviso(b.dataset.avisoEditar);
   else if ((b = q('[data-aviso-borrar]'))) borrarAviso(b.dataset.avisoBorrar);
   else if ((b = q('[data-asig-editar]'))) editarAsignatura(b.dataset.asigEditar);
@@ -1210,6 +1459,8 @@ function pintarPagina([cs, as], forzar) {
   const c = cs && curso(cs);
   const a = c && as && asignaturasDe(c).find((x) => x.slug === as);
   if (cs === 'ajustes') paginaAjustes();
+  else if (cs === 'examenes' && !as) paginaExamenes();
+  else if (cs === 'info' && !as) paginaInfo();
   else if (a) paginaAsignatura(c, a);
   else if (c && !as) paginaCurso(c);
   else if (!cs) portada();
@@ -1235,7 +1486,8 @@ function aplicarCole() {
     $app.innerHTML = '<div class="vacio"><span>📡</span><p>No se ha podido cargar la web. Revisa la conexión y recarga la página.</p></div>';
     return;
   }
-  try { AVISOS = (await Nube.publico('avisos.json')).avisos || []; } catch { AVISOS = []; }
+  const [av, ex, inf] = await Promise.all(['avisos.json', 'examenes.json', 'info.json'].map((f) => Nube.publico(f).catch(() => ({}))));
+  AVISOS = av.avisos || []; EXAMENES = ex.examenes || []; INFO = inf.info || [];
   aplicarCole();
   pintarBarraProfe();
   if (Nube.isAdmin()) {

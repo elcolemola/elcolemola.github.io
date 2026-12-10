@@ -25,6 +25,11 @@ Cualquiera puede verla; solo el profe puede cambiarla.
 - ⚙️ Ajustes: nombre de la web, asignaturas (añadir, cambiar, ordenar, quitar), colores de los cursos y resumen.
 
 
+## Exámenes e información
+
+- **📅 Exámenes** (`examenes.json`): cualquier profe apunta fechas de examen; cada uno cambia o quita los suyos y el profe principal, todos. Salen en la portada, en el curso y en la asignatura con cuenta atrás, y desaparecen solos al pasar la fecha. Las familias pueden pulsar 📅 para añadirlos a su calendario (con aviso el día antes).
+- **ℹ️ Información** (`info.json`): apartados fijos (horario, contacto, material…) para todo el cole o para un curso. Solo el profe principal los cambia.
+
 ## Varios profes
 
 - **Profe principal (👑):** lo controla todo: subir, cambiar y borrar cualquier cosa, avisos, Ajustes y la lista de profes.
