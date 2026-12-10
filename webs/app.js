@@ -129,7 +129,8 @@ function ask({ title, text = '', html = '', label, type = 'text', value = '', pl
       if (result === false) opener?.focus?.();
       resolve(result);
     };
-    const onClose = () => finish(false);
+    // El evento «close» llega un momento después: si la ventana ya se ha vuelto a abrir, es de la anterior y se ignora.
+    const onClose = () => { if (!d.open) finish(false); };
     d.addEventListener('close', onClose);
     document.getElementById('dlg-cancel').onclick = () => finish(false);
     document.getElementById('dlg-form').onsubmit = (e) => {
@@ -145,29 +146,72 @@ function ask({ title, text = '', html = '', label, type = 'text', value = '', pl
   });
 }
 
-// ---------- Acceso del profe (llave de GitHub) ----------
+// ---------- Acceso del profe (contraseña propia; la llave de GitHub solo la primera vez) ----------
 async function login() {
+  let has = false;
+  try { has = await GH.hasPassword(); } catch { /* sin conexión: se prueba con la llave */ }
+  if (has) {
+    let error = '';
+    for (;;) {
+      let useKey = false;
+      const p = ask({
+        title: 'Acceso del profe',
+        html: 'Escribe tu <b>contraseña</b> para crear y cambiar webs.<br><small>¿La has olvidado? <a href="#" id="usar-llave">Entra con la llave de GitHub</a> y pon una nueva.</small>',
+        label: 'Contraseña', type: 'password', ok: 'Entrar', error,
+        check: 'Recordarme en este dispositivo (no lo marques en ordenadores compartidos)',
+      });
+      document.getElementById('usar-llave').onclick = (e) => { e.preventDefault(); useKey = true; document.getElementById('dialog').close(); };
+      const r = await p;
+      if (useKey) break;
+      if (!r) return false;
+      try {
+        await GH.loginPassword(r.value, r.checked);
+        renderHeader();
+        toast('¡Hola, profe! Ya puedes crear y cambiar webs.');
+        return true;
+      } catch (err) { error = err.message; if (err.status === 401) break; }
+    }
+  }
+  return loginWithKey(has);
+}
+async function loginWithKey(hadPassword) {
   let error = '';
   for (;;) {
     const r = await ask({
-      title: 'Acceso del profe',
-      html: 'Pega tu <b>llave de GitHub</b> para crear y cambiar webs. Solo funciona la llave de la cuenta dueña de estas webs.',
-      label: 'Llave de GitHub', type: 'password', placeholder: 'github_pat_…', ok: 'Entrar', error,
+      title: hadPassword ? 'Nueva contraseña: entra con tu llave' : 'Primera vez: entra con tu llave',
+      html: 'Pega tu <b>llave de GitHub</b> (empieza por <code>github_pat_</code>). Solo hace falta esta vez: después eliges <b>tu propia contraseña</b> y entrarás siempre con ella, desde cualquier dispositivo.',
+      label: 'Llave de GitHub', type: 'password', placeholder: 'github_pat_…', ok: 'Siguiente', error,
       check: 'Recordarme en este dispositivo (no lo marques en ordenadores compartidos)',
     });
     if (!r) return false;
-    try {
-      await GH.login(r.value, r.checked);
-      renderHeader();
-      toast('¡Hola, profe! Ya puedes crear y cambiar webs.');
-      return true;
-    } catch (err) { error = err.message; }
+    try { await GH.login(r.value, r.checked); break; } catch (err) { error = err.message; }
   }
+  renderHeader();
+  if (await choosePassword()) toast('¡Listo! A partir de ahora entra con tu contraseña.');
+  else toast('Has entrado con la llave. Puedes poner tu contraseña con el botón 🔑.');
+  return true;
+}
+async function choosePassword() {
+  const pw = await ask({
+    title: 'Elige tu contraseña',
+    html: 'La que tú quieras, de <b>al menos 10 caracteres</b>. Con ella solo tú podrás hacer cambios.<br><small>Que no sea fácil de adivinar: mejor una frase, por ejemplo «la-clase-de-5B-vuela».</small>',
+    label: 'Contraseña nueva', type: 'password', ok: 'Siguiente',
+    validate: (v) => (v.length < 10 ? 'Tiene que tener al menos 10 caracteres.' : ''),
+  });
+  if (!pw) return false;
+  const again = await ask({
+    title: 'Repite la contraseña', text: 'Escríbela otra vez para comprobar que no hay ningún error.',
+    label: 'Repite la contraseña', type: 'password', ok: 'Guardar contraseña',
+    validate: (v) => (v !== pw ? 'No coincide con la anterior. Escríbela otra vez.' : ''),
+  });
+  if (!again) return false;
+  try { await run(() => GH.setPassword(pw)); return true; }
+  catch (e) { toast(e.message, true); return false; }
 }
 function logout(expired = false) {
   GH.logout();
   renderHeader();
-  if (expired) toast('Tu llave de GitHub ya no sirve. Vuelve a entrar con una nueva.', true);
+  if (expired) toast('Tu acceso ha caducado. Vuelve a entrar.', true);
   else toast('Has salido del modo profe.');
   route();
 }
@@ -177,8 +221,10 @@ function renderHeader() {
     $a.innerHTML = `
       <a class="btn top-ghost" href="#/clase" aria-label="Compartir con la clase"><span aria-hidden="true">📣</span> <span class="hide-sm" aria-hidden="true">Compartir con la clase</span></a>
       <a class="btn primary" href="#/nuevo"><span aria-hidden="true">＋</span> Nueva web</a>
+      <button class="btn top-ghost" id="change-pw" title="Cambiar mi contraseña"><span aria-hidden="true">🔑</span><span class="sr-only">Cambiar mi contraseña</span></button>
       <button class="btn top-ghost" id="logout" title="Salir del modo profe"><span aria-hidden="true">🚪</span><span class="sr-only">Salir del modo profe</span></button>`;
     document.getElementById('logout').onclick = () => logout();
+    document.getElementById('change-pw').onclick = async () => { if (await choosePassword()) toast('Contraseña cambiada. La anterior ya no sirve.'); };
   } else {
     $a.innerHTML = '<button class="btn top-ghost" id="login-btn"><span aria-hidden="true">🔐</span> Soy el profe</button>';
     document.getElementById('login-btn').onclick = async () => { if (await login()) route(); };

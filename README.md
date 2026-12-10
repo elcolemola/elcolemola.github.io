@@ -14,15 +14,16 @@ Cualquiera puede verlas desde cualquier sitio. Solo el profe puede crear, cambia
   Cada cambio es una versión: en la pestaña **Versiones** puedes volver a cualquiera.
 - GitHub Pages tarda entre medio minuto y dos minutos en mostrar cada cambio.
 
-## La llave del profe
+## Tu contraseña de profe
 
-Para cambiar algo hace falta una **llave de GitHub** (*fine-grained personal access token*) con:
+Para cambiar algo entras con **tu propia contraseña** (botón «Soy el profe» en `…/webs-de-clase/webs/`).
 
-- **Repository access:** solo `webs-de-clase`.
-- **Permissions → Contents:** Read and write. **Pages:** Read-only (para ver si ya está publicado).
-
-Créala en GitHub → *Settings* → *Developer settings* → *Personal access tokens* → *Fine-grained tokens*.
-Si caduca o la pierdes, crea otra y vuelve a entrar. Si crees que alguien la ha visto, bórrala en esa misma página.
+- **La primera vez** (o si la olvidas) la app te pide una **llave de GitHub** y después eliges la contraseña.
+  La llave se guarda en `llave.json` **cifrada con tu contraseña** (PBKDF2 + AES-GCM, en el navegador):
+  sin la contraseña no sirve para nada. Usa una contraseña larga (mínimo 10 caracteres; mejor una frase).
+- Para cambiarla: entra y pulsa 🔑.
+- La llave de GitHub es una *fine-grained personal access token* con acceso solo a `webs-de-clase`,
+  **Contents: Read and write** y **Pages: Read-only**. Si caduca, la app te pide una nueva y vuelves a poner tu contraseña.
 
 ## A tener en cuenta
 

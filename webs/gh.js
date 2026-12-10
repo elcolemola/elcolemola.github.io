@@ -157,6 +157,32 @@ const GH = (() => {
     return stats([...map].map(([path, size]) => ({ path, size })));
   }
 
+  // ---------- Contraseña del profe ----------
+  // La llave de GitHub se guarda en llave.json CIFRADA con tu contraseña (PBKDF2 + AES-GCM, en el navegador).
+  // Sin la contraseña no sirve para nada; con ella, entras desde cualquier dispositivo.
+  const LLAVE = 'llave.json';
+  const ITER = 600000;
+  async function deriveKey(password, salt, iter) {
+    const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function readLlave() {
+    try { // la API da la versión más reciente; GitHub Pages puede tardar un par de minutos
+      const r = await gh(`/contents/${LLAVE}?ref=${C.branch}&t=${Date.now()}`, { auth: false });
+      return JSON.parse(dec.decode(unb64(r.content)));
+    } catch (e) {
+      if (e.status === 404) return null;
+      const r = await fetch(`${C.base}${LLAVE}?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+      return r && r.ok ? r.json() : null;
+    }
+  }
+  function checkKeyShape(t) {
+    const v = (t || '').trim();
+    if (!v) throw new GHError('Pega la llave de GitHub.', 0);
+    if (/\s/.test(v) || !/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v))
+      throw new GHError(`Eso no parece una llave de GitHub (empieza por «github_pat_» y es larga, sin espacios). Has pegado ${v.length} caracteres${v.startsWith('github_pat_') ? '' : ' que no empiezan por «github_pat_»'}. Vuelve a copiarla con el botón de copiar de GitHub.`, 0);
+  }
+
   return {
     config: C,
     slugify,
@@ -166,6 +192,7 @@ const GH = (() => {
     versionUrl: (slug, sha) => `https://github.com/${C.owner}/${C.repo}/tree/${sha}/s/${encodeURIComponent(slug)}`,
 
     async login(t, remember) {
+      checkKeyShape(t);
       const prev = token;
       token = t.trim();
       try {
@@ -174,6 +201,27 @@ const GH = (() => {
       } catch (e) { token = prev; throw e; }
       (remember ? localStorage : sessionStorage).setItem(KEY, token);
       return true;
+    },
+    checkKeyShape,
+    async hasPassword() { return !!(await readLlave()); },
+    async loginPassword(password, remember) {
+      const l = await readLlave();
+      if (!l) throw new GHError('Todavía no hay contraseña. Entra con la llave de GitHub para crearla.', 0);
+      let t;
+      try {
+        const key = await deriveKey(password, unb64(l.salt), l.iter);
+        t = dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(l.iv) }, key, unb64(l.data)));
+      } catch { throw new GHError('Contraseña incorrecta.', 0); }
+      try { return await this.login(t, remember); }
+      catch (e) { if (e.status === 401) throw new GHError('La contraseña es correcta, pero la llave de GitHub guardada ha caducado. Entra con una llave nueva y vuelve a poner tu contraseña.', 401); throw e; }
+    },
+    async setPassword(password) {
+      if (!token) throw new GHError('Primero entra como profe.', 401);
+      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveKey(password, salt, ITER);
+      const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(token)));
+      const body = { v: 1, kdf: 'PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(data), updatedAt: now() };
+      await commit({ files: [{ path: LLAVE, bytes: enc.encode(JSON.stringify(body, null, 2) + '\n') }], message: 'Contraseña del profe actualizada' });
     },
     logout() { token = null; sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); cache = null; },
 
