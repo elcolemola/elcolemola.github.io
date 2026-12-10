@@ -1,0 +1,132 @@
+{
+  "titulo": "Mi cole",
+  "subtitulo": "Materiales de clase de Educación Primaria · Asturias",
+  "cursos": [
+    {
+      "slug": "1-primaria",
+      "carpeta": "1º Primaria",
+      "nombre": "1.º",
+      "ciclo": "Primer ciclo",
+      "color": "#ff6b6b"
+    },
+    {
+      "slug": "2-primaria",
+      "carpeta": "2º Primaria",
+      "nombre": "2.º",
+      "ciclo": "Primer ciclo",
+      "color": "#ff9f43"
+    },
+    {
+      "slug": "3-primaria",
+      "carpeta": "3º Primaria",
+      "nombre": "3.º",
+      "ciclo": "Segundo ciclo",
+      "color": "#f7c531"
+    },
+    {
+      "slug": "4-primaria",
+      "carpeta": "4º Primaria",
+      "nombre": "4.º",
+      "ciclo": "Segundo ciclo",
+      "color": "#2ec27e"
+    },
+    {
+      "slug": "5-primaria",
+      "carpeta": "5º Primaria",
+      "nombre": "5.º",
+      "ciclo": "Tercer ciclo",
+      "color": "#3b8fe6"
+    },
+    {
+      "slug": "6-primaria",
+      "carpeta": "6º Primaria",
+      "nombre": "6.º",
+      "ciclo": "Tercer ciclo",
+      "color": "#9b5de5"
+    }
+  ],
+  "asignaturas": [
+    {
+      "slug": "matematicas",
+      "carpeta": "Matemáticas",
+      "icono": "🔢",
+      "color": "#3b8fe6"
+    },
+    {
+      "slug": "lengua-castellana-y-literatura",
+      "carpeta": "Lengua Castellana y Literatura",
+      "icono": "📖",
+      "color": "#ff6b6b"
+    },
+    {
+      "slug": "lengua-extranjera-ingles",
+      "carpeta": "Lengua Extranjera - Inglés",
+      "icono": "💬",
+      "color": "#9b5de5"
+    },
+    {
+      "slug": "ciencias-de-la-naturaleza",
+      "carpeta": "Ciencias de la Naturaleza",
+      "icono": "🌱",
+      "color": "#2ec27e"
+    },
+    {
+      "slug": "ciencias-sociales",
+      "carpeta": "Ciencias Sociales",
+      "icono": "🌍",
+      "color": "#00a8a8"
+    },
+    {
+      "slug": "educacion-artistica",
+      "carpeta": "Educación Artística",
+      "icono": "🎨",
+      "color": "#f15bb5"
+    },
+    {
+      "slug": "educacion-fisica",
+      "carpeta": "Educación Física",
+      "icono": "⚽",
+      "color": "#ff9f43"
+    },
+    {
+      "slug": "educacion-en-valores-civicos-y-eticos",
+      "carpeta": "Educación en Valores Cívicos y Éticos",
+      "icono": "🤝",
+      "color": "#7a8b99",
+      "cursos": [
+        5,
+        6
+      ]
+    },
+    {
+      "slug": "lengua-asturiana-y-literatura",
+      "carpeta": "Lengua Asturiana y Literatura",
+      "icono": "🗣️",
+      "color": "#1f6fb2"
+    },
+    {
+      "slug": "cultura-asturiana",
+      "carpeta": "Cultura Asturiana",
+      "icono": "⛰️",
+      "color": "#5a9e3a"
+    },
+    {
+      "slug": "religion",
+      "carpeta": "Religión",
+      "icono": "🕊️",
+      "color": "#c79a3b"
+    },
+    {
+      "slug": "atencion-educativa",
+      "carpeta": "Atención Educativa",
+      "icono": "🧩",
+      "color": "#e07a5f"
+    },
+    {
+      "slug": "tutoria-y-general",
+      "carpeta": "Tutoría y General",
+      "icono": "🎒",
+      "color": "#5c6b7a"
+    }
+  ]
+}

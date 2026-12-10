@@ -4,25 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Página no encontrada</title>
-  <style>
-    body { font-family: system-ui, sans-serif; display: grid; place-content: center; min-height: 100vh; margin: 0; text-align: center; padding: 20px; background: #f1f5f6; color: #13232a; }
-    a { color: #01635f; font-weight: 700; }
-    @media (prefers-color-scheme: dark) { body { background: #0d1719; color: #e7eef0; } a { color: #5fd4cf; } }
-  </style>
   <script>
-    // Si la web tiene su propio 404.html, lo usamos. Si no, mostramos este.
+    // Las direcciones antiguas (…/5-primaria/matematicas/) llevan a la página nueva (…/#/5-primaria/matematicas).
     (function () {
-      var m = location.pathname.match(/^(.*?\/s\/[^/]+\/)/);
-      if (!m || /\/404\.html$/.test(location.pathname)) return;
-      fetch(m[1] + '404.html', { method: 'HEAD' }).then(function (r) { if (r.ok) location.replace(m[1] + '404.html'); });
+      var p = location.pathname.split('/').filter(Boolean);
+      var base = /\.github\.io$/.test(location.hostname) && p.length ? '/' + p.shift() + '/' : '/';
+      if (p.length && /^([1-6]-primaria|todos)$/.test(p[0]) && p.length <= 2) location.replace(base + '#/' + p.join('/'));
     })();
   </script>
+  <style>
+    body { font-family: system-ui, sans-serif; display: grid; place-content: center; min-height: 100vh; margin: 0; text-align: center; padding: 20px; background: #fffaf0; color: #1d1b2c; }
+    a { color: #1f6fb2; font-weight: 800; }
+  </style>
 </head>
 <body>
   <main>
-    <p style="font-size:4rem;margin:0" aria-hidden="true">🔭</p>
+    <p style="font-size:4rem;margin:0" aria-hidden="true">🪁</p>
     <h1>Esta página no existe</h1>
-    <p>Puede que la dirección esté mal escrita o que la página se haya borrado.</p>
+    <p>Puede que la dirección esté mal escrita o que el material se haya borrado.</p>
     <p><a id="home" href="./">Ir a la web del cole</a></p>
   </main>
   <script>

@@ -1,0 +1,224 @@
+{
+  "materiales": [
+    {
+      "id": "49345bd0",
+      "curso": "5-primaria",
+      "asig": "atencion-educativa",
+      "grupo": "",
+      "titulo": "Ruleta de letras",
+      "ruta": "archivos/5-primaria/atencion-educativa/Ruleta de letras.html",
+      "fecha": "2026-11-23T07:58:24.680Z",
+      "tam": 14758
+    },
+    {
+      "id": "2ce63487",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "",
+      "titulo": "Esquema - Los órganos de la función de relación",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/Esquema - Los órganos de la función de relación.png",
+      "fecha": "2026-11-11T11:44:10.000Z",
+      "tam": 365477
+    },
+    {
+      "id": "dc476591",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "Gusto",
+      "titulo": "Ficha del gusto",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/gusto/Ficha del gusto.pdf",
+      "fecha": "2026-12-02T08:33:12.330Z",
+      "tam": 75407
+    },
+    {
+      "id": "1ae1f37d",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "Oído",
+      "titulo": "Ficha del oído",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/oido/Ficha del oído.pdf",
+      "fecha": "2026-11-30T08:48:56.060Z",
+      "tam": 767474
+    },
+    {
+      "id": "7354201e",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "Olfato",
+      "titulo": "Ficha del olfato",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/olfato/Ficha del olfato.pdf",
+      "fecha": "2026-11-30T11:39:10.610Z",
+      "tam": 211652
+    },
+    {
+      "id": "d8179e07",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "Sistema nervioso",
+      "titulo": "Ficha de la neurona",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/sistema-nervioso/Ficha de la neurona.pdf",
+      "fecha": "2026-11-16T07:17:27.100Z",
+      "tam": 150134
+    },
+    {
+      "id": "d483ab80",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "Tacto",
+      "titulo": "Ficha de la piel",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/tacto/Ficha de la piel.pdf",
+      "fecha": "2026-11-30T11:38:42.960Z",
+      "tam": 201594
+    },
+    {
+      "id": "f4c94f16",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "",
+      "titulo": "Viaje por tu cuerpo",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/Viaje por tu cuerpo.html",
+      "fecha": "2026-11-12T23:16:51.700Z",
+      "tam": 497900
+    },
+    {
+      "id": "79aef6ce",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "Vista",
+      "titulo": "Ficha de la vista",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/vista/Ficha de la vista.pdf",
+      "fecha": "2026-11-17T23:03:14.610Z",
+      "tam": 434243
+    },
+    {
+      "id": "e1994f74",
+      "curso": "5-primaria",
+      "asig": "ciencias-sociales",
+      "grupo": "",
+      "titulo": "El Imperio Español - la película",
+      "ruta": "archivos/5-primaria/ciencias-sociales/El Imperio Español - la película.html",
+      "fecha": "2026-11-30T12:11:24.620Z",
+      "tam": 21978
+    },
+    {
+      "id": "18b8e0ae",
+      "curso": "5-primaria",
+      "asig": "ciencias-sociales",
+      "grupo": "",
+      "titulo": "El Imperio Español por épocas",
+      "ruta": "archivos/5-primaria/ciencias-sociales/El Imperio Español por épocas.pdf",
+      "fecha": "2026-11-25T11:59:38.270Z",
+      "tam": 19125757
+    },
+    {
+      "id": "7d05deb0",
+      "curso": "5-primaria",
+      "asig": "lengua-castellana-y-literatura",
+      "grupo": "",
+      "titulo": "Misión Lengua 5.º",
+      "ruta": "archivos/5-primaria/lengua-castellana-y-literatura/Misión Lengua 5.º.html",
+      "fecha": "2026-11-24T08:52:06.370Z",
+      "tam": 138040
+    },
+    {
+      "id": "f2186b4b",
+      "curso": "5-primaria",
+      "asig": "matematicas",
+      "grupo": "Fichas",
+      "titulo": "Ficha 1 - Triángulos y cuadriláteros",
+      "ruta": "archivos/5-primaria/matematicas/fichas/Ficha 1 - Triángulos y cuadriláteros.pdf",
+      "fecha": "2026-11-19T21:37:19.850Z",
+      "tam": 14285
+    },
+    {
+      "id": "c903f143",
+      "curso": "5-primaria",
+      "asig": "matematicas",
+      "grupo": "Fichas",
+      "titulo": "Ficha 2 - Detective de triángulos",
+      "ruta": "archivos/5-primaria/matematicas/fichas/Ficha 2 - Detective de triángulos.pdf",
+      "fecha": "2026-11-20T09:30:56.710Z",
+      "tam": 115483
+    },
+    {
+      "id": "2a261f28",
+      "curso": "5-primaria",
+      "asig": "matematicas",
+      "grupo": "Fichas",
+      "titulo": "Ficha 3 - Repaso del tema",
+      "ruta": "archivos/5-primaria/matematicas/fichas/Ficha 3 - Repaso del tema.pdf",
+      "fecha": "2026-11-20T09:16:27.630Z",
+      "tam": 40652
+    },
+    {
+      "id": "31644487",
+      "curso": "5-primaria",
+      "asig": "matematicas",
+      "grupo": "Fichas",
+      "titulo": "Ficha de rectas y simetría",
+      "ruta": "archivos/5-primaria/matematicas/fichas/Ficha de rectas y simetría.pdf",
+      "fecha": "2026-12-01T08:18:31.220Z",
+      "tam": 28617
+    },
+    {
+      "id": "5aabf09c",
+      "curso": "5-primaria",
+      "asig": "matematicas",
+      "grupo": "Fichas antes del examen",
+      "titulo": "Misión geométrica",
+      "ruta": "archivos/5-primaria/matematicas/fichas-antes-del-examen/Misión geométrica.pdf",
+      "fecha": "2026-12-02T08:24:57.180Z",
+      "tam": 125977
+    },
+    {
+      "id": "0b3aea83",
+      "curso": "5-primaria",
+      "asig": "matematicas",
+      "grupo": "Juegos",
+      "titulo": "Duelo de geometría (versión 2)",
+      "ruta": "archivos/5-primaria/matematicas/juegos/Duelo de geometría (versión 2).html",
+      "fecha": "2026-12-03T07:43:02.450Z",
+      "tam": 42979
+    },
+    {
+      "id": "ef9eadbc",
+      "curso": "5-primaria",
+      "asig": "matematicas",
+      "grupo": "Juegos",
+      "titulo": "Duelo de geometría",
+      "ruta": "archivos/5-primaria/matematicas/juegos/Duelo de geometría.html",
+      "fecha": "2026-12-03T08:29:51.150Z",
+      "tam": 52200
+    },
+    {
+      "id": "c2692cfa",
+      "curso": "5-primaria",
+      "asig": "matematicas",
+      "grupo": "Juegos",
+      "titulo": "Ruleta de figuras (con Plástica)",
+      "ruta": "archivos/5-primaria/matematicas/juegos/Ruleta de figuras (con Plástica).html",
+      "fecha": "2026-11-16T08:56:29.960Z",
+      "tam": 18620
+    },
+    {
+      "id": "899b6170",
+      "curso": "5-primaria",
+      "asig": "matematicas",
+      "grupo": "",
+      "titulo": "Resumen del tema 4",
+      "ruta": "archivos/5-primaria/matematicas/Resumen del tema 4.pdf",
+      "fecha": "2026-11-11T09:26:19.000Z",
+      "tam": 14544
+    },
+    {
+      "id": "abbaeb04",
+      "curso": "5-primaria",
+      "asig": "matematicas",
+      "grupo": "",
+      "titulo": "Tema 4 - Las figuras geométricas",
+      "ruta": "archivos/5-primaria/matematicas/Tema 4 - Las figuras geométricas.html",
+      "fecha": "2026-11-12T09:37:55.000Z",
+      "tam": 281719
+    }
+  ]
+}

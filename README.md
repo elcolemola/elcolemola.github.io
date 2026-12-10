@@ -1,33 +1,31 @@
-# Webs de la clase
+# Mi cole · web de clase
 
-Una app para publicar webs de clase en Internet, como Netlify pero tuya.
-Cualquiera puede verlas desde cualquier sitio. Solo el profe puede crear, cambiar o borrar.
+La web del cole con todos los cursos de Primaria, sus asignaturas y los materiales.
+Cualquiera puede verla; solo el profe puede cambiarla.
 
-- **Las webs:** https://pablindiazrodriguez-sudo.github.io/webs-de-clase/
-- **Panel del profe:** la misma dirección → botón **«Soy el profe»** → pega tu llave de GitHub.
+- **La web:** https://pablindiazrodriguez-sudo.github.io/webs-de-clase/
+- **Para hacer cambios:** botón **🔐 Soy el profe** (arriba a la derecha) → tu contraseña.
+  Entra en una asignatura y arrastra los archivos al recuadro «Sube materiales». En cada material tienes ✏️ Cambiar y 🗑️ Borrar.
 
 ## Cómo funciona
 
-- La app es una página web (`index.html`, `app.js`, `gh.js`, `styles.css`) publicada con **GitHub Pages**.
-- Cada web se guarda en `s/<nombre-de-la-web>/` y la lista de webs en `webs.json`.
-- Al publicar, la app guarda los archivos directamente en este repositorio con la API de GitHub.
-  Cada cambio es una versión: en la pestaña **Versiones** puedes volver a cualquiera.
-- GitHub Pages tarda entre medio minuto y dos minutos en mostrar cada cambio.
+- Es una página (`index.html`, `cole.js`, `nube.js`, `cole.css`) publicada con **GitHub Pages**.
+- Cursos, asignaturas, colores e iconos: `cole.json`. La lista de materiales: `materiales.json`. Los archivos: `archivos/`.
+- Cada cambio desde la web se guarda directamente en este repositorio (una versión por cambio; se pueden recuperar en el historial).
+  GitHub tarda 1–2 minutos en mostrarlo.
+- Desde el Mac también se puede subir: archivos en `Colegios/Publicar/contenido/<curso>/<asignatura>/` y doble clic en
+  `Publicar/Subir web.command`. Solo añade o actualiza; no borra lo que hayas cambiado en la web.
 
-## Tu contraseña de profe
+## La contraseña del profe
 
-Para cambiar algo entras con **tu propia contraseña** (botón «Soy el profe» en `…/webs-de-clase/webs/`).
-
-- **La primera vez** (o si la olvidas) la app te pide una **llave de GitHub** y después eliges la contraseña.
-  La llave se guarda en `llave.json` **cifrada con tu contraseña** (PBKDF2 + AES-GCM, en el navegador):
-  sin la contraseña no sirve para nada. Usa una contraseña larga (mínimo 10 caracteres; mejor una frase).
-- Para cambiarla: entra y pulsa 🔑.
-- La llave de GitHub es una *fine-grained personal access token* con acceso solo a `webs-de-clase`,
-  **Contents: Read and write** y **Pages: Read-only**. Si caduca, la app te pide una nueva y vuelves a poner tu contraseña.
+- **La primera vez** (o si la olvidas) la web pide una **llave de GitHub** y después eliges tu contraseña.
+  La llave se guarda en `llave.json` **cifrada con tu contraseña** (PBKDF2 + AES-GCM): sin la contraseña no sirve para nada.
+- Para cambiarla: entra y pulsa **🔑 Contraseña**.
+- La llave es una *fine-grained personal access token* con acceso solo a `webs-de-clase`,
+  **Contents: Read and write** y **Pages: Read-only**. Si caduca, la web pide una nueva y vuelves a poner tu contraseña.
 
 ## A tener en cuenta
 
-- **Todo es público:** el repositorio y las webs los puede ver cualquiera. No subas exámenes, soluciones ni datos personales.
-- Límites de GitHub Pages: 1 GB en total, archivos de hasta 25 MB en esta app, uso no comercial.
-- Dentro de una web, escribe los enlaces sin barra inicial (`planetas.html`, no `/planetas.html`).
-- Las direcciones sin `.html` funcionan (`…/planetas` abre `planetas.html`). Un `404.html` dentro de una web se usa como su página de error.
+- **Todo es público:** la web y este repositorio los puede ver cualquiera. No subas exámenes, soluciones ni datos de alumnos.
+  Lo que empieza por `_` o `.` no se sube nunca.
+- Límites: archivos de hasta 25 MB (los vídeos grandes, mejor en YouTube) y 1 GB en total.
