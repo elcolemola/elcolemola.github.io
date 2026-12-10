@@ -729,3 +729,13 @@ body.con-pizarra main { max-width: none; padding: 0; }
   .mat-tabla input { width: 22px; height: 22px; }
   .mat-tabla thead .chip.mini { padding: 2px 5px; }
 }
+
+/* Instalar la app */
+.instalar-tarjeta { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; padding: 12px 14px; border: 3px solid var(--linea); border-radius: var(--radio); background: #e8f3ff; box-shadow: var(--sombra); }
+.instalar-tarjeta > span { font-size: 1.8rem; }
+.instalar-tarjeta p { margin: 0; flex: 1; font-size: .95rem; }
+.instalar-tarjeta .cerrar-tarjeta { background: none; border: 0; font-size: 1.1rem; cursor: pointer; padding: 6px; color: inherit; }
+[data-tema="noche"] .instalar-tarjeta { background: #1f2d44; }
+@media (max-width: 480px) { .instalar-tarjeta { flex-wrap: wrap; } .instalar-tarjeta p { flex-basis: calc(100% - 80px); } }
+.pasos-instalar { margin: 10px 0; padding-left: 1.4em; line-height: 1.5; }
+.pasos-instalar li { margin: 6px 0; }

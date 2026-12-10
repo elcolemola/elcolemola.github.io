@@ -618,6 +618,7 @@ function portada() {
 </header>
 <section id="resultados" hidden aria-live="polite"><h2 class="seccion" id="res-titulo">Resultados</h2><ul class="materiales" id="lista"></ul><div class="vacio" id="nada" hidden><span>🤷</span><p>No hay nada que coincida.</p><p class="pista">Prueba con otra palabra o busca en todos los cursos.</p></div></section>
 <div id="inicio">
+${tarjetaInstalar()}
 ${tablon('')}
 ${tablonExamenes('', '', { limite: 6 })}
 ${tablonInfo('')}
@@ -1493,17 +1494,61 @@ function pintarPie() {
   document.getElementById('pie').innerHTML = `<div class="prefs">
       <button class="boton peque" type="button" id="p-tema"></button>
       <button class="boton peque" type="button" id="p-letra"></button>
-      <button class="boton peque" type="button" id="p-instalar" hidden>📲 Instalar en este dispositivo</button>
+      <button class="boton peque" type="button" id="p-instalar" hidden>📲 Instalar la app</button>
     </div>
     <p>Hecho con 💛 para clase · ${esc(COLE.subtitulo)}</p>`;
   document.getElementById('p-tema').onclick = () => { pref.set('tema', document.documentElement.dataset.tema === 'noche' ? 'dia' : 'noche'); aplicarPrefs(); };
   document.getElementById('p-letra').onclick = () => { pref.set('letra', !pref.get('letra', false)); aplicarPrefs(); };
   const bi = document.getElementById('p-instalar');
-  bi.hidden = !instalar;
-  bi.onclick = async () => { if (!instalar) return; instalar.prompt(); await instalar.userChoice.catch(() => {}); instalar = null; bi.hidden = true; };
+  bi.hidden = yaInstalada();
+  bi.onclick = instalarApp;
   aplicarPrefs();
 }
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; const b = document.getElementById('p-instalar'); if (b) b.hidden = false; });
+// Instalar la web como app (sin tiendas): Chrome/Edge/Android la instalan con un toque; en iPhone, iPad y Safari se explica cómo.
+const yaInstalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function dispositivo() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Android/.test(ua)) return 'android';
+  if (/Firefox\//.test(ua)) return 'firefox';
+  if (/Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua)) return 'safari';
+  return 'otro';
+}
+async function instalarApp() {
+  if (instalar) {
+    instalar.prompt();
+    const r = await instalar.userChoice.catch(() => null);
+    instalar = null;
+    if (r?.outcome === 'accepted') { pref.set('instalarVisto', true); document.querySelectorAll('.instalar-tarjeta').forEach((x) => x.remove()); }
+    return;
+  }
+  const pasos = {
+    ios: ['Abre esta página en <b>Safari</b> (la brújula azul).', 'Toca el botón <b>Compartir</b> <span class="icono-compartir" aria-hidden="true">⬆️</span> (abajo en el iPhone, arriba en el iPad).', 'Baja y elige <b>«Añadir a pantalla de inicio»</b>.', 'Pulsa <b>«Añadir»</b>. Aparecerá el icono de «Mi cole» junto a tus apps.'],
+    android: ['Abre esta página en <b>Chrome</b>.', 'Toca el menú <b>⋮</b> (arriba a la derecha).', 'Elige <b>«Instalar app»</b> o <b>«Añadir a pantalla de inicio»</b>.', 'Confirma con <b>«Instalar»</b>.'],
+    safari: ['En la barra de menús de Safari, abre <b>Archivo</b>.', 'Elige <b>«Añadir al Dock…»</b>.', 'Pulsa <b>«Añadir»</b>. «Mi cole» quedará en el Dock y en Aplicaciones.'],
+    firefox: ['Firefox no instala páginas como apps en el ordenador.', 'Abre esta página en <b>Chrome</b> o <b>Edge</b> y pulsa de nuevo «📲 Instalar la app».', 'También puedes guardarla en marcadores con <b>Ctrl+D</b> (o <b>⌘D</b> en Mac).'],
+    otro: ['Busca en la barra de direcciones el icono de <b>instalar</b> (una pantalla con una flecha), o abre el menú del navegador.', 'Elige <b>«Instalar Mi cole»</b> o <b>«Instalar app»</b>.', 'Si no aparece, abre la página en <b>Chrome</b> o <b>Edge</b>.'],
+  }[dispositivo()];
+  await dialogo({
+    title: '📲 Instala «Mi cole» como app',
+    html: `<p>Tendrás su icono en la pantalla, se abrirá a pantalla completa y podrás ver lo que ya hayas abierto aunque no haya Internet. Es gratis y no ocupa casi nada.</p>
+      <ol class="pasos-instalar">${pasos.map((p) => `<li>${p}</li>`).join('')}</ol>
+      <p class="pista">Las novedades del cole llegan solas: no hace falta actualizar nada.</p>`,
+    ok: 'Entendido', sinCancelar: true,
+  });
+  pref.set('instalarVisto', true);
+  document.querySelectorAll('.instalar-tarjeta').forEach((x) => x.remove());
+}
+// En el móvil, una tarjeta en la portada lo recuerda hasta que la cierren o instalen.
+const tarjetaInstalar = () => (yaInstalada() || pref.get('instalarVisto', false) || !['ios', 'android'].includes(dispositivo())) ? '' : `
+<div class="instalar-tarjeta" role="note"><span aria-hidden="true">📲</span><p><b>Ten «Mi cole» como app en tu móvil.</b> Con su icono en la pantalla, sin tiendas y gratis.</p>
+  <button type="button" class="boton principal peque" data-instalar>Cómo se hace</button><button type="button" class="cerrar-tarjeta" data-instalar-no aria-label="No mostrar más">✕</button></div>`;
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-instalar]')) instalarApp();
+  else if (e.target.closest('[data-instalar-no]')) { pref.set('instalarVisto', true); e.target.closest('.instalar-tarjeta').remove(); }
+});
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; });
+window.addEventListener('appinstalled', () => { pref.set('instalarVisto', true); document.querySelectorAll('.instalar-tarjeta, #p-instalar').forEach((x) => (x.id ? (x.hidden = true) : x.remove())); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarPrefs);
 aplicarPrefs();
 
