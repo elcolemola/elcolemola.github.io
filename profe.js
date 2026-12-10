@@ -38,6 +38,7 @@ const ZONA = [
     ['preguntas', '📝', 'Generador de exámenes', 'Banco de preguntas, versiones A y B y solucionario', '#f3722c'],
     ['rubricas', '📏', 'Rúbricas y listas de cotejo', 'A partir de los criterios de evaluación', '#e9a800']]],
   ['🏫 En el aula', [
+    ['cuaderno', '📒', 'Cuaderno del profe', 'Notas, asistencia, competencias, observaciones y plano. Solo en este dispositivo', '#d35400'],
     ['aula', '⏱️', 'Herramientas de clase', 'Temporizador, semáforo de ruido, ruleta, grupos, dados', '#9b5de5'],
     ['pizarra', '🖍️', 'Pizarra', 'Para escribir y proyectar', '#24553f']]],
   ['🤝 Coordinación', [
@@ -503,6 +504,6 @@ document.addEventListener('click', async (e) => {
 const ZONA_PAGINAS = {
   profe: () => paginaProfe(), agenda: () => paginaAgenda(), 'tablon-profes': () => paginaTablonProfes(), reservas: () => paginaReservas(),
   programaciones: (id) => paginaProgramaciones(id), actividades: () => paginaActividades(), rubricas: (id) => paginaRubricas(id), plantillas: (id) => paginaPlantillas(id),
-  fichas: () => paginaFichas(), preguntas: () => paginaPreguntas(), aula: () => paginaAula(),
+  fichas: () => paginaFichas(), preguntas: () => paginaPreguntas(), aula: () => paginaAula(), cuaderno: (id) => paginaCuaderno(id),
 };
-const ZONA_CON_ID = ['programaciones', 'rubricas', 'plantillas'];
+const ZONA_CON_ID = ['programaciones', 'rubricas', 'plantillas', 'cuaderno'];
