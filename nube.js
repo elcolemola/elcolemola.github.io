@@ -2,7 +2,7 @@
 // Los archivos van en archivos/… y la lista en materiales.json. GitHub Pages lo publica.
 // Para cambiar algo hace falta la contraseña del profe, que abre la llave de GitHub guardada cifrada en llave.json.
 const Nube = (() => {
-  const C = Object.assign({ owner: 'elcolemola', repo: 'elcolemola.github.io', branch: 'main', api: 'https://api.github.com' }, window.COLE_CONFIG || {});
+  const C = Object.assign({ owner: 'elcolemola', repo: 'elcolemola.github.io', sala: 'sala-de-profes', branch: 'main', api: 'https://api.github.com' }, window.COLE_CONFIG || {});
   const m = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i);
   if (m) {
     C.owner = m[1];
@@ -38,43 +38,44 @@ const Nube = (() => {
 
   class NubeError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
 
-  async function gh(path, { method = 'GET', body, auth = true, conLlave } = {}) {
-    const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  async function gh(path, { method = 'GET', body, auth = true, conLlave, repo = C.repo, raw = false } = {}) {
+    const headers = { Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
     const t = conLlave || token;
     if (auth && t) headers.Authorization = `Bearer ${t}`;
     if (body) headers['Content-Type'] = 'application/json';
     let res;
     try {
-      res = await fetch(`${C.api}/repos/${C.owner}/${C.repo}${path}`, { method, headers, body: body && JSON.stringify(body), cache: 'no-store' });
+      res = await fetch(`${C.api}/repos/${C.owner}/${encodeURIComponent(repo)}${path}`, { method, headers, body: body && JSON.stringify(body), cache: 'no-store' });
     } catch { throw new NubeError('No hay conexión a Internet. Revisa la conexión y vuelve a intentarlo.', 0); }
     if (res.status === 204) return null;
+    if (raw && res.ok) return new Uint8Array(await res.arrayBuffer());
     const data = await res.json().catch(() => ({}));
     if (res.ok) return data;
     const msg = {
       401: 'Tu llave de GitHub no es válida o ha caducado. Vuelve a entrar con una llave nueva.',
       403: /rate limit/i.test(data.message || '') ? 'GitHub ha recibido demasiadas peticiones. Espera unos minutos.' : 'Tu llave no tiene permiso para cambiar la web.',
-      404: 'No se encuentra la web en GitHub, o tu llave no tiene acceso a ella.',
+      404: repo === C.sala ? 'Tu llave no tiene acceso a la sala de profes.' : 'No se encuentra la web en GitHub, o tu llave no tiene acceso a ella.',
     }[res.status] || `GitHub respondió con un error (${res.status}): ${data.message || 'desconocido'}.`;
     throw new NubeError(msg, res.status);
   }
 
   // ---------- Lectura ----------
-  let cache = null;
-  async function snapshot(force = false) {
+  let caches = {};
+  async function snapshot(force = false, repo = C.repo) {
+    const cache = caches[repo];
     if (cache && !force && Date.now() - cache.at < 4000) return cache;
-    const ref = await gh(`/git/ref/heads/${C.branch}`);
+    const ref = await gh(`/git/ref/heads/${C.branch}`, { repo });
     const head = ref.object.sha;
-    const commit = await gh(`/git/commits/${head}`);
-    const t = await gh(`/git/trees/${commit.tree.sha}?recursive=1`);
-    if (t.truncated) throw new NubeError('La web es demasiado grande para leerla de una vez.', 0);
+    const commit = await gh(`/git/commits/${head}`, { repo });
+    const t = await gh(`/git/trees/${commit.tree.sha}?recursive=1`, { repo });
+    if (t.truncated) throw new NubeError('Hay demasiados archivos para leerlos de una vez.', 0);
     const tree = new Map(t.tree.filter((e) => e.type === 'blob').map((e) => [e.path, { sha: e.sha, size: e.size }]));
-    cache = { at: Date.now(), head, treeSha: commit.tree.sha, tree };
-    return cache;
+    return (caches[repo] = { at: Date.now(), head, treeSha: commit.tree.sha, tree, repo });
   }
   async function readJson(snap, path, fallback) {
     const e = snap.tree.get(path);
     if (!e) return fallback;
-    try { return JSON.parse(dec.decode(unb64((await gh(`/git/blobs/${e.sha}`)).content))); } catch { return fallback; }
+    try { return JSON.parse(dec.decode(unb64((await gh(`/git/blobs/${e.sha}`, { repo: snap.repo })).content))); } catch { return fallback; }
   }
 
   // ---------- Escritura: un commit con todos los cambios ----------
@@ -82,7 +83,7 @@ const Nube = (() => {
   // listaFn: (materiales) => materiales · json: { 'avisos.json': { fn: (datos) => datos, vacio: {...} } }
   // Devuelve la lista nueva de materiales (si hay listaFn) o los JSON nuevos.
   let lastCommit = null;
-  async function commit({ files = [], remove = [], listaFn, json = {}, message, onProgress }) {
+  async function commit({ files = [], remove = [], listaFn, json = {}, message, onProgress, repo = C.repo }) {
     if (sesion?.nombre) message = `${message} (por ${sesion.nombre})`;
     const shas = new Map();
     let done = 0;
@@ -90,7 +91,7 @@ const Nube = (() => {
     const queue = files.filter((f) => !f.sha);
     const worker = async () => {
       for (let f; (f = queue.shift());) {
-        const r = await gh('/git/blobs', { method: 'POST', body: { content: b64(f.bytes), encoding: 'base64' } });
+        const r = await gh('/git/blobs', { method: 'POST', body: { content: b64(f.bytes), encoding: 'base64' }, repo });
         shas.set(f.path, r.sha);
         onProgress?.(++done, total);
       }
@@ -98,7 +99,7 @@ const Nube = (() => {
     const total = queue.length;
     await Promise.all(Array.from({ length: Math.min(4, total) }, worker));
     for (let attempt = 0; ; attempt++) {
-      const snap = await snapshot(true);
+      const snap = await snapshot(true, repo);
       const entries = files.map((f) => ({ path: f.path, mode: '100644', type: 'blob', sha: shas.get(f.path) }));
       const adding = new Set(files.map((f) => f.path));
       for (const r of remove) {
@@ -114,17 +115,27 @@ const Nube = (() => {
         nuevos[path] = fn(await readJson(snap, path, structuredClone(vacio ?? {})));
         entries.push({ path, mode: '100644', type: 'blob', content: JSON.stringify(nuevos[path], null, 2) + '\n' });
       }
-      const tree = await gh('/git/trees', { method: 'POST', body: { base_tree: snap.treeSha, tree: entries } });
-      const c = await gh('/git/commits', { method: 'POST', body: { message, tree: tree.sha, parents: [snap.head] } });
+      const tree = await gh('/git/trees', { method: 'POST', body: { base_tree: snap.treeSha, tree: entries }, repo });
+      const c = await gh('/git/commits', { method: 'POST', body: { message, tree: tree.sha, parents: [snap.head] }, repo });
       try {
-        await gh(`/git/refs/heads/${C.branch}`, { method: 'PATCH', body: { sha: c.sha, force: false } });
-        cache = null;
-        lastCommit = c.sha;
+        await gh(`/git/refs/heads/${C.branch}`, { method: 'PATCH', body: { sha: c.sha, force: false }, repo });
+        delete caches[repo];
+        if (repo === C.repo) lastCommit = c.sha;
         return listaFn ? lista : nuevos;
       } catch (e) {
         if (attempt < 2 && (e.status === 422 || e.status === 409)) continue;
         throw e;
       }
+    }
+  }
+
+  // Un repositorio recién creado sin ningún archivo no deja guardar por partes: se empieza con el índice vacío
+  async function asegurarSala() {
+    try { await gh(`/git/ref/heads/${C.branch}`, { repo: C.sala }); }
+    catch (e) {
+      if (e.status !== 409 && e.status !== 404) throw e;
+      await gh('/contents/indice.json', { method: 'PUT', repo: C.sala, body: { message: 'Empieza la sala de profes', content: b64(enc.encode('{\n  "docs": []\n}\n')), branch: C.branch } });
+      delete caches[C.sala];
     }
   }
 
@@ -219,8 +230,8 @@ const Nube = (() => {
     // Lo que hay ahora mismo en GitHub (para el profe)
     async leer(path, vacio) { return readJson(await snapshot(), path, vacio); },
     // Archivos guardados bajo una ruta, para poder deshacer un borrado
-    async entradas(ruta) {
-      const snap = await snapshot(true);
+    async entradas(ruta, repo = C.repo) {
+      const snap = await snapshot(true, repo);
       return [...snap.tree].filter(([p]) => (ruta.endsWith('/') ? p.startsWith(ruta) : p === ruta)).map(([path, e]) => ({ path, sha: e.sha }));
     },
 
@@ -272,7 +283,27 @@ const Nube = (() => {
       const r = await gh('/commits?per_page=40');
       return r.map((c) => ({ mensaje: c.commit.message.split('\n')[0], fecha: c.commit.author?.date, url: c.html_url }));
     },
-    logout() { guardarSesion(null); cache = null; },
+    logout() { guardarSesion(null); caches = {}; },
+
+    // ---------- Sala de profes: repositorio PRIVADO (solo lo ven quienes tienen llave) ----------
+    sala: {
+      nombre: C.sala,
+      // 'ok' | 'sin-acceso' (la llave no incluye la sala o la sala no existe) | 'sin-permiso' (solo lectura)
+      async estado() {
+        try { const r = await gh('', { repo: C.sala }); return r.permissions?.push ? 'ok' : 'sin-permiso'; }
+        catch (e) { if (e.status === 404 || e.status === 403) return 'sin-acceso'; throw e; }
+      },
+      async indice() { await asegurarSala(); return (await readJson(await snapshot(true, C.sala), 'indice.json', { docs: [] })).docs || []; },
+      // Devuelve los bytes de un archivo de la sala
+      async archivo(path) {
+        return gh(`/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${C.branch}`, { repo: C.sala, raw: true });
+      },
+      // Cambia la sala: archivos nuevos o borrados y el índice, en un solo guardado
+      async guardar({ files = [], remove = [], fn, message, onProgress }) {
+        const r = await commit({ files, remove, message, onProgress, repo: C.sala, json: { 'indice.json': { fn: (d) => ({ docs: fn(d.docs || []) }), vacio: { docs: [] } } } });
+        return r['indice.json'].docs;
+      },
+    },
 
     async pagesStatus() {
       if (!lastCommit) return null;

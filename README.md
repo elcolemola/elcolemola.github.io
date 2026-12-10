@@ -30,6 +30,16 @@ Cualquiera puede verla; solo el profe puede cambiarla.
 - **📅 Exámenes** (`examenes.json`): cualquier profe apunta fechas de examen; cada uno cambia o quita los suyos y el profe principal, todos. Salen en la portada, en el curso y en la asignatura con cuenta atrás, y desaparecen solos al pasar la fecha. Las familias pueden pulsar 📅 para añadirlos a su calendario (con aviso el día antes).
 - **ℹ️ Información** (`info.json`): apartados fijos (horario, contacto, material…) para todo el cole o para un curso. Solo el profe principal los cambia.
 
+## Sala de profes y pizarra (solo profes)
+
+- **🗄️ Sala de profes** (`#/sala`): documentos privados de los profes. **No se guardan en esta web** (que es pública), sino en el repositorio **privado** `elcolemola/sala-de-profes`. Solo pueden verlos quienes tienen una llave con acceso a ese repositorio.
+  - Guardar archivos (también los que empiezan por «_»: exámenes, soluciones…), notas de texto, carpetas y una nota para los demás profes.
+  - Abrir, descargar, editar las notas, cambiar el nombre, subir una versión nueva (la anterior queda en el historial) y borrar con «Deshacer».
+  - **🌐 Publicar**: pone una copia en la web, en el curso y asignatura que elijas (con revisión del profe principal si está activada). Los archivos que empiezan por «_» no se pueden publicar.
+  - Cada profe cambia lo suyo; el profe principal, todo.
+- **🖍️ Pizarra** (`#/pizarra`): tiza, subrayador, borrador, líneas, flechas, rectángulos, círculos y texto; colores, grosores, fondos (verde, negra, blanca, cuadros, rayas), varias páginas, deshacer y pantalla completa. Funciona con ratón, dedo o lápiz (con presión y sin que pinte la palma). Se puede descargar como imagen y **💾 guardar en la sala** para seguir otro día. Si se cierra sin guardar, al volver ofrece recuperarla.
+- **Para que funcione**, cada llave (la del profe principal y la de cada profe) debe incluir los dos repositorios, `elcolemola.github.io` y `sala-de-profes`, con *Contents: Read and write*. Se cambia en GitHub → Settings → Personal access tokens → la llave → Edit → Repository access.
+
 ## Varios profes
 
 - **Profe principal (👑):** lo controla todo: subir, cambiar y borrar cualquier cosa, avisos, Ajustes y la lista de profes.

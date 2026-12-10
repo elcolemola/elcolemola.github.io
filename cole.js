@@ -123,7 +123,7 @@ function campoHtml(f, i) {
   else control = `<input id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value || '')}" placeholder="${ph}" autocomplete="${f.type === 'password' ? 'current-password' : 'off'}"${f.list ? ` list="dlg-list${i}"` : ''}>${f.list ? `<datalist id="dlg-list${i}">${f.list.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>` : ''}`;
   return `<div class="campo${f.type === 'color' ? ' campo-color' : ''}"><label for="${id}">${esc(f.label)}${f.optional ? ' <span class="opc">(opcional)</span>' : ''}</label>${control}${f.help ? `<small class="ayuda">${esc(f.help)}</small>` : ''}</div>`;
 }
-function dialogo({ title, html = '', fields = [], ok = 'Aceptar', danger = false, check, validate, error = '', sinCancelar = false, ancho = false }) {
+function dialogo({ title, html = '', fields = [], ok = 'Aceptar', cancel = 'Cancelar', danger = false, check, validate, error = '', sinCancelar = false, ancho = false }) {
   const d = document.getElementById('dialog');
   d.classList.toggle('ancho', ancho);
   document.getElementById('dlg-title').textContent = title;
@@ -139,6 +139,7 @@ function dialogo({ title, html = '', fields = [], ok = 'Aceptar', danger = false
   $ok.textContent = ok;
   $ok.className = 'boton ' + (danger ? 'peligro' : 'principal');
   document.getElementById('dlg-cancel').hidden = sinCancelar;
+  document.getElementById('dlg-cancel').textContent = cancel;
   return new Promise((resolve) => {
     const finish = (r) => {
       d.removeEventListener('close', onClose);
@@ -251,6 +252,8 @@ function pintarBarraProfe() {
     const pend = esJefe() ? LISTA.filter((m) => m.pendiente).length : 0;
     $b.innerHTML = `<span class="profe-on" title="${esJefe() ? 'Profe principal' : 'Profe'}">${esJefe() ? '👑' : '✏️'} ${esc(yo().nombre)}</span>
       ${pend ? `<a class="boton peque aviso-revisar" href="#/ajustes">🔔 ${pend} por revisar</a>` : ''}
+      <a class="boton peque" href="#/sala">🗄️ Sala de profes</a>
+      <a class="boton peque" href="#/pizarra">🖍️ Pizarra</a>
       ${esJefe() ? '<a class="boton peque" href="#/ajustes">⚙️ Ajustes</a>' : ''}
       <button class="boton peque" id="cambiar-pw" type="button">🔑 Contraseña</button>
       <button class="boton peque" id="salir" type="button">🚪 Salir</button>`;
@@ -1286,7 +1289,7 @@ async function anadirProfe() {
     title: '➕ Añadir profe',
     html: `Cada profe necesita <b>su propia llave</b>, que creas tú en GitHub. Así, si un día lo quitas, pierde el acceso al momento.
       <ol class="pasos"><li>Escribe su nombre aquí abajo.</li>
-      <li>Pulsa <a href="#" id="crear-llave-profe">🔑 Crear su llave en GitHub</a>, baja y pulsa <b>Generate token</b>. Copia la llave con el botón de copiar.</li>
+      <li>Pulsa <a href="#" id="crear-llave-profe">🔑 Crear su llave en GitHub</a>. En <b>Repository access</b> elige <b>Only select repositories</b> y marca <b>${esc(Nube.config.repo)}</b> y <b>${esc(Nube.config.sala)}</b> (la sala de profes). Baja, pulsa <b>Generate token</b> y copia la llave con el botón de copiar.</li>
       <li>Pégala aquí e inventa una contraseña para ese profe (podrá cambiarla después con 🔑).</li></ol>`,
     fields: [
       { name: 'nombre', label: 'Nombre del profe', placeholder: 'Por ejemplo: Ana' },
@@ -1456,10 +1459,13 @@ function pintarPagina([cs, as], forzar) {
   const clave = [cs, as].filter(Boolean).join('/');
   if (!forzar && paginaPintada === clave) return;
   if (Nube.isAdmin()) pintarBarraProfe();
+  if (cs !== 'pizarra') salirPizarra();
   const c = cs && curso(cs);
   const a = c && as && asignaturasDe(c).find((x) => x.slug === as);
   if (cs === 'ajustes') paginaAjustes();
   else if (cs === 'examenes' && !as) paginaExamenes();
+  else if (cs === 'sala' && !as) paginaSala();
+  else if (cs === 'pizarra') paginaPizarra(as);
   else if (cs === 'info' && !as) paginaInfo();
   else if (a) paginaAsignatura(c, a);
   else if (c && !as) paginaCurso(c);
