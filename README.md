@@ -3,7 +3,7 @@
 La web del cole con todos los cursos de Primaria, sus asignaturas y los materiales.
 Cualquiera puede verla; solo el profe puede cambiarla.
 
-- **La web:** https://pablindiazrodriguez-sudo.github.io/webs-de-clase/
+- **La web:** https://elcolemola.github.io/
 - **Para hacer cambios:** botón **🔐 Soy el profe** (arriba a la derecha) → tu contraseña.
   Entra en una asignatura y arrastra los archivos al recuadro «Sube materiales». En cada material tienes ✏️ Cambiar y 🗑️ Borrar.
 
@@ -21,7 +21,7 @@ Cualquiera puede verla; solo el profe puede cambiarla.
 - **La primera vez** (o si la olvidas) la web pide una **llave de GitHub** y después eliges tu contraseña.
   La llave se guarda en `llave.json` **cifrada con tu contraseña** (PBKDF2 + AES-GCM): sin la contraseña no sirve para nada.
 - Para cambiarla: entra y pulsa **🔑 Contraseña**.
-- La llave es una *fine-grained personal access token* con acceso solo a `webs-de-clase`,
+- La llave es una *fine-grained personal access token* con acceso solo al repositorio `elcolemola.github.io` de la organización **elcolemola**,
   **Contents: Read and write** y **Pages: Read-only**. Si caduca, la web pide una nueva y vuelves a poner tu contraseña.
 
 ## A tener en cuenta

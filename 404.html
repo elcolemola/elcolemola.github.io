@@ -7,9 +7,10 @@
   <script>
     // Las direcciones antiguas (…/5-primaria/matematicas/) llevan a la página nueva (…/#/5-primaria/matematicas).
     (function () {
-      var p = location.pathname.split('/').filter(Boolean);
-      var base = /\.github\.io$/.test(location.hostname) && p.length ? '/' + p.shift() + '/' : '/';
-      if (p.length && /^([1-6]-primaria|todos)$/.test(p[0]) && p.length <= 2) location.replace(base + '#/' + p.join('/'));
+      var p = location.pathname.split('/').filter(Boolean), base = '/';
+      // En …github.io/<repositorio>/ la primera parte es el repositorio; en elcolemola.github.io no hay.
+      if (p.length && !/^([1-6]-primaria|todos)$/.test(p[0])) base = '/' + p.shift() + '/';
+      if (p.length && p.length <= 2 && /^([1-6]-primaria|todos)$/.test(p[0])) location.replace(base + '#/' + p.join('/'));
     })();
   </script>
   <style>
@@ -25,8 +26,7 @@
     <p><a id="home" href="./">Ir a la web del cole</a></p>
   </main>
   <script>
-    var parts = location.pathname.split('/');
-    if (/\.github\.io$/.test(location.hostname) && parts[1]) document.getElementById('home').href = '/' + parts[1] + '/';
+    document.getElementById('home').href = '/';
   </script>
 </body>
 </html>

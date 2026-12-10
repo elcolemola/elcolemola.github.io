@@ -2,7 +2,7 @@
 // Los archivos van en archivos/… y la lista en materiales.json. GitHub Pages lo publica.
 // Para cambiar algo hace falta la contraseña del profe, que abre la llave de GitHub guardada cifrada en llave.json.
 const Nube = (() => {
-  const C = Object.assign({ owner: 'pablindiazrodriguez-sudo', repo: 'webs-de-clase', branch: 'main', api: 'https://api.github.com' }, window.COLE_CONFIG || {});
+  const C = Object.assign({ owner: 'elcolemola', repo: 'elcolemola.github.io', branch: 'main', api: 'https://api.github.com' }, window.COLE_CONFIG || {});
   const m = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i);
   if (m) {
     C.owner = m[1];
