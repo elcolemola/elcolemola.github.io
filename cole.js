@@ -1007,7 +1007,8 @@ async function editar(id) {
   });
   if (!r) return;
   try {
-    await guardarLista(`Cambia «${m.titulo}»`, (l) => l.map((x) => (x.id === id ? { ...x, titulo: r.titulo.slice(0, 120), grupo: r.grupo.slice(0, 80), asig: r.asig, ...(m.url ? { url: r.url } : {}) } : x)));
+    const nuevaUrl = m.url && r.url !== m.url && revisar() && !esJefe();
+    await guardarLista(`Cambia «${m.titulo}»`, (l) => l.map((x) => (x.id === id ? { ...x, titulo: r.titulo.slice(0, 120), grupo: r.grupo.slice(0, 80), asig: r.asig, ...(m.url ? { url: r.url } : {}), ...(nuevaUrl ? { pendiente: true } : {}) } : x)));
     toast('Cambiado.');
   } catch (e) { toast(e.message, true); }
 }
@@ -1293,7 +1294,7 @@ async function pintarProfes() {
   const cuenta = (id) => LISTA.filter((m) => m.autor === id).length;
   $l.innerHTML = profes.map((p) => `<li style="--a:${p.rol === 'jefe' ? '#f7c531' : '#3b8fe6'}">
       <span class="emoji peque">${p.rol === 'jefe' ? '👑' : '🧑‍🏫'}</span>
-      <span class="fila-txt"><b>${esc(p.nombre)}${p.id === yo().id ? ' (tú)' : ''}</b><small>${p.rol === 'jefe' ? 'Profe principal: lo controla todo' : textoMaterias(p.id)} · ${nMat(cuenta(p.id))}</small></span>
+      <span class="fila-txt"><b>${esc(p.nombre)}${p.id === yo().id ? ' (tú)' : ''}</b><small>${p.rol === 'jefe' ? 'Profe principal: lo controla todo' : textoMaterias(p.id)} · ${nMat(cuenta(p.id))} · ${p.firma ? '🔏 Firma lista' : '⏳ Su firma se creará cuando vuelva a entrar'}</small></span>
       <span class="fila-ops">${p.rol === 'jefe' ? '' : `<button class="boton mini" type="button" data-profe-materias="${esc(p.id)}" data-nombre="${esc(p.nombre)}">🎯 Materias</button><button class="boton mini peligro" type="button" data-profe-quitar="${esc(p.id)}" data-nombre="${esc(p.nombre)}">🚫 Quitar</button>`}</span></li>`).join('');
 }
 function textoMaterias(id) {

@@ -1,0 +1,212 @@
+# Robot vigilante de la web del cole (se genera con Publicar/crear-guardian.mjs: no lo cambies a mano).
+# Revisa cada cambio: tiene que llevar la firma de un profe (o del Mac) y el profe solo puede tocar lo suyo
+# y en sus materias. Si no, lo deshace al momento y abre un aviso (issue).
+name: Robot vigilante
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  issues: write
+  pages: write
+concurrency:
+  group: guardian
+  cancel-in-progress: false
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Revisar los cambios
+        env:
+          ANTES: ${{ github.event.before }}
+          DESPUES: ${{ github.event.after }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > "$RUNNER_TEMP/guardian.mjs" <<'GUARDIAN'
+          // guardian.mjs — El «robot vigilante» de la web del cole. Corre en GitHub Actions después de cada cambio en main.
+          // Todas las llaves de GitHub de los profes son del mismo usuario, así que GitHub no sabe quién es quién: por eso cada
+          // cambio lleva una firma («Firma: <id>.<firma>» al final del mensaje):
+          //   · mac.…   → hecho desde el Mac del profe principal (clave pública MAC_PUB, aquí abajo)
+          //   · <id>.…  → hecho desde la web por ese profe (su clave pública está en llave.json, en el estado ANTERIOR al cambio)
+          // Un profe solo puede tocar lo suyo y en sus materias (cole.json → permisos). Lo que no cumpla se deshace al momento
+          // y se abre un aviso (issue) en GitHub. Se prueba en local con: node guardian.mjs <repo> <antes> <después> --seco
+          // Al publicarlo, este archivo se copia DENTRO de .github/workflows/guardian.yml (las llaves de los profes no pueden
+          // cambiar nada en .github/workflows, así que no pueden tocar el robot).
+          import crypto from "node:crypto";
+          import { execFileSync } from "node:child_process";
+
+          const MAC_PUB = "qKihXpEB9Hji12_bc_uGHX7uivztXEvPyxiKH9MWIgg";
+          const [REPO = ".", ANTES = process.env.ANTES, DESPUES = process.env.DESPUES] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+          const SECO = process.argv.includes("--seco");
+          const CERO = /^0+$/;
+
+          const git = (...a) => execFileSync("git", a, { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 28 }).trim();
+          const gitOk = (...a) => { try { git(...a); return true; } catch { return false; } };
+          const leer = (sha, ruta, vacio) => { try { return JSON.parse(execFileSync("git", ["show", `${sha}:${ruta}`], { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 28 })); } catch { return vacio; } };
+          const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+          function verifica(pub, texto, firma) {
+            try { return crypto.verify(null, Buffer.from(texto), crypto.createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: pub }, format: "jwk" }), Buffer.from(firma, "base64url")); }
+            catch { return false; }
+          }
+          const textoFirma = (padre, arbol) => `elcolemola-v1:${padre}:${arbol}`;
+
+          // Cambios de un commit respecto a su padre: [{estado: A|M|D, ruta}]
+          function cambios(padre, c) {
+            const out = git("diff", "--no-renames", "--name-status", "-z", padre, c);
+            const p = out.split("\0").filter(Boolean), r = [];
+            for (let i = 0; i < p.length; i += 2) r.push({ estado: p[i][0], ruta: p[i + 1] });
+            return r;
+          }
+
+          // ¿Puede el profe con estos permisos tocar curso/asignatura? (sin lista = todas)
+          const puedeEn = (permisos, cs, as) => !permisos || permisos.includes(`${cs}/${as || ""}`);
+
+          // Compara listas con id (materiales, exámenes): lo añadido, quitado o cambiado tiene que ser del profe y de sus materias
+          function revisaLista(nombre, antes, despues, id, permisos, revisar) {
+            const A = new Map(antes.map((x) => [x.id, x])), D = new Map(despues.map((x) => [x.id, x]));
+            const mal = [];
+            for (const [k, x] of D) {
+              const v = A.get(k);
+              if (v && igual(v, x)) continue;
+              const que = v ? "cambia" : "añade";
+              if (x.autor !== id || (v && v.autor !== id)) mal.push(`${que} en ${nombre} algo de otro profe («${x.titulo || x.id}»)`);
+              else if (!puedeEn(permisos, x.curso, x.asig) || (v && !puedeEn(permisos, v.curso, v.asig))) mal.push(`${que} en ${nombre} algo fuera de sus materias («${x.titulo || x.id}», ${x.curso}/${x.asig || ""})`);
+              else if (v && !!v.destacado !== !!x.destacado) mal.push(`destaca o quita el destacado de «${x.titulo}» (solo el profe principal)`);
+              else if (nombre === "materiales.json" && revisar && !x.pendiente) {
+                // Con la revisión activada: lo nuevo o lo cambiado de contenido espera al profe principal; cambiar el nombre o la carpeta, no
+                if (!v || v.pendiente || v.url !== x.url || v.ruta !== x.ruta || v.tam !== x.tam || v.fecha !== x.fecha) mal.push(`publica «${x.titulo}» sin pasar por la revisión del profe principal`);
+              }
+            }
+            for (const [k, v] of A) {
+              if (D.has(k)) continue;
+              if (v.autor !== id) mal.push(`borra en ${nombre} algo de otro profe («${v.titulo || v.id}»)`);
+              else if (!puedeEn(permisos, v.curso, v.asig)) mal.push(`borra en ${nombre} algo fuera de sus materias («${v.titulo || v.id}»)`);
+            }
+            return mal;
+          }
+
+          // Campos de su propia llave que un profe puede cambiar (contraseña y nombre). «pub» solo si aún no tenía.
+          const CAMPOS_LLAVE = ["nombre", "iter", "salt", "iv", "data", "fiv", "fdata", "updatedAt"];
+          function revisaLlave(antes, despues, id, registro) {
+            const a = antes.llaves || [], d = despues.llaves || [];
+            const mal = [];
+            if (a.length !== d.length || a.some((x, i) => x.id !== d[i]?.id)) return ["añade, quita o reordena profes en llave.json"];
+            a.forEach((x, i) => {
+              const y = d[i];
+              if (x.id !== id) { if (!igual(x, y)) mal.push(`cambia la llave de otro profe (${x.nombre})`); return; }
+              for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) {
+                if (igual(x[k], y[k])) continue;
+                if (k === "pub" && registro) continue;
+                if (!CAMPOS_LLAVE.includes(k)) mal.push(`cambia «${k}» de su propia llave`);
+              }
+            });
+            return mal;
+          }
+
+          // Revisa un commit. Devuelve { ok, quien, motivos[], aviso }
+          function revisa(c) {
+            const padres = git("rev-list", "--parents", "-n", "1", c).split(" ").slice(1);
+            const padre = padres[0], arbol = git("rev-parse", `${c}^{tree}`);
+            const msg = git("log", "-1", "--format=%B", c);
+            const m = [...msg.matchAll(/^Firma: ([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\s*$/gm)].pop();
+            if (!m) return { ok: false, quien: "?", motivos: ["no lleva firma (no se ha hecho desde la web del cole ni desde el Mac)"] };
+            const [, id, firma] = m;
+            if (id === "mac") {
+              // Desde el Mac: vale con cualquiera de sus padres (o abuelos, por si se rehízo el commit con «amend»)
+              const candidatos = new Set(padres);
+              for (const p of padres) for (const pp of git("rev-list", "--parents", "-n", "1", p).split(" ").slice(1)) candidatos.add(pp);
+              if (!padres.length) candidatos.add("");
+              const ok = [...candidatos].some((p) => verifica(MAC_PUB, textoFirma(p, arbol), firma));
+              return { ok, quien: "el Mac", motivos: ok ? [] : ["la firma del Mac no es válida"] };
+            }
+            if (padres.length !== 1) return { ok: false, quien: id, motivos: ["la web nunca hace «merges»"] };
+            const llaveA = leer(padre, "llave.json", { llaves: [] }), llaveD = leer(c, "llave.json", { llaves: [] });
+            const slot = (llaveA.llaves || []).find((x) => x.id === id);
+            const quien = slot?.nombre || id;
+            if (!slot) return { ok: false, quien, motivos: [`firma un profe que no existe (${id})`] };
+            let registro = false, aviso = "";
+            if (slot.pub) {
+              if (!verifica(slot.pub, textoFirma(padre, arbol), firma)) return { ok: false, quien, motivos: ["la firma no es válida"] };
+            } else {
+              // Primera vez que firma este profe: su clave nueva tiene que venir en este mismo cambio y firmarlo
+              const nuevo = (llaveD.llaves || []).find((x) => x.id === id);
+              if (!nuevo?.pub || !verifica(nuevo.pub, textoFirma(padre, arbol), firma)) return { ok: false, quien, motivos: ["la firma no es válida (y este profe aún no tenía clave)"] };
+              registro = true; aviso = `Se ha registrado la clave de firma de ${quien}.`;
+            }
+            const rol = slot.rol;
+            const lista = cambios(padre, c);
+            if (registro && lista.some((x) => x.ruta !== "llave.json")) return { ok: false, quien, motivos: ["al registrar su clave solo puede cambiar su propia llave"] };
+            if (rol === "jefe") return { ok: true, quien, motivos: [], aviso };
+
+            const cole = leer(padre, "cole.json", {});
+            const permisos = cole.permisos?.[id] || null, revisar = cole.revisar !== false;
+            const matA = leer(padre, "materiales.json", { materiales: [] }).materiales || [];
+            const motivos = [];
+            for (const { estado, ruta } of lista) {
+              if (ruta === "materiales.json") motivos.push(...revisaLista("materiales.json", matA, leer(c, ruta, { materiales: [] }).materiales || [], id, permisos, revisar));
+              else if (ruta === "examenes.json") motivos.push(...revisaLista("examenes.json", leer(padre, ruta, { examenes: [] }).examenes || [], leer(c, ruta, { examenes: [] }).examenes || [], id, permisos, false));
+              else if (ruta === "llave.json") motivos.push(...revisaLlave(llaveA, llaveD, id, registro));
+              else if (ruta.startsWith("archivos/")) {
+                const [, cs, as] = ruta.split("/");
+                if (!puedeEn(permisos, cs, as === "general" ? "" : as)) { motivos.push(`toca un archivo fuera de sus materias (${ruta})`); continue; }
+                const dueño = matA.find((x) => x.ruta && (x.ruta === ruta || (x.ruta.endsWith("/") && ruta.startsWith(x.ruta))) && x.autor !== id);
+                if (dueño) motivos.push(`toca un archivo de otro profe (${ruta})`);
+              } else motivos.push(`cambia ${ruta} (solo el profe principal)`);
+            }
+            return { ok: !motivos.length, quien, motivos: [...new Set(motivos)], aviso };
+          }
+
+          // ---------- Programa ----------
+          if (!ANTES || !DESPUES || CERO.test(ANTES) || CERO.test(DESPUES)) { console.log("Nada que revisar."); process.exit(0); }
+          const informe = [], avisos = [];
+          let bueno = ANTES, malos = [];
+          if (!gitOk("merge-base", "--is-ancestor", ANTES, DESPUES)) {
+            malos.push({ c: DESPUES, quien: "?", motivos: ["ha reescrito el historial (push forzado)"] });
+          } else {
+            for (const c of git("rev-list", "--reverse", "--topo-order", `${ANTES}..${DESPUES}`).split("\n").filter(Boolean)) {
+              const r = revisa(c);
+              informe.push(`${r.ok ? "✅" : "❌"} ${c.slice(0, 7)} ${r.quien}${r.motivos.length ? ": " + r.motivos.join("; ") : ""}`);
+              if (r.aviso) avisos.push(r.aviso);
+              if (r.ok && !malos.length) bueno = c;
+              else if (!r.ok) malos.push({ c, ...r });
+            }
+          }
+          console.log(informe.join("\n") || "Sin commits nuevos.");
+          const salida = { bueno, malos, avisos };
+          if (SECO) { console.log(JSON.stringify(salida, null, 2)); process.exit(0); }
+          if (!malos.length) { if (avisos.length) await avisar("🔑 " + avisos[0], avisos.join("\n")); process.exit(0); }
+
+          // Deshacer: todo lo que cambió desde el último commit bueno vuelve a como estaba en ese commit
+          const rutas = cambios(bueno, DESPUES);
+          const titulo = `🛡️ Deshecho un cambio no permitido de ${malos[0].quien}`;
+          const cuerpo = `El robot vigilante ha deshecho estos cambios porque no estaban permitidos:\n\n${malos.map((x) => `- \`${x.c.slice(0, 7)}\` (${x.quien}): ${x.motivos.join("; ")}`).join("\n")}\n\nLa web ha vuelto a como estaba en \`${bueno.slice(0, 7)}\`.${informe.length > malos.length ? `\n\nRevisión completa:\n\n${informe.map((l) => "    " + l).join("\n")}` : ""}`;
+          git("config", "user.name", "Robot vigilante del cole");
+          git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com");
+          for (let intento = 0; intento < 5; intento++) {
+            git("fetch", "-q", "origin", "main");
+            git("checkout", "-q", "-B", "arreglo", "origin/main");
+            for (const { estado, ruta } of rutas) {
+              if (estado === "A") { if (gitOk("cat-file", "-e", `HEAD:${ruta}`)) git("rm", "-q", "--", ruta); }
+              else git("checkout", bueno, "--", ruta);
+            }
+            if (!git("status", "--porcelain")) { console.log("Ya estaba arreglado."); break; }
+            git("commit", "-q", "-m", `${titulo}\n\n${malos.map((x) => `${x.c.slice(0, 7)}: ${x.motivos.join("; ")}`).join("\n")}`);
+            if (gitOk("push", "-q", "origin", "arreglo:main")) { console.log("Deshecho."); break; }
+          }
+          await avisar(titulo, cuerpo);
+          try { await api("POST", "/pages/builds"); } catch { /* GitHub Pages se publica solo */ }
+
+          async function api(method, path, body) {
+            if (!process.env.GITHUB_TOKEN) throw new Error("sin GITHUB_TOKEN (prueba local)");
+            const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}${path}`, { method, headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" }, body: body && JSON.stringify(body) });
+            if (!r.ok) throw new Error(`${r.status}`);
+            return r.json().catch(() => null);
+          }
+          async function avisar(title, body) { try { await api("POST", "/issues", { title, body }); } catch (e) { console.log("No se ha podido abrir el aviso:", e.message); } }
+          GUARDIAN
+          node "$RUNNER_TEMP/guardian.mjs" .
