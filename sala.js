@@ -349,6 +349,7 @@ async function borrarDoc(id) {
 async function publicarDoc(id) {
   const d = SALA?.find((x) => x.id === id);
   if (!d || !puedeDoc(d)) return;
+  if (!tengoMaterias()) return toast(SIN_MATERIA, true);
   if (esPrivado(d.archivo || '') || esPrivado(d.nombre)) return toast('Este documento empieza por «_», así que es solo para profes (exámenes, soluciones…) y no se publica. Si de verdad quieres publicarlo, cámbiale antes el nombre.', true);
   const conAsig = COLE.asignaturas.map((a) => [a.slug, `${a.icono} ${a.carpeta}`]);
   const r = await dialogo({
@@ -356,7 +357,7 @@ async function publicarDoc(id) {
     html: `Se pondrá una <b>copia</b> de <b>${esc(d.nombre)}</b> en la web, donde la verá todo el mundo. El original sigue en la sala.${revisar() && !esJefe() ? '<br><small>El profe principal la revisará antes de que se vea.</small>' : ''}`,
     fields: [
       { name: 'titulo', label: 'Nombre que se verá', value: d.pizarra ? d.nombre : sinExt(d.nombre) },
-      { name: 'curso', label: 'Curso', type: 'select', value: pref.get('ultimo-curso-pub', COLE.cursos[0]?.slug), options: cursos().map((c) => [c.slug, nombreCurso(c)]) },
+      { name: 'curso', label: 'Curso', type: 'select', value: pref.get('ultimo-curso-pub', COLE.cursos[0]?.slug), options: cursos().filter((c) => puedeCurso(c.slug)).map((c) => [c.slug, nombreCurso(c)]) },
       { name: 'asig', label: 'Asignatura', type: 'select', value: '', options: [['', '— Otros materiales del curso —'], ...conAsig], optional: true },
       { name: 'grupo', label: 'Dentro de la carpeta', optional: true, value: d.carpeta || '' },
     ],
@@ -365,6 +366,7 @@ async function publicarDoc(id) {
       if (!v.titulo.trim()) return 'Escribe el nombre.';
       const c = curso(v.curso);
       if (v.asig && c && !c.comun && !asignaturasDe(c).some((a) => a.slug === v.asig)) return `${asignatura(v.asig)?.carpeta || 'Esa asignatura'} no está en ${nombreCurso(c)}.`;
+      if (!puedeEn(v.curso, v.asig)) return SIN_MATERIA;
       return '';
     },
   });

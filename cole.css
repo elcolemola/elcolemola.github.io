@@ -705,3 +705,9 @@ body.con-pizarra main { max-width: none; padding: 0; }
 .orden { max-width: 100%; min-width: 0; }
 .orden select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
 @media (max-width: 600px) { .herramientas .orden { margin-left: 0; flex: 1 1 100%; } .herramientas .orden select { flex: 1; } }
+
+/* Materias de cada profe */
+.sin-permiso { margin: 0 0 22px; padding: 12px 16px; border: 2.5px dashed var(--linea); border-radius: 18px; background: color-mix(in srgb, #f7c531 14%, var(--blanco)); font-weight: 700; }
+.mat-rapido { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; padding: 10px; border: 2px dashed color-mix(in srgb, var(--suave) 50%, transparent); border-radius: 14px; }
+.mat-rapido small { flex-basis: 100%; font-weight: 800; color: var(--suave); }
+.mat-rapido .chip { font-size: .8rem; padding: 3px 10px; }

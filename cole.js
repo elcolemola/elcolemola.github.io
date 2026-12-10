@@ -53,7 +53,14 @@ const yo = () => Nube.quien();
 const esJefe = () => Nube.esJefe();
 const visible = (m) => !m.pendiente || esJefe() || (yo() && m.autor === yo().id);
 const lista = () => LISTA.filter(visible);
-const puede = (m) => esJefe() || (!!yo() && m.autor === yo().id);
+// Materias de cada profe (las marca el profe principal en Ajustes): COLE.permisos[id] = ['5-primaria/matematicas', '5-primaria/', 'todos/'].
+// Si un profe no tiene lista, puede en todas.
+const misMaterias = () => (esJefe() || !yo() ? null : COLE.permisos?.[yo().id] || null);
+const puedeEn = (cs, as = '') => { const p = misMaterias(); return !p || p.includes(`${cs}/${as || ''}`); };
+const puedeCurso = (cs) => { const p = misMaterias(); return !p || p.some((k) => k.startsWith(`${cs}/`)); };
+const tengoMaterias = () => { const p = misMaterias(); return !p || p.length > 0; };
+const SIN_MATERIA = 'No tienes esa materia asignada. Si la necesitas, pídesela al profe principal.';
+const puede = (m) => esJefe() || (!!yo() && m.autor === yo().id && puedeEn(m.curso, m.asig));
 const revisar = () => COLE.revisar !== false;
 const de = (cs, as) => lista().filter((m) => m.curso === cs && (as === undefined || (m.asig || '') === as));
 const colorDe = (m) => (m.asig && asignatura(m.asig)?.color) || curso(m.curso)?.color || '#5c6b7a';
@@ -352,7 +359,7 @@ function cuentaAtras(f) {
   const d = diasHasta(f);
   return d < 0 ? (d === -1 ? 'Fue ayer' : `Hace ${-d} días`) : d === 0 ? '¡Es hoy!' : d === 1 ? '¡Mañana!' : d < 7 ? `En ${d} días` : d < 14 ? 'En 1 semana' : `En ${Math.floor(d / 7)} semanas`;
 }
-const puedeExamen = (e) => esJefe() || (!!yo() && e.autor === yo().id);
+const puedeExamen = (e) => esJefe() || (!!yo() && e.autor === yo().id && puedeEn(e.curso, e.asig));
 const ordenExamen = (a, b) => a.fecha.localeCompare(b.fecha) || (a.curso || '').localeCompare(b.curso || '');
 const examenesDe = (cs, as, pasados = false) => EXAMENES.filter((e) => (!cs || e.curso === cs) && (!as || e.asig === as) && (pasados ? e.fecha < hoy() : e.fecha >= hoy()));
 function nombreExamen(e, conCurso = true) {
@@ -383,7 +390,7 @@ function tablonExamenes(cs = '', as = '', { limite = 0 } = {}) {
     <div class="tablon-cab"><h2 class="seccion">📅 Próximos exámenes</h2><div class="cab-ops">
       ${l.length ? `<button class="boton peque" type="button" data-ics-todos="${esc(cs)}|${esc(as)}" title="Descarga las fechas para el calendario del móvil o del ordenador">📲 Al calendario</button>` : ''}
       ${!cs ? '<a class="boton peque" href="#/examenes">🗓️ Ver todos</a>' : ''}
-      ${profe ? `<button class="boton peque principal" type="button" data-examen-nuevo="${esc(cs)}|${esc(as)}">➕ Nuevo examen</button>` : ''}</div></div>
+      ${profe && (as ? puedeEn(cs, as) : cs ? puedeCurso(cs) : tengoMaterias()) ? `<button class="boton peque principal" type="button" data-examen-nuevo="${esc(cs)}|${esc(as)}">➕ Nuevo examen</button>` : ''}</div></div>
     ${l.length ? `<ul class="examenes">${vis.map((e) => tarjetaExamen(e, { conCurso: !cs })).join('')}</ul>
       ${limite && l.length > limite ? `<p class="mas"><a href="#/examenes">Ver los ${l.length} exámenes →</a></p>` : ''}`
       : '<p class="pista">No hay exámenes apuntados. Los que pongas aquí los verán las familias.</p>'}
@@ -422,13 +429,15 @@ async function guardarExamenes(message, fn) {
 async function editarExamen(id, cs = '', as = '') {
   const e = EXAMENES.find((x) => x.id === id) || { curso: cs || pref.get('ultimo-curso-ex', ''), asig: as, fecha: '', titulo: '', notas: '' };
   if (id && !puedeExamen(e)) return;
-  const cursosEx = COLE.cursos.filter((c) => !c.comun);
+  if (!id && !tengoMaterias()) return toast(SIN_MATERIA, true);
+  const cursosEx = COLE.cursos.filter((c) => !c.comun && puedeCurso(c.slug));
+  if (!id && cs && !puedeCurso(cs)) e.curso = cursosEx[0]?.slug || '';
   const opAsig = [['', '— Otra o varias —'], ...COLE.asignaturas.map((a) => [a.slug, `${a.icono} ${a.carpeta}`])];
   const r = await dialogo({
     title: id ? '✏️ Cambiar examen' : '📅 Nuevo examen',
     html: 'Lo verán las familias en la portada y en la página del curso, con una cuenta atrás. Desaparece solo cuando pasa la fecha.',
     fields: [
-      { name: 'curso', label: 'Curso', type: 'select', value: e.curso || cursosEx[0]?.slug, options: COLE.cursos.map((c) => [c.slug, nombreCurso(c)]) },
+      { name: 'curso', label: 'Curso', type: 'select', value: e.curso || cursosEx[0]?.slug, options: (misMaterias() ? cursosEx : COLE.cursos).map((c) => [c.slug, nombreCurso(c)]) },
       { name: 'asig', label: 'Asignatura', type: 'select', value: e.asig || '', options: opAsig, optional: true },
       { name: 'fecha', label: 'Día del examen', type: 'date', value: e.fecha },
       { name: 'titulo', label: 'Qué entra', value: e.titulo, optional: true },
@@ -441,6 +450,7 @@ async function editarExamen(id, cs = '', as = '') {
       const c = curso(v.curso);
       if (v.asig && c && !asignaturasDe(c).some((a) => a.slug === v.asig)) return `${asignatura(v.asig)?.carpeta || 'Esa asignatura'} no está en ${nombreCurso(c)}. Elige otra o «Otra o varias».`;
       if (!v.asig && !v.titulo) return 'Elige la asignatura o escribe qué entra.';
+      if (!puedeEn(v.curso, v.asig)) return v.asig ? `${SIN_MATERIA}` : 'Elige una de tus asignaturas (no tienes «Otra o varias» de ese curso).';
       return (v.notas || '').length > 800 ? 'Las notas son demasiado largas (máximo 800 letras).' : '';
     },
   });
@@ -476,7 +486,7 @@ function paginaExamenes() {
     <div class="herramientas">
       ${cs.length > 1 ? `<div class="chips" role="group" aria-label="Curso"><button type="button" class="chip${filtro ? '' : ' on'}" data-filtro-ex="">Todos</button>${cs.map((c) => `<button type="button" class="chip${filtro === c.slug ? ' on' : ''}" data-filtro-ex="${c.slug}" style="--c:${c.color}">${esc(corto(c))}</button>`).join('')}</div>` : ''}
       <div class="cab-ops">${prox.length ? `<button class="boton peque" type="button" data-ics-todos="${esc(filtro)}|">📲 Todo al calendario</button>` : ''}
-      ${Nube.isAdmin() ? `<button class="boton peque principal" type="button" data-examen-nuevo="${esc(filtro)}|">➕ Nuevo examen</button>` : ''}</div>
+      ${Nube.isAdmin() && tengoMaterias() ? `<button class="boton peque principal" type="button" data-examen-nuevo="${esc(filtro)}|">➕ Nuevo examen</button>` : ''}</div>
     </div>
     ${prox.length ? Object.entries(porMes).map(([k, l]) => `<h2 class="seccion">${esc(mes(k))}</h2><ul class="examenes">${l.map((e) => tarjetaExamen(e, { conCurso: !filtro })).join('')}</ul>`).join('')
       : '<div class="vacio"><span>🏖️</span><p>No hay exámenes a la vista.</p></div>'}
@@ -817,6 +827,7 @@ async function compartir(url, titulo) {
 const gruposDe = (c, a) => [...new Set(de(c.slug, a ? a.slug : '').map((m) => m.grupo).filter(Boolean))].sort(ordenar);
 function subida(c, a) {
   if (!Nube.isAdmin()) return '';
+  if (!puedeEn(c.slug, a?.slug)) return `<p class="sin-permiso">🔒 ${a ? `<b>${esc(a.carpeta)}</b> de ${esc(nombreCurso(c))}` : 'Esta sección'} no es una de tus materias, así que aquí no puedes subir ni cambiar nada. Si la necesitas, pídesela al profe principal.</p>`;
   return `<section class="subir" aria-label="Subir materiales">
     <div class="drop">
       <p class="drop-titulo">📤 Sube materiales ${a ? `a <b>${esc(a.carpeta)}</b>` : 'para todos los cursos'}</p>
@@ -983,7 +994,7 @@ async function editar(id) {
   const m = LISTA.find((x) => x.id === id);
   if (!m || !puede(m)) return;
   const c = curso(m.curso);
-  const opciones = c.comun ? [['', 'Para todos los cursos']] : [...asignaturasDe(c).map((a) => [a.slug, a.carpeta]), ['', 'Otros materiales del curso']];
+  const opciones = (c.comun ? [['', 'Para todos los cursos']] : [...asignaturasDe(c).map((a) => [a.slug, a.carpeta]), ['', 'Otros materiales del curso']]).filter(([s]) => puedeEn(c.slug, s));
   const r = await dialogo({
     title: 'Cambiar material',
     fields: [
@@ -1282,9 +1293,55 @@ async function pintarProfes() {
   const cuenta = (id) => LISTA.filter((m) => m.autor === id).length;
   $l.innerHTML = profes.map((p) => `<li style="--a:${p.rol === 'jefe' ? '#f7c531' : '#3b8fe6'}">
       <span class="emoji peque">${p.rol === 'jefe' ? '👑' : '🧑‍🏫'}</span>
-      <span class="fila-txt"><b>${esc(p.nombre)}${p.id === yo().id ? ' (tú)' : ''}</b><small>${p.rol === 'jefe' ? 'Profe principal: lo controla todo' : 'Puede subir y cambiar lo suyo'} · ${nMat(cuenta(p.id))}</small></span>
-      <span class="fila-ops">${p.rol === 'jefe' ? '' : `<button class="boton mini peligro" type="button" data-profe-quitar="${esc(p.id)}" data-nombre="${esc(p.nombre)}">🚫 Quitar</button>`}</span></li>`).join('');
+      <span class="fila-txt"><b>${esc(p.nombre)}${p.id === yo().id ? ' (tú)' : ''}</b><small>${p.rol === 'jefe' ? 'Profe principal: lo controla todo' : textoMaterias(p.id)} · ${nMat(cuenta(p.id))}</small></span>
+      <span class="fila-ops">${p.rol === 'jefe' ? '' : `<button class="boton mini" type="button" data-profe-materias="${esc(p.id)}" data-nombre="${esc(p.nombre)}">🎯 Materias</button><button class="boton mini peligro" type="button" data-profe-quitar="${esc(p.id)}" data-nombre="${esc(p.nombre)}">🚫 Quitar</button>`}</span></li>`).join('');
 }
+function textoMaterias(id) {
+  const p = COLE.permisos?.[id];
+  if (!p) return '⚠️ Puede cambiar todas las materias';
+  if (!p.length) return 'No puede cambiar ninguna materia';
+  const porAsig = {};
+  for (const k of p) { const [cs, as] = k.split('/'); (porAsig[as] = porAsig[as] || []).push(curso(cs)); }
+  return 'Solo: ' + Object.entries(porAsig).map(([as, cs]) => `${as ? asignatura(as)?.carpeta || as : 'otros'} (${cs.filter(Boolean).map(corto).join(', ')})`).join(' · ');
+}
+// El profe principal marca en qué cursos y asignaturas puede subir y cambiar cosas cada profe
+async function elegirMaterias(id, nombre, nuevo = false) {
+  const p = COLE.permisos?.[id] || [];
+  const cs = [...COLE.cursos.filter((c) => !c.comun), TODOS];
+  const opcionesDe = (c) => (c.comun ? [['_', '★ Materiales para todos los cursos']] : [...asignaturasDe(c).map((a) => [a.slug, `${a.icono} ${a.carpeta}`]), ['_', '🗂️ Otros materiales del curso']]);
+  const usadas = COLE.asignaturas.filter((a) => cs.some((c) => asignaturasDe(c).some((x) => x.slug === a.slug)));
+  const r = await dialogo({
+    title: `🎯 Materias de ${nombre}`,
+    html: `Marca dónde puede <b>subir, cambiar y borrar</b> materiales y apuntar exámenes. En lo demás solo podrá mirar. La zona del profe y la sala no cambian.
+      <div class="mat-rapido" id="mat-rapido"><small>Marcar una asignatura en todos los cursos:</small>${usadas.map((a) => `<button class="chip" type="button" data-mat-todas="${esc(a.slug)}">${esc(a.icono)} ${esc(a.carpeta)}</button>`).join('')}<button class="chip" type="button" data-mat-ninguna>✖ Desmarcar todo</button></div>`,
+    fields: [
+      { name: 'modo', label: '¿Qué puede cambiar?', type: 'select', value: COLE.permisos?.[id] || nuevo ? 'algunas' : 'todas', options: [['algunas', 'Solo las materias que marque abajo'], ['todas', 'Todas las materias de todos los cursos']] },
+      ...cs.map((c) => ({ name: `m_${c.slug}`, label: nombreCurso(c), type: 'checks', options: opcionesDe(c), value: opcionesDe(c).map(([v]) => v).filter((v) => p.includes(`${c.slug}/${v === '_' ? '' : v}`)) })),
+    ],
+    ok: 'Guardar', ancho: true,
+    validate: (v) => (v.modo === 'algunas' && !cs.some((c) => (v[`m_${c.slug}`] || []).length) ? 'Marca al menos una materia (o elige «Todas las materias»).' : ''),
+  });
+  if (!r) return;
+  const lista = r.modo === 'todas' ? undefined : cs.flatMap((c) => (r[`m_${c.slug}`] || []).map((v) => `${c.slug}/${v === '_' ? '' : v}`));
+  try {
+    await guardarCole(`Materias de ${nombre}`, (cj) => { const permisos = { ...(cj.permisos || {}) }; if (lista) permisos[id] = lista; else delete permisos[id]; return { ...cj, permisos }; });
+    toast(lista ? `🎯 ${nombre} solo podrá cambiar ${lista.length === 1 ? '1 materia' : `${lista.length} materias`}.` : `${nombre} puede cambiar todas las materias.`);
+    pintarProfes();
+  } catch (e) { toast(e.message, true); }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mat-todas],[data-mat-ninguna]');
+  if (!b || !document.getElementById('mat-rapido')) return;
+  const $d = document.getElementById('dialog');
+  const casillas = [...$d.querySelectorAll('input[type=checkbox][name^="m_"]')];
+  if (b.dataset.matTodas) { const s = casillas.filter((x) => x.value === b.dataset.matTodas), todas = s.every((x) => x.checked); s.forEach((x) => { x.checked = !todas; }); }
+  else casillas.forEach((x) => { x.checked = false; });
+  const m = $d.querySelector('[name=modo]'); if (m) m.value = 'algunas';
+});
+document.addEventListener('change', (e) => {
+  if (!document.getElementById('mat-rapido') || !e.target.matches?.('input[name^="m_"]')) return;
+  const m = document.querySelector('#dialog [name=modo]'); if (m) m.value = 'algunas';
+});
 async function anadirProfe() {
   const r = await dialogo({
     title: '➕ Añadir profe',
@@ -1304,15 +1361,16 @@ async function anadirProfe() {
   if (!r) return;
   try {
     toast('Comprobando la llave…');
-    await run(() => Nube.addProfe(r));
+    const nuevoId = await run(() => Nube.addProfe(r));
     vigilarPublicacion();
     pintarProfes();
     await dialogo({
       title: `✅ ${r.nombre} ya puede entrar`,
       html: `Pásale esto a ${esc(r.nombre)}:<span class="enlace-copiar"><input id="datos-profe" readonly value="${esc(`Web: ${Nube.config.base} → 🔐 Soy el profe → elige «${r.nombre}» → contraseña: ${r.password}`)}"><button class="boton" type="button" id="copiar-profe">📋 Copiar</button></span>
         <small>Cuando entre, puede cambiar su contraseña con el botón 🔑. La web tardará 1–2 minutos en reconocerlo.</small>`,
-      ok: 'Hecho', sinCancelar: true,
+      ok: 'Elegir sus materias', sinCancelar: true,
     });
+    await elegirMaterias(nuevoId, r.nombre, true);
   } catch (e) { toast(e.message, true); }
 }
 document.addEventListener('click', (e) => {
@@ -1373,6 +1431,7 @@ document.addEventListener('click', (e) => {
   else if ((b = q('[data-rechazar]'))) borrar(b.dataset.rechazar, true);
   else if ((b = q('[data-aprobar]'))) aprobar(b.dataset.aprobar);
   else if ((b = q('[data-profe-quitar]'))) quitarProfe(b.dataset.profeQuitar, b.dataset.nombre);
+  else if ((b = q('[data-profe-materias]'))) elegirMaterias(b.dataset.profeMaterias, b.dataset.nombre);
   else if (q('#aj-profe')) anadirProfe();
   else if (q('#aj-revisar')) cambiarRevision();
   else if ((b = q('[data-destacar]'))) destacar(b.dataset.destacar);

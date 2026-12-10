@@ -61,6 +61,7 @@ Las soluciones y solucionarios se guardan en la sala con «_» delante, así que
 
 - **Profe principal (👑):** lo controla todo: subir, cambiar y borrar cualquier cosa, avisos, Ajustes y la lista de profes.
 - **Otros profes:** entran eligiendo su nombre y su contraseña. Suben materiales y enlaces y solo pueden cambiar o borrar lo suyo.
+- **🎯 Materias de cada profe:** en ⚙️ Ajustes → Profes, el botón 🎯 Materias marca en qué cursos y asignaturas puede subir, cambiar, borrar, apuntar exámenes y publicar desde la sala cada profe. En el resto solo puede mirar. Se guarda en `cole.json` (`permisos`); un profe sin lista puede en todas. Al añadir un profe nuevo se piden sus materias. Es un límite de la web: la llave de GitHub de cada profe sigue pudiendo escribir en todo el repositorio.
 - **Revisión:** si está activada (⚙️ Ajustes → Profes), lo que suben los demás queda «⏳ Por revisar» y solo se publica cuando el profe principal pulsa ✅ Aprobar.
 - **Cada profe tiene su propia llave de GitHub**, guardada cifrada con su contraseña en `llave.json`. Para quitar a un profe: 🚫 Quitar en Ajustes y borrar su llave en GitHub (Settings → Personal access tokens).
 - En Ajustes → Últimos cambios se ve quién ha hecho cada cambio.
