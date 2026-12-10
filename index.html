@@ -2,23 +2,64 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mi cole</title>
   <meta name="description" content="Materiales de clase de Educación Primaria · Asturias">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎒</text></svg>">
+  <meta name="theme-color" content="#3b8fe6">
+  <meta property="og:title" content="Mi cole">
+  <meta property="og:description" content="Materiales de clase de Educación Primaria · Asturias">
+  <meta property="og:image" content="iconos/icono-512.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mi cole">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="cole.css">
+  <script>
+    // Modo noche y letra grande antes de pintar, para que no parpadee
+    try {
+      var t = JSON.parse(localStorage.getItem('cole-tema') || '"auto"');
+      document.documentElement.dataset.tema = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'noche' : 'dia') : t;
+      if (JSON.parse(localStorage.getItem('cole-letra') || 'false')) document.documentElement.classList.add('letra-grande');
+    } catch (e) {}
+  </script>
 </head>
 <body class="portada">
+  <a class="saltar" href="#app">Saltar al contenido</a>
   <div class="arcoiris"></div>
+  <p class="pub-state sin-red" id="sin-red" role="status" hidden>📡 Sin conexión: estás viendo lo último que se guardó en este dispositivo.</p>
   <p class="pub-state" id="pub-state" role="status" aria-live="polite" hidden></p>
   <div class="profe" id="profe"></div>
   <nav class="barra" aria-label="Dónde estás"><a class="logo" href="#/">🎒 Mi cole</a><ol class="migas" id="migas"></ol></nav>
-  <main id="app"><p class="cargando">Cargando…</p></main>
+  <main id="app" tabindex="-1"><p class="cargando"><span class="girar">🎒</span> Cargando…</p></main>
   <footer id="pie"></footer>
 
+  <button class="arriba" id="arriba" type="button" aria-label="Volver arriba">⬆️</button>
   <div id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="visor" class="visor" aria-labelledby="visor-titulo">
+    <div class="visor-barra">
+      <span class="visor-ico" id="visor-ico" aria-hidden="true"></span>
+      <div class="visor-info"><strong id="visor-titulo"></strong><small id="visor-sub"></small></div>
+      <div class="visor-botones">
+        <span class="visor-nav">
+          <button class="boton peque" type="button" id="visor-ant" aria-label="Anterior" title="Anterior (←)">◀</button>
+          <span id="visor-pos" class="visor-pos"></span>
+          <button class="boton peque" type="button" id="visor-sig" aria-label="Siguiente" title="Siguiente (→)">▶</button>
+        </span>
+        <button class="boton peque fav-visor" type="button" id="visor-fav" aria-label="Guardar en favoritos" title="Favorito">★</button>
+        <button class="boton peque" type="button" id="visor-compartir" title="Enlace y código QR">🔗 <span class="et">Compartir</span></button>
+        <a class="boton peque" id="visor-descargar" download title="Descargar">⬇️ <span class="et">Descargar</span></a>
+        <a class="boton peque" id="visor-abrir" target="_blank" rel="noopener" title="Abrir en otra pestaña">↗ <span class="et">Abrir</span></a>
+        <button class="boton peque" type="button" id="visor-pantalla" title="Pantalla completa (para proyectar)">⛶ <span class="et">Proyectar</span></button>
+        <button class="boton peque cerrar" type="button" id="visor-cerrar" aria-label="Cerrar" title="Cerrar (Esc)">✕</button>
+      </div>
+    </div>
+    <div class="visor-cuerpo" id="visor-cuerpo"></div>
+  </dialog>
+
   <dialog id="dialog" aria-labelledby="dlg-title">
     <form method="dialog" id="dlg-form">
       <h2 id="dlg-title"></h2>
@@ -34,6 +75,7 @@
   </dialog>
 
   <script src="nube.js"></script>
+  <script src="qr.js"></script>
   <script src="cole.js"></script>
 </body>
 </html>

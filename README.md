@@ -7,10 +7,28 @@ Cualquiera puede verla; solo el profe puede cambiarla.
 - **Para hacer cambios:** botón **🔐 Soy el profe** (arriba a la derecha) → tu contraseña.
   Entra en una asignatura y arrastra los archivos al recuadro «Sube materiales». En cada material tienes ✏️ Cambiar y 🗑️ Borrar.
 
+## Qué tiene
+
+**Para alumnos y familias**
+- Visor: los PDF, fotos, vídeos, audios, juegos, presentaciones y vídeos de YouTube se abren dentro de la web, con ◀ ▶ para pasar
+  al siguiente, descargar, abrir aparte y pantalla completa (para proyectar en clase).
+- ⭐ Favoritos y «lo que has abierto hace poco» (se guardan en cada dispositivo).
+- Buscador en la portada (con filtro por curso) y dentro de cada asignatura (por tipo y orden).
+- 🔗 Compartir con enlace y **código QR** de cualquier material, curso o asignatura.
+- Etiqueta «¡Nuevo!» para lo subido en las 2 últimas semanas.
+- 🌙 Modo noche, 🔠 letra grande y 📲 instalar como app en tablets y móviles (sigue viendo lo ya abierto sin conexión).
+
+**Para el profe** (modo profe)
+- Subir archivos, carpetas y juegos; añadir enlaces y vídeos de YouTube.
+- ✏️ Cambiar, 📌 Destacar, 🔄 Nueva versión y 🗑️ Borrar (con ↩️ Deshacer).
+- 📌 Tablón de avisos (para todo el cole o para un curso, con fecha de caducidad).
+- ⚙️ Ajustes: nombre de la web, asignaturas (añadir, cambiar, ordenar, quitar), colores de los cursos y resumen.
+
 ## Cómo funciona
 
 - Es una página (`index.html`, `cole.js`, `nube.js`, `cole.css`) publicada con **GitHub Pages**.
-- Cursos, asignaturas, colores e iconos: `cole.json`. La lista de materiales: `materiales.json`. Los archivos: `archivos/`.
+- Cursos, asignaturas, colores e iconos: `cole.json`. Materiales: `materiales.json`. Avisos: `avisos.json`. Los archivos: `archivos/`.
+- `qr.js` hace los códigos QR; `sw.js` y `manifest.webmanifest` permiten instalarla como app.
 - Cada cambio desde la web se guarda directamente en este repositorio (una versión por cambio; se pueden recuperar en el historial).
   GitHub tarda 1–2 minutos en mostrarlo.
 - Desde el Mac también se puede subir: archivos en `Colegios/Publicar/contenido/<curso>/<asignatura>/` y doble clic en
@@ -22,7 +40,7 @@ Cualquiera puede verla; solo el profe puede cambiarla.
   La llave se guarda en `llave.json` **cifrada con tu contraseña** (PBKDF2 + AES-GCM): sin la contraseña no sirve para nada.
 - Para cambiarla: entra y pulsa **🔑 Contraseña**.
 - La llave es una *fine-grained personal access token* con acceso solo al repositorio `elcolemola.github.io` de la organización **elcolemola**,
-  **Contents: Read and write** y **Pages: Read-only**. Si caduca, la web pide una nueva y vuelves a poner tu contraseña.
+  **Contents: Read and write** (y, si quieres que la web avise cuando ya está publicado, **Pages: Read-only**). Si caduca, la web pide una nueva y vuelves a poner tu contraseña.
 
 ## A tener en cuenta
 

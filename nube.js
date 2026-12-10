@@ -64,20 +64,24 @@ const Nube = (() => {
   }
 
   // ---------- Escritura: un commit con todos los cambios ----------
-  // files: [{path, bytes}] · remove: [rutas o carpetas terminadas en "/"] · listaFn: (materiales) => materiales
+  // files: [{path, bytes} o {path, sha} (un archivo que ya estuvo en GitHub)] · remove: [rutas o carpetas terminadas en "/"]
+  // listaFn: (materiales) => materiales · json: { 'avisos.json': { fn: (datos) => datos, vacio: {...} } }
+  // Devuelve la lista nueva de materiales (si hay listaFn) o los JSON nuevos.
   let lastCommit = null;
-  async function commit({ files = [], remove = [], listaFn, message, onProgress }) {
+  async function commit({ files = [], remove = [], listaFn, json = {}, message, onProgress }) {
     const shas = new Map();
     let done = 0;
-    const queue = files.slice();
+    for (const f of files) if (f.sha) shas.set(f.path, f.sha);
+    const queue = files.filter((f) => !f.sha);
     const worker = async () => {
       for (let f; (f = queue.shift());) {
         const r = await gh('/git/blobs', { method: 'POST', body: { content: b64(f.bytes), encoding: 'base64' } });
         shas.set(f.path, r.sha);
-        onProgress?.(++done, files.length);
+        onProgress?.(++done, total);
       }
     };
-    await Promise.all(Array.from({ length: Math.min(4, files.length) }, worker));
+    const total = queue.length;
+    await Promise.all(Array.from({ length: Math.min(4, total) }, worker));
     for (let attempt = 0; ; attempt++) {
       const snap = await snapshot(true);
       const entries = files.map((f) => ({ path: f.path, mode: '100644', type: 'blob', sha: shas.get(f.path) }));
@@ -90,13 +94,18 @@ const Nube = (() => {
         lista = listaFn((await readJson(snap, 'materiales.json', { materiales: [] })).materiales || []);
         entries.push({ path: 'materiales.json', mode: '100644', type: 'blob', content: JSON.stringify({ materiales: lista }, null, 2) + '\n' });
       }
+      const nuevos = {};
+      for (const [path, { fn, vacio }] of Object.entries(json)) {
+        nuevos[path] = fn(await readJson(snap, path, structuredClone(vacio ?? {})));
+        entries.push({ path, mode: '100644', type: 'blob', content: JSON.stringify(nuevos[path], null, 2) + '\n' });
+      }
       const tree = await gh('/git/trees', { method: 'POST', body: { base_tree: snap.treeSha, tree: entries } });
       const c = await gh('/git/commits', { method: 'POST', body: { message, tree: tree.sha, parents: [snap.head] } });
       try {
         await gh(`/git/refs/heads/${C.branch}`, { method: 'PATCH', body: { sha: c.sha, force: false } });
         cache = null;
         lastCommit = c.sha;
-        return lista;
+        return listaFn ? lista : nuevos;
       } catch (e) {
         if (attempt < 2 && (e.status === 422 || e.status === 409)) continue;
         throw e;
@@ -172,6 +181,13 @@ const Nube = (() => {
     },
     read,
     commit,
+    // Lo que hay ahora mismo en GitHub (para el profe)
+    async leer(path, vacio) { return readJson(await snapshot(), path, vacio); },
+    // Archivos guardados bajo una ruta, para poder deshacer un borrado
+    async entradas(ruta) {
+      const snap = await snapshot(true);
+      return [...snap.tree].filter(([p]) => (ruta.endsWith('/') ? p.startsWith(ruta) : p === ruta)).map(([path, e]) => ({ path, sha: e.sha }));
+    },
 
     async hasPassword() { return !!(await readLlave()); },
     async loginPassword(password, remember) {

@@ -3,6 +3,7 @@
 const $app = document.getElementById('app');
 let COLE = null;      // cole.json: título, cursos y asignaturas
 let LISTA = [];       // materiales.json
+let AVISOS = [];      // avisos.json: tablón de avisos
 
 // ---------- Utilidades ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,38 +12,59 @@ const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 const ordenar = (a, b) => a.localeCompare(b, 'es', { numeric: true });
 const nMat = (n) => (n === 1 ? '1 material' : `${n} materiales`);
 const fmtFecha = (t) => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDia = (d) => new Date(d + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+const hoy = () => new Date().toLocaleDateString('sv');
 const sinExt = (f) => f.replace(/\.[^./]+$/, '');
+const esNuevo = (m) => m.fecha && Date.now() - new Date(m.fecha) < 14 * 864e5;
+const enlazar = (s) => esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, '<br>');
+const pref = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem('cole-' + k)) ?? d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem('cole-' + k, JSON.stringify(v)); } catch { /* modo privado */ } },
+};
 const TIPOS = [
   ['PDF', '📕', ['pdf']], ['Web', '🖥️', ['html', 'htm']], ['Imagen', '🖼️', ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'heic']],
   ['Presentación', '📊', ['pptx', 'ppt', 'key', 'odp']], ['Documento', '📄', ['docx', 'doc', 'odt', 'txt', 'rtf', 'pages', 'md']],
   ['Hoja de cálculo', '📈', ['xlsx', 'xls', 'ods', 'csv', 'numbers']], ['Vídeo', '🎬', ['mp4', 'mov', 'webm', 'm4v']],
   ['Audio', '🎵', ['mp3', 'wav', 'm4a', 'ogg']], ['Comprimido', '📦', ['zip', 'rar', '7z']],
 ];
-function tipoDe(ruta) {
-  if (ruta.endsWith('/')) return { tipo: 'App', icono: '🚀' };
-  const ext = ruta.split('.').pop().toLowerCase();
+const youtube = (u) => (u || '').match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/)?.[1];
+function tipoDe(m) {
+  if (m.url) return youtube(m.url) ? { tipo: 'Vídeo', icono: '▶️' } : { tipo: 'Enlace', icono: '🔗' };
+  if (m.ruta.endsWith('/')) return { tipo: 'Juego o app', icono: '🚀' };
+  const ext = m.ruta.split('.').pop().toLowerCase();
   const t = TIPOS.find(([, , e]) => e.includes(ext));
   return t ? { tipo: t[0], icono: t[1] } : { tipo: 'Archivo', icono: '📎' };
 }
-const SE_ABRE = ['PDF', 'Web', 'Imagen', 'Vídeo', 'Audio', 'App'];
+const extDe = (m) => (m.ruta && !m.ruta.endsWith('/') ? m.ruta.split('.').pop().toLowerCase() : '');
+const hrefDe = (m) => m.url || Nube.url(m.ruta);
 
 // ---------- Cursos y asignaturas ----------
 const TODOS = { slug: 'todos', nombre: 'Para todos los cursos', ciclo: 'Materiales comunes', color: '#ef476f', comun: true };
 const cursos = () => [...COLE.cursos, TODOS];
 const curso = (s) => cursos().find((c) => c.slug === s);
 const nombreCurso = (c) => (c.comun ? c.nombre : `${c.nombre} Primaria`);
+const corto = (c) => (c.comun ? '★ Comunes' : c.nombre);
 const asignaturasDe = (c) => (c.comun ? [] : COLE.asignaturas.filter((a) => !a.cursos || a.cursos.includes(COLE.cursos.indexOf(c) + 1)));
 const asignatura = (s) => COLE.asignaturas.find((a) => a.slug === s);
 const de = (cs, as) => LISTA.filter((m) => m.curso === cs && (as === undefined || (m.asig || '') === as));
 const colorDe = (m) => (m.asig && asignatura(m.asig)?.color) || curso(m.curso)?.color || '#5c6b7a';
+const paginaDe = (m) => `#/${m.curso}${m.asig ? '/' + m.asig : ''}`;
+const dondeDe = (m) => { const c = curso(m.curso), a = m.asig && asignatura(m.asig); return [c && nombreCurso(c), a && a.carpeta].filter(Boolean).join(' · '); };
+// Mismo orden que en la página: destacados, luego carpetas y títulos
+function enOrden(mats) {
+  const g = (m) => (m.destacado ? '' : m.grupo ? '1' + m.grupo : '0');
+  return [...mats].sort((a, b) => ordenar(g(a), g(b)) || ordenar(a.titulo, b.titulo));
+}
+const avisosActivos = () => AVISOS.filter((a) => !a.hasta || a.hasta >= hoy());
 
-// ---------- Avisos ----------
-function toast(msg, isError = false) {
+// ---------- Mensajes ----------
+function toast(msg, isError = false, accion) {
   const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.className = 'show' + (isError ? ' error' : '');
+  t.innerHTML = `<span>${esc(msg)}</span>${accion ? `<button type="button" class="boton mini">${esc(accion.texto)}</button>` : ''}`;
+  t.className = 'show' + (isError ? ' error' : '') + (accion ? ' con-accion' : '');
+  if (accion) t.querySelector('button').onclick = () => { t.className = ''; accion.fn(); };
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (t.className = ''), isError ? 8000 : 4500);
+  toast.timer = setTimeout(() => (t.className = ''), accion ? 10000 : isError ? 8000 : 4500);
 }
 async function run(fn) {
   try { return await fn(); }
@@ -70,17 +92,35 @@ function vigilarPublicacion() {
     }
   }, 5000);
 }
+function confeti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colores = COLE.cursos.map((c) => c.color);
+  const caja = document.createElement('div');
+  caja.className = 'confeti';
+  caja.setAttribute('aria-hidden', 'true');
+  caja.innerHTML = Array.from({ length: 60 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${colores[i % colores.length]};animation-delay:${Math.random() * 0.5}s;--g:${Math.random() * 720 - 360}deg;--x:${Math.random() * 160 - 80}px"></i>`).join('');
+  document.body.append(caja);
+  setTimeout(() => caja.remove(), 3200);
+}
 
 // ---------- Ventana de diálogo (formularios) ----------
-// fields: [{ name, label, type: 'text'|'password'|'select', value, options: [[valor, texto]], placeholder, list }]
-function dialogo({ title, html = '', fields = [], ok = 'Aceptar', danger = false, check, validate, error = '' }) {
+// fields: [{ name, label, type: 'text'|'password'|'select'|'textarea'|'color'|'date'|'url'|'checks', value, options: [[valor, texto]], placeholder, list, optional, help }]
+function campoHtml(f, i) {
+  const id = `dlg-f${i}`, ph = esc(f.placeholder || '');
+  let control;
+  if (f.type === 'select') control = `<select id="${id}" name="${f.name}">${f.options.map(([v, t]) => `<option value="${esc(v)}"${v === f.value ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  else if (f.type === 'textarea') control = `<textarea id="${id}" name="${f.name}" rows="4" placeholder="${ph}">${esc(f.value || '')}</textarea>`;
+  else if (f.type === 'checks') control = `<div class="checks" id="${id}">${f.options.map(([v, t]) => `<label><input type="checkbox" name="${f.name}" value="${esc(v)}"${(f.value || []).includes(v) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div>`;
+  else control = `<input id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value || '')}" placeholder="${ph}" autocomplete="${f.type === 'password' ? 'current-password' : 'off'}"${f.list ? ` list="dlg-list${i}"` : ''}>${f.list ? `<datalist id="dlg-list${i}">${f.list.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>` : ''}`;
+  return `<div class="campo${f.type === 'color' ? ' campo-color' : ''}"><label for="${id}">${esc(f.label)}${f.optional ? ' <span class="opc">(opcional)</span>' : ''}</label>${control}${f.help ? `<small class="ayuda">${esc(f.help)}</small>` : ''}</div>`;
+}
+function dialogo({ title, html = '', fields = [], ok = 'Aceptar', danger = false, check, validate, error = '', sinCancelar = false, ancho = false }) {
   const d = document.getElementById('dialog');
+  d.classList.toggle('ancho', ancho);
   document.getElementById('dlg-title').textContent = title;
   document.getElementById('dlg-text').innerHTML = html;
   const $f = document.getElementById('dlg-fields');
-  $f.innerHTML = fields.map((f, i) => `<div class="campo"><label for="dlg-f${i}">${esc(f.label)}</label>${f.type === 'select'
-    ? `<select id="dlg-f${i}" name="${f.name}">${f.options.map(([v, t]) => `<option value="${esc(v)}"${v === f.value ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`
-    : `<input id="dlg-f${i}" name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value || '')}" placeholder="${esc(f.placeholder || '')}" autocomplete="${f.type === 'password' ? 'current-password' : 'off'}"${f.list ? ` list="dlg-list${i}"` : ''}>${f.list ? `<datalist id="dlg-list${i}">${f.list.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>` : ''}`}</div>`).join('');
+  $f.innerHTML = fields.map(campoHtml).join('');
   const $err = document.getElementById('dlg-error');
   $err.textContent = error;
   const $check = document.getElementById('dlg-check');
@@ -89,6 +129,7 @@ function dialogo({ title, html = '', fields = [], ok = 'Aceptar', danger = false
   const $ok = document.getElementById('dlg-ok');
   $ok.textContent = ok;
   $ok.className = 'boton ' + (danger ? 'peligro' : 'principal');
+  document.getElementById('dlg-cancel').hidden = sinCancelar;
   return new Promise((resolve) => {
     const finish = (r) => {
       d.removeEventListener('close', onClose);
@@ -104,14 +145,18 @@ function dialogo({ title, html = '', fields = [], ok = 'Aceptar', danger = false
     document.getElementById('dlg-form').onsubmit = (e) => {
       e.preventDefault();
       const v = {};
-      for (const f of fields) v[f.name] = ($f.querySelector(`[name="${f.name}"]`).value || '').trim();
+      for (const f of fields) {
+        v[f.name] = f.type === 'checks'
+          ? [...$f.querySelectorAll(`[name="${f.name}"]:checked`)].map((x) => x.value)
+          : ($f.querySelector(`[name="${f.name}"]`).value || '').trim();
+      }
       if (check) v.check = document.getElementById('dlg-check-input').checked;
-      const msg = validate ? validate(v) : fields.find((f) => !f.optional && !v[f.name]) ? 'Rellena todos los campos.' : '';
+      const msg = validate ? validate(v) : fields.find((f) => !f.optional && f.type !== 'checks' && !v[f.name]) ? 'Rellena todos los campos.' : '';
       if (msg) { $err.textContent = msg; return; }
       finish(v);
     };
     d.showModal();
-    ($f.querySelector('input,select') || $ok).focus();
+    ($f.querySelector('input:not([type=checkbox]),select,textarea') || $ok).focus();
   });
 }
 
@@ -152,8 +197,12 @@ async function entrar() {
   else toast('Has entrado con la llave. Puedes poner tu contraseña con el botón 🔑.');
   return alEntrar(true);
 }
+async function cargarFresco() {
+  const [l, c, a] = await Promise.all([Nube.fresco(), Nube.leer('cole.json', COLE), Nube.leer('avisos.json', { avisos: AVISOS })]);
+  LISTA = l; COLE = c; AVISOS = a.avisos || [];
+}
 async function alEntrar(silencioso) {
-  try { LISTA = await Nube.fresco(); } catch { /* se queda la lista publicada */ }
+  try { await cargarFresco(); } catch { /* se queda lo publicado */ }
   pintarBarraProfe();
   if (!silencioso) toast('¡Hola, profe! Ya puedes subir y cambiar cosas.');
   ruta();
@@ -173,12 +222,14 @@ function salir(caducada = false) {
   Nube.logout();
   pintarBarraProfe();
   toast(caducada ? 'Tu acceso ha caducado. Vuelve a entrar.' : 'Has salido del modo profe.', caducada);
-  ruta();
+  if (location.hash.startsWith('#/ajustes')) location.hash = '#/'; else ruta();
 }
 function pintarBarraProfe() {
   const $b = document.getElementById('profe');
+  document.body.classList.toggle('es-profe', Nube.isAdmin());
   if (Nube.isAdmin()) {
     $b.innerHTML = `<span class="profe-on">✏️ Modo profe</span>
+      <a class="boton peque" href="#/ajustes">⚙️ Ajustes</a>
       <button class="boton peque" id="cambiar-pw" type="button">🔑 Contraseña</button>
       <button class="boton peque" id="salir" type="button">🚪 Salir</button>`;
     document.getElementById('salir').onclick = () => salir();
@@ -189,41 +240,98 @@ function pintarBarraProfe() {
   }
 }
 
+// ---------- Favoritos y vistos ----------
+const favs = () => pref.get('favs', []);
+const esFav = (id) => favs().includes(id);
+function alternarFav(id) {
+  const f = favs(), i = f.indexOf(id);
+  if (i >= 0) f.splice(i, 1); else f.unshift(id);
+  pref.set('favs', f);
+  document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach((b) => { b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); });
+  toast(i < 0 ? '⭐ Guardado en tus favoritos (en este dispositivo).' : 'Quitado de tus favoritos.');
+  return i < 0;
+}
+function anotarVisto(id) {
+  pref.set('vistos', [id, ...pref.get('vistos', []).filter((x) => x !== id)].slice(0, 8));
+}
+const porIds = (ids) => ids.map((id) => LISTA.find((m) => m.id === id)).filter(Boolean);
+
 // ---------- Plantillas ----------
-function tarjeta(m, { conCurso = false } = {}) {
-  const { tipo, icono } = tipoDe(m.ruta);
-  const abre = SE_ABRE.includes(tipo);
-  const c = curso(m.curso), a = m.asig && asignatura(m.asig);
-  const donde = conCurso ? [c && nombreCurso(c), a && a.carpeta].filter(Boolean).join(' · ') : '';
-  const ops = Nube.isAdmin() ? `<div class="mat-ops"><button class="boton mini" data-editar="${esc(m.id)}" type="button">✏️ Cambiar</button><button class="boton mini peligro" data-borrar="${esc(m.id)}" type="button">🗑️ Borrar</button></div>` : '';
-  return `<li><a class="material" href="${esc(Nube.url(m.ruta))}"${abre ? ' target="_blank" rel="noopener"' : ' download'} style="--m:${colorDe(m)}">
+function tarjeta(m, { conCurso = false, marcar = [] } = {}) {
+  const { tipo, icono } = tipoDe(m);
+  let titulo = esc(m.titulo);
+  for (const p of marcar) if (p) titulo = titulo.replace(new RegExp(`(${p.replace(/[\\\]^-]/g, '').split('').map((ch) => `[${ch}${ch.toUpperCase()}${{ a: 'áÁ', e: 'éÉ', i: 'íÍ', o: 'óÓ', u: 'úüÚÜ', n: 'ñÑ' }[ch] || ''}]`).join('')})`, 'g'), '<mark>$1</mark>');
+  const ops = Nube.isAdmin() ? `<div class="mat-ops">
+      <button class="boton mini" data-editar="${esc(m.id)}" type="button" title="Cambiar nombre, carpeta o asignatura">✏️ Cambiar</button>
+      <button class="boton mini" data-destacar="${esc(m.id)}" type="button" title="Ponerlo el primero">${m.destacado ? '📌 Quitar' : '📌 Destacar'}</button>
+      ${m.ruta ? `<button class="boton mini" data-version="${esc(m.id)}" type="button" title="Cambiar el archivo por uno nuevo">🔄 Nueva versión</button>` : ''}
+      <button class="boton mini peligro" data-borrar="${esc(m.id)}" type="button">🗑️ Borrar</button></div>` : '';
+  const fav = esFav(m.id);
+  return `<li><a class="material${m.destacado ? ' destacado' : ''}" href="${esc(hrefDe(m))}" data-id="${esc(m.id)}" target="_blank" rel="noopener" style="--m:${colorDe(m)}">
     <span class="ico">${icono}</span>
-    <span class="txt"><strong>${esc(m.titulo)}</strong><small>${esc(tipo)}${donde ? ` · ${esc(donde)}` : ''} · ${fmtFecha(m.fecha)}</small></span>
-    <span class="flecha">${abre ? '→' : '⬇'}</span></a>${ops}</li>`;
+    <span class="txt"><strong>${titulo}</strong><small>${esc(tipo)}${conCurso ? ` · ${esc(dondeDe(m))}` : ''}${m.fecha ? ` · ${fmtFecha(m.fecha)}` : ''}</small></span>
+    ${m.destacado ? '<span class="etiqueta pin">📌</span>' : esNuevo(m) ? '<span class="etiqueta nuevo">¡Nuevo!</span>' : ''}
+    <span class="flecha" aria-hidden="true">→</span></a>
+    <button class="fav${fav ? ' on' : ''}" type="button" data-fav="${esc(m.id)}" aria-pressed="${fav}" aria-label="Favorito: ${esc(m.titulo)}" title="Guardar en favoritos">★</button>${ops}</li>`;
 }
-function listaAgrupada(mats) {
+function listaAgrupada(mats, marcar = []) {
+  const dest = mats.filter((m) => m.destacado);
   const grupos = new Map();
-  for (const m of [...mats].sort((a, b) => ordenar(a.titulo, b.titulo))) { const g = m.grupo || ''; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(m); }
-  return [...grupos.keys()].sort((a, b) => (a !== '') - (b !== '') || ordenar(a, b)).map((g) =>
-    `${g ? `<h3 class="grupo">📂 ${esc(g)}</h3>` : ''}<ul class="materiales">${grupos.get(g).map((m) => tarjeta(m)).join('')}</ul>`).join('');
+  for (const m of [...mats].filter((x) => !x.destacado).sort((a, b) => ordenar(a.titulo, b.titulo))) { const g = m.grupo || ''; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(m); }
+  return (dest.length ? `<h3 class="grupo">📌 Destacado</h3><ul class="materiales">${dest.map((m) => tarjeta(m, { marcar })).join('')}</ul>` : '') +
+    [...grupos.keys()].sort((a, b) => (a !== '') - (b !== '') || ordenar(a, b)).map((g) =>
+      `${g ? `<h3 class="grupo">📂 ${esc(g)}</h3>` : ''}<ul class="materiales">${grupos.get(g).map((m) => tarjeta(m, { marcar })).join('')}</ul>`).join('');
 }
-const vacio = () => `<div class="vacio"><span>🪁</span><p>Aquí todavía no hay nada.</p>${Nube.isAdmin() ? '<p class="pista">Sube algo con el recuadro de arriba.</p>' : ''}</div>`;
+const vacio = (texto = 'Aquí todavía no hay nada.') => `<div class="vacio"><span>🪁</span><p>${esc(texto)}</p>${Nube.isAdmin() ? '<p class="pista">Sube algo con el recuadro de arriba.</p>' : ''}</div>`;
 function migas(items) {
-  document.getElementById('migas').innerHTML = items.map(([t, h]) => (h ? `<li><a href="${h}">${esc(t)}</a></li>` : `<li>${esc(t)}</li>`)).join('');
+  document.getElementById('migas').innerHTML = items.map(([t, h]) => (h ? `<li><a href="${h}">${esc(t)}</a></li>` : `<li aria-current="page">${esc(t)}</li>`)).join('');
 }
 function marco({ titulo, color = '#ef476f', portada = false }) {
   document.title = titulo === COLE.titulo ? titulo : `${titulo} · ${COLE.titulo}`;
   document.body.classList.toggle('portada', portada);
   document.body.style.setProperty('--c', color);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', color);
+}
+function animarEntrada(el = $app) {
+  if (el === $app) { $app.classList.remove('entra'); void $app.offsetWidth; $app.classList.add('entra'); }
+  el.querySelectorAll('.cursos > li, .asignaturas > li, .materiales > li, .avisos > li').forEach((li, i) => li.style.setProperty('--i', Math.min(i, 14)));
+}
+
+// ---------- Tablón de avisos ----------
+function tablon(cursoSlug) {
+  const admin = Nube.isAdmin();
+  const lista = (admin ? AVISOS : avisosActivos()).filter((a) => (cursoSlug ? a.curso === cursoSlug : true));
+  if (!lista.length && !admin) return '';
+  const colores = ['#fff176', '#ffcc80', '#a5d6a7', '#90caf9', '#f48fb1', '#ce93d8'];
+  return `<section class="tablon" aria-label="Avisos">
+    <div class="tablon-cab"><h2 class="seccion">📌 Avisos${cursoSlug ? '' : ' del cole'}</h2>
+    ${admin ? `<button class="boton peque" type="button" data-aviso-nuevo="${esc(cursoSlug || '')}">➕ Nuevo aviso</button>` : ''}</div>
+    ${lista.length ? `<ul class="avisos">${lista.map((a, i) => {
+      const c = a.curso && curso(a.curso), caducado = a.hasta && a.hasta < hoy();
+      return `<li class="aviso${caducado ? ' caducado' : ''}" style="--n:${a.color || colores[i % colores.length]};--r:${[-1.5, 1, -0.5, 1.5][i % 4]}deg">
+        <span class="chincheta" aria-hidden="true"></span>
+        <p class="aviso-texto"><span class="aviso-emoji">${esc(a.emoji || '📣')}</span> ${enlazar(a.texto)}</p>
+        <p class="aviso-pie">${c ? `Para ${esc(nombreCurso(c))}` : 'Para todo el cole'}${a.hasta ? ` · ${caducado ? 'caducó el' : 'hasta el'} ${fmtDia(a.hasta)}` : ''}</p>
+        ${admin ? `<div class="mat-ops"><button class="boton mini" data-aviso-editar="${esc(a.id)}" type="button">✏️ Cambiar</button><button class="boton mini peligro" data-aviso-borrar="${esc(a.id)}" type="button">🗑️ Quitar</button></div>` : ''}
+      </li>`; }).join('')}</ul>` : '<p class="pista">No hay avisos. Los que pongas aquí los verán las familias en la portada.</p>'}
+  </section>`;
 }
 
 // ---------- Páginas ----------
+function saludo() {
+  const h = new Date().getHours();
+  const [ico, txt] = h < 6 ? ['🌙', '¡Buenas noches!'] : h < 14 ? ['☀️', '¡Buenos días!'] : h < 21 ? ['🌤️', '¡Buenas tardes!'] : ['🌙', '¡Buenas noches!'];
+  const fecha = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `${ico} ${txt} Hoy es ${fecha}.`;
+}
 function portada() {
-  marco({ titulo: COLE.titulo, portada: true });
+  marco({ titulo: COLE.titulo, portada: true, color: '#3b8fe6' });
   migas([]);
   const cs = cursos();
-  const logo = [...COLE.titulo].map((ch, i) => (ch === ' ' ? ' ' : `<span style="color:${COLE.cursos[i % COLE.cursos.length].color};--r:${(i % 2 ? 1 : -1) * (2 + (i % 3) * 2)}deg">${esc(ch)}</span>`)).join('');
+  const logo = [...COLE.titulo].map((ch, i) => (ch === ' ' ? ' ' : `<span style="color:${COLE.cursos[i % COLE.cursos.length].color};--r:${(i % 2 ? 1 : -1) * (2 + (i % 3) * 2)}deg;--d:${i * 0.07}s">${esc(ch)}</span>`)).join('');
   const recientes = [...LISTA].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).slice(0, 8);
+  const misFavs = porIds(favs()), vistos = porIds(pref.get('vistos', [])).slice(0, 4);
+  const filtro = pref.get('filtro', '');
   $app.innerHTML = `
 <header class="hero">
   <svg class="garabato g1" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5l12 30 33 3-25 21 8 33-28-18-28 18 8-33L5 38l33-3z" fill="#f7c531" stroke="#1d1b2c" stroke-width="4" stroke-linejoin="round"/></svg>
@@ -231,38 +339,63 @@ function portada() {
   <svg class="garabato g3" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="#2ec27e" stroke="#1d1b2c" stroke-width="5"/><circle cx="50" cy="50" r="14" fill="#fffaf0" stroke="#1d1b2c" stroke-width="5"/></svg>
   <svg class="garabato g4" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8L94 88H6z" fill="#f15bb5" stroke="#1d1b2c" stroke-width="5" stroke-linejoin="round"/></svg>
   <svg class="garabato g5" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 4v52M4 30h52" stroke="#ff6b6b" stroke-width="9" stroke-linecap="round"/></svg>
+  <svg class="garabato g6" viewBox="0 0 100 100" aria-hidden="true"><path d="M20 70c0-30 60-30 60 0" fill="none" stroke="#9b5de5" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="28" r="9" fill="#ff9f43" stroke="#1d1b2c" stroke-width="4"/></svg>
+  <p class="saludo">${esc(saludo())}</p>
   <h1 class="logo-grande">${logo}</h1>
   <p class="subtitulo">${esc(COLE.subtitulo)}</p>
-  <div class="buscador"><span aria-hidden="true">🔎</span><input id="buscar" type="search" aria-label="Buscar materiales" placeholder="Busca entre ${nMat(LISTA.length)}…" autocomplete="off"></div>
+  <div class="buscador"><span aria-hidden="true">🔎</span><input id="buscar" type="search" aria-label="Buscar materiales" placeholder="Busca entre ${nMat(LISTA.length)}…" autocomplete="off"><kbd title="Pulsa / para buscar">/</kbd></div>
+  <div class="chips" role="group" aria-label="Buscar solo en un curso">
+    <button type="button" class="chip${filtro ? '' : ' on'}" data-filtro="">Todos</button>
+    ${cs.map((c) => `<button type="button" class="chip${filtro === c.slug ? ' on' : ''}" data-filtro="${c.slug}" style="--c:${c.color}">${esc(corto(c))}</button>`).join('')}
+  </div>
 </header>
-<section id="resultados" hidden><h2 class="seccion">Resultados</h2><ul class="materiales" id="lista"></ul><p class="nada" id="nada" hidden>Nada coincide 🤷</p></section>
+<section id="resultados" hidden aria-live="polite"><h2 class="seccion" id="res-titulo">Resultados</h2><ul class="materiales" id="lista"></ul><div class="vacio" id="nada" hidden><span>🤷</span><p>No hay nada que coincida.</p><p class="pista">Prueba con otra palabra o busca en todos los cursos.</p></div></section>
 <div id="inicio">
+${tablon('')}
+<h2 class="seccion">🎒 Elige tu curso</h2>
 <ul class="cursos">
-${cs.map((c, i) => `<li><a href="#/${c.slug}" style="--c:${c.color};--r:${[-2, 1.5, -1, 2, -1.5, 1][i % 6]}deg" class="${c.comun ? 'comun' : ''}">
+${cs.map((c, i) => { const n = de(c.slug).length, nuevos = de(c.slug).filter(esNuevo).length; return `<li><a href="#/${c.slug}" style="--c:${c.color};--r:${[-2, 1.5, -1, 2, -1.5, 1][i % 6]}deg" class="${c.comun ? 'comun' : ''}">
   <span class="numero">${esc(c.comun ? '★' : c.nombre)}</span>
   <span class="nombre">${esc(c.comun ? c.nombre : 'Primaria')}</span>
   <span class="ciclo">${esc(c.ciclo || '')}</span>
-  <span class="pegatina">${nMat(de(c.slug).length)}</span></a></li>`).join('')}
+  ${nuevos ? `<span class="burbuja" title="${nuevos} nuevos">${nuevos} nuevo${nuevos > 1 ? 's' : ''}</span>` : ''}
+  <span class="pegatina">${nMat(n)}</span></a></li>`; }).join('')}
 </ul>
-${recientes.length ? `<h2 class="seccion">✨ Lo último que he subido</h2><ul class="materiales">${recientes.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
+${misFavs.length ? `<h2 class="seccion">⭐ Tus favoritos</h2><ul class="materiales">${misFavs.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
+${vistos.length ? `<h2 class="seccion">👀 Lo que has abierto hace poco</h2><ul class="materiales">${vistos.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
+${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><ul class="materiales">${recientes.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
 </div>`;
   const q = document.getElementById('buscar');
-  q.addEventListener('input', () => {
+  let filtroActual = filtro;
+  const buscar = () => {
     const t = norm(q.value.trim());
     document.getElementById('resultados').hidden = !t;
     document.getElementById('inicio').hidden = !!t;
     if (!t) return;
     const palabras = t.split(/\s+/);
     const r = LISTA.filter((m) => {
-      const c = curso(m.curso), a = m.asig && asignatura(m.asig);
-      const s = norm([m.titulo, tipoDe(m.ruta).tipo, c && nombreCurso(c), a && a.carpeta, m.grupo].filter(Boolean).join(' '));
+      if (filtroActual && m.curso !== filtroActual) return false;
+      const s = norm([m.titulo, tipoDe(m).tipo, dondeDe(m), m.grupo].filter(Boolean).join(' '));
       return palabras.every((p) => s.includes(p));
-    });
-    document.getElementById('lista').innerHTML = r.map((m) => tarjeta(m, { conCurso: true })).join('');
+    }).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+    const c = filtroActual && curso(filtroActual);
+    document.getElementById('res-titulo').textContent = `${r.length === 1 ? '1 resultado' : `${r.length} resultados`}${c ? ` en ${nombreCurso(c)}` : ''}`;
+    document.getElementById('lista').innerHTML = r.map((m) => tarjeta(m, { conCurso: true, marcar: palabras })).join('');
     document.getElementById('nada').hidden = r.length > 0;
-  });
+    animarEntrada(document.getElementById('lista'));
+  };
+  q.addEventListener('input', buscar);
+  $app.querySelectorAll('[data-filtro]').forEach((b) => (b.onclick = () => {
+    filtroActual = b.dataset.filtro;
+    pref.set('filtro', filtroActual);
+    $app.querySelectorAll('[data-filtro]').forEach((x) => x.classList.toggle('on', x === b));
+    q.placeholder = filtroActual ? `Busca en ${nombreCurso(curso(filtroActual))}…` : `Busca entre ${nMat(LISTA.length)}…`;
+    if (q.value.trim()) buscar(); else q.focus();
+  }));
+  if (filtroActual && curso(filtroActual)) q.placeholder = `Busca en ${nombreCurso(curso(filtroActual))}…`;
 }
 
+function botonCompartir() { return '<button class="boton peque compartir" type="button" data-compartir-pagina>🔗 Compartir</button>'; }
 function paginaCurso(c) {
   marco({ titulo: nombreCurso(c), color: c.color });
   migas([[nombreCurso(c)]]);
@@ -270,11 +403,13 @@ function paginaCurso(c) {
   const sueltos = de(c.slug, '');
   $app.innerHTML = `<header class="cabecera curso" style="--c:${c.color}">
       <span class="numero">${esc(c.comun ? '★' : c.nombre)}</span>
-      <div><p class="antetitulo">${esc(c.ciclo || 'Materiales')}</p><h1>${esc(nombreCurso(c))}</h1><p class="cuenta">${nMat(de(c.slug).length)}</p></div></header>
-    ${asigs.length ? `<ul class="asignaturas">${asigs.map((a, i) => { const n = de(c.slug, a.slug).length; return `<li><a href="#/${c.slug}/${a.slug}" style="--a:${a.color};--r:${(i % 2 ? 1 : -1) * 0.8}deg" class="${n ? '' : 'sin'}">
-      <span class="emoji">${a.icono}</span><strong>${esc(a.carpeta)}</strong><small>${n ? nMat(n) : 'vacía'}</small></a></li>`; }).join('')}</ul>` : ''}
+      <div class="cab-texto"><p class="antetitulo">${esc(c.ciclo || 'Materiales')}</p><h1>${esc(nombreCurso(c))}</h1><p class="cuenta">${nMat(de(c.slug).length)}</p></div>
+      ${botonCompartir()}</header>
+    ${tablon(c.slug)}
+    ${asigs.length ? `<h2 class="seccion">📚 Asignaturas</h2><ul class="asignaturas">${asigs.map((a, i) => { const ms = de(c.slug, a.slug), n = ms.length, nuevos = ms.filter(esNuevo).length; return `<li><a href="#/${c.slug}/${a.slug}" style="--a:${a.color};--r:${(i % 2 ? 1 : -1) * 0.8}deg" class="${n ? '' : 'sin'}">
+      <span class="emoji">${esc(a.icono)}</span><strong>${esc(a.carpeta)}</strong><small>${n ? nMat(n) : 'vacía'}</small>${nuevos ? '<span class="punto" title="Hay cosas nuevas"></span>' : ''}</a></li>`; }).join('')}</ul>` : ''}
     ${c.comun ? subida(c, null) : ''}
-    ${sueltos.length ? `<h2 class="seccion">${c.comun ? 'Materiales' : 'Otros materiales del curso'}</h2>${listaAgrupada(sueltos)}` : c.comun ? vacio() : ''}`;
+    ${sueltos.length ? `<h2 class="seccion">${c.comun ? '🗂️ Materiales' : '🗂️ Otros materiales del curso'}</h2>${listaAgrupada(sueltos)}` : c.comun ? vacio() : ''}`;
   if (c.comun) activarSubida(c, null);
 }
 
@@ -282,11 +417,138 @@ function paginaAsignatura(c, a) {
   marco({ titulo: `${a.carpeta} · ${nombreCurso(c)}`, color: a.color });
   migas([[nombreCurso(c), `#/${c.slug}`], [a.carpeta]]);
   const mats = de(c.slug, a.slug);
-  $app.innerHTML = `<header class="cabecera asig" style="--c:${a.color}"><span class="emoji grande">${a.icono}</span>
-      <div><p class="antetitulo">${esc(nombreCurso(c))}</p><h1>${esc(a.carpeta)}</h1><p class="cuenta">${nMat(mats.length)}</p></div></header>
+  const tipos = [...new Set(mats.map((m) => tipoDe(m).tipo))].sort(ordenar);
+  const orden = pref.get('orden', 'carpetas');
+  $app.innerHTML = `<header class="cabecera asig" style="--c:${a.color}"><span class="emoji grande">${esc(a.icono)}</span>
+      <div class="cab-texto"><p class="antetitulo">${esc(nombreCurso(c))}</p><h1>${esc(a.carpeta)}</h1><p class="cuenta">${nMat(mats.length)}</p></div>
+      ${botonCompartir()}</header>
     ${subida(c, a)}
-    ${mats.length ? listaAgrupada(mats) : vacio()}`;
+    ${mats.length > 3 ? `<div class="herramientas">
+      <div class="buscador mini"><span aria-hidden="true">🔎</span><input id="filtrar" type="search" placeholder="Buscar en ${esc(a.carpeta)}…" aria-label="Buscar en esta asignatura" autocomplete="off"></div>
+      ${tipos.length > 1 ? `<div class="chips" role="group" aria-label="Tipo"><button type="button" class="chip on" data-tipo="">Todo</button>${tipos.map((t) => `<button type="button" class="chip" data-tipo="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+      <label class="orden">Ordenar <select id="orden"><option value="carpetas"${orden === 'carpetas' ? ' selected' : ''}>Por carpetas</option><option value="recientes"${orden === 'recientes' ? ' selected' : ''}>Lo más nuevo</option><option value="az"${orden === 'az' ? ' selected' : ''}>De la A a la Z</option></select></label>
+    </div>` : ''}
+    <div id="lista-asig"></div>`;
+  let tipo = '';
+  const pintar = () => {
+    const t = norm(document.getElementById('filtrar')?.value.trim() || '');
+    const ord = document.getElementById('orden')?.value || 'carpetas';
+    const r = mats.filter((m) => (!tipo || tipoDe(m).tipo === tipo) && (!t || t.split(/\s+/).every((p) => norm(`${m.titulo} ${m.grupo || ''}`).includes(p))));
+    const $l = document.getElementById('lista-asig');
+    if (!mats.length) $l.innerHTML = vacio();
+    else if (!r.length) $l.innerHTML = '<div class="vacio"><span>🤷</span><p>No hay nada que coincida.</p></div>';
+    else if (ord === 'carpetas') $l.innerHTML = listaAgrupada(r, t ? t.split(/\s+/) : []);
+    else $l.innerHTML = `<ul class="materiales">${r.sort(ord === 'az' ? (x, y) => ordenar(x.titulo, y.titulo) : (x, y) => (y.fecha || '').localeCompare(x.fecha || '')).map((m) => tarjeta(m, { marcar: t ? t.split(/\s+/) : [] })).join('')}</ul>`;
+    animarEntrada($l);
+  };
+  document.getElementById('filtrar')?.addEventListener('input', pintar);
+  document.getElementById('orden')?.addEventListener('change', (e) => { pref.set('orden', e.target.value); pintar(); });
+  $app.querySelectorAll('[data-tipo]').forEach((b) => (b.onclick = () => { tipo = b.dataset.tipo; $app.querySelectorAll('[data-tipo]').forEach((x) => x.classList.toggle('on', x === b)); pintar(); }));
+  pintar();
   activarSubida(c, a);
+}
+
+function noEncontrado() {
+  marco({ titulo: 'No encontrado' });
+  migas([['No encontrado']]);
+  $app.innerHTML = '<div class="vacio grande"><span>🧭</span><p>Esta página no existe (o el material se ha quitado).</p><p><a class="boton principal" href="#/">🏠 Volver a la portada</a></p></div>';
+}
+
+// ---------- Visor: abrir materiales sin salir de la web ----------
+const $visor = document.getElementById('visor');
+let visorDesde = null;   // página desde la que se abrió (para volver con «atrás»)
+let visorActual = null;
+const OFFICE = ['pptx', 'ppt', 'docx', 'doc', 'xlsx', 'xls'];
+const TEXTO = ['txt', 'md', 'csv'];
+const tactil = () => matchMedia('(pointer: coarse)').matches;
+function abrirVisor(m) {
+  visorActual = m;
+  anotarVisto(m.id);
+  const { tipo, icono } = tipoDe(m), url = hrefDe(m), ext = extDe(m);
+  document.getElementById('visor-ico').textContent = icono;
+  document.getElementById('visor-titulo').textContent = m.titulo;
+  document.getElementById('visor-sub').textContent = `${tipo} · ${dondeDe(m)}${m.grupo ? ` · ${m.grupo}` : ''}`;
+  $visor.style.setProperty('--m', colorDe(m));
+  const $desc = document.getElementById('visor-descargar'), $abrir = document.getElementById('visor-abrir');
+  $abrir.href = url;
+  $desc.hidden = !m.ruta || m.ruta.endsWith('/');
+  if (m.ruta) $desc.href = url, $desc.setAttribute('download', m.ruta.split('/').pop());
+  const fav = document.getElementById('visor-fav');
+  fav.classList.toggle('on', esFav(m.id)); fav.setAttribute('aria-pressed', esFav(m.id)); fav.dataset.fav = m.id;
+  // Anterior / siguiente dentro de la misma asignatura
+  const hermanos = enOrden(de(m.curso, m.asig || ''));
+  const i = hermanos.findIndex((x) => x.id === m.id);
+  const ant = hermanos[i - 1], sig = hermanos[i + 1];
+  document.getElementById('visor-ant').disabled = !ant;
+  document.getElementById('visor-sig').disabled = !sig;
+  document.getElementById('visor-ant').onclick = () => ant && location.replace('#/ver/' + ant.id);
+  document.getElementById('visor-sig').onclick = () => sig && location.replace('#/ver/' + sig.id);
+  document.getElementById('visor-pos').textContent = hermanos.length > 1 ? `${i + 1} de ${hermanos.length}` : '';
+  document.getElementById('visor-pantalla').hidden = !document.fullscreenEnabled;
+  // Contenido
+  const $c = document.getElementById('visor-cuerpo');
+  const tarjetaAbrir = (texto, extra = '') => `<div class="visor-aviso"><span class="visor-grande">${icono}</span><p><b>${esc(m.titulo)}</b></p><p class="pista">${texto}</p>
+    <p class="acciones"><a class="boton principal" href="${esc(url)}" target="_blank" rel="noopener">↗ Abrir</a>${m.ruta && !m.ruta.endsWith('/') ? `<a class="boton" href="${esc(url)}" download>⬇️ Descargar</a>` : ''}</p>${extra}</div>`;
+  const yt = m.url && youtube(m.url);
+  if (yt) $c.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" title="${esc(m.titulo)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  else if (m.url) $c.innerHTML = tarjetaAbrir(`Es un enlace a otra web: <span class="enlace-url">${esc(m.url)}</span>`);
+  else if (tipo === 'PDF') $c.innerHTML = tactil() ? tarjetaAbrir('En tablets y móviles los PDF se ven mejor en su propia ventana.') : `<iframe src="${esc(url)}#view=FitH" title="${esc(m.titulo)}"></iframe>`;
+  else if (tipo === 'Imagen' && ext !== 'heic') $c.innerHTML = `<div class="visor-img"><img src="${esc(url)}" alt="${esc(m.titulo)}"></div>`;
+  else if (tipo === 'Vídeo') $c.innerHTML = `<video src="${esc(url)}" controls playsinline preload="metadata"></video>`;
+  else if (tipo === 'Audio') $c.innerHTML = `<div class="visor-aviso"><span class="visor-grande bailar">🎵</span><p><b>${esc(m.titulo)}</b></p><audio src="${esc(url)}" controls preload="metadata"></audio></div>`;
+  else if (tipo === 'Web' || tipo === 'Juego o app') $c.innerHTML = `<iframe src="${esc(url)}" title="${esc(m.titulo)}" allow="fullscreen; autoplay"></iframe>`;
+  else if (OFFICE.includes(ext) && !/^(localhost|127\.)/.test(location.hostname)) $c.innerHTML = `<iframe src="https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}" title="${esc(m.titulo)}"></iframe>`;
+  else if (TEXTO.includes(ext)) {
+    $c.innerHTML = '<div class="visor-texto"><p class="pista">Cargando…</p></div>';
+    fetch(url).then((r) => r.text()).then((t) => { if (visorActual === m) $c.firstElementChild.innerHTML = `<pre>${esc(t.slice(0, 200000))}</pre>`; }).catch(() => {});
+  } else $c.innerHTML = tarjetaAbrir(tipo === 'Comprimido' ? 'Es un archivo comprimido: descárgalo y ábrelo en el ordenador.' : 'Este tipo de archivo no se puede ver aquí. Descárgalo para abrirlo.');
+  const img = $c.querySelector('.visor-img');
+  if (img) img.onclick = () => img.classList.toggle('zoom');
+  if (!$visor.open) $visor.showModal();
+  document.body.classList.add('con-visor');
+  document.getElementById('visor-cerrar').focus();
+}
+function cerrarVisorSolo() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if ($visor.open) $visor.close();
+  document.getElementById('visor-cuerpo').innerHTML = '';
+  document.body.classList.remove('con-visor');
+  visorActual = null;
+}
+function cerrarVisor() {
+  const m = visorActual;
+  if (visorDesde !== null) history.back();
+  else location.replace(m ? paginaDe(m) : '#/');
+}
+$visor.addEventListener('cancel', (e) => { e.preventDefault(); cerrarVisor(); });
+document.getElementById('visor-cerrar').onclick = cerrarVisor;
+document.getElementById('visor-compartir').onclick = () => visorActual && compartir(`${Nube.config.base}#/ver/${visorActual.id}`, visorActual.titulo);
+document.getElementById('visor-pantalla').onclick = () => document.getElementById('visor-cuerpo').requestFullscreen?.().catch(() => {});
+$visor.addEventListener('keydown', (e) => {
+  if (e.target.closest('input,textarea,select')) return;
+  if (e.key === 'ArrowLeft') document.getElementById('visor-ant').click();
+  if (e.key === 'ArrowRight') document.getElementById('visor-sig').click();
+});
+
+// ---------- Compartir (enlace + QR para proyectar en clase) ----------
+async function compartir(url, titulo) {
+  let qr = '';
+  try { qr = QR.svg(url); } catch { /* enlace demasiado largo */ }
+  const p = dialogo({
+    title: '🔗 Compartir',
+    html: `<span class="compartir-titulo">${esc(titulo)}</span>
+      ${qr ? `<span class="qr">${qr}</span><span class="pista">Proyecta este código en clase: se abre con la cámara de una tablet o un móvil.</span>` : ''}
+      <span class="enlace-copiar"><input id="enlace" readonly value="${esc(url)}" aria-label="Enlace"><button class="boton" type="button" id="copiar">📋 Copiar</button></span>
+      ${navigator.share ? '<button class="boton" type="button" id="compartir-nativo">📤 Enviar por WhatsApp, correo…</button>' : ''}`,
+    ok: 'Cerrar', sinCancelar: true,
+  });
+  document.getElementById('copiar').onclick = async () => {
+    try { await navigator.clipboard.writeText(url); } catch { const i = document.getElementById('enlace'); i.select(); document.execCommand('copy'); }
+    toast('📋 Enlace copiado. Ya puedes pegarlo donde quieras.');
+  };
+  const n = document.getElementById('compartir-nativo');
+  if (n) n.onclick = () => navigator.share({ title: titulo, url }).catch(() => {});
+  await p;
 }
 
 // ---------- Subir (solo profe) ----------
@@ -305,6 +567,7 @@ function subida(c, a) {
       <div class="acciones">
         <button class="boton principal" type="button" data-abrir="archivos">📄 Elegir archivos</button>
         <button class="boton" type="button" data-abrir="carpeta">📁 Elegir carpeta</button>
+        <button class="boton" type="button" data-abrir="enlace">🔗 Añadir enlace o vídeo de YouTube</button>
       </div>
       <input type="file" data-elegir="archivos" multiple hidden>
       <input type="file" data-elegir="carpeta" webkitdirectory hidden>
@@ -332,6 +595,7 @@ function activarSubida(c, a) {
   const $arch = root.querySelector('[data-elegir=archivos]'), $carp = root.querySelector('[data-elegir=carpeta]');
   root.querySelector('[data-abrir=archivos]').onclick = () => $arch.click();
   root.querySelector('[data-abrir=carpeta]').onclick = () => $carp.click();
+  root.querySelector('[data-abrir=enlace]').onclick = () => anadirEnlace(c, a, root.querySelector('#grupo').value.trim());
   const elegir = (input) => input.addEventListener('change', () => {
     const items = [...input.files].map((f) => ({ file: f, path: f.webkitRelativePath || f.name }));
     input.value = '';
@@ -372,9 +636,10 @@ function agrupar(items) {
   }
   return out;
 }
+const esOculto = (path) => path.split('/').some((s) => s.startsWith('.') || s.startsWith('_'));
 async function subir(c, a, items, root) {
   const grupo = root.querySelector('#grupo').value.trim();
-  const ocultos = items.filter((i) => i.path.split('/').some((s) => s.startsWith('.') || s.startsWith('_')));
+  const ocultos = items.filter((i) => esOculto(i.path));
   items = items.filter((i) => !ocultos.includes(i));
   if (!items.length) { toast('Esos archivos empiezan por «_» o «.», así que no se publican (son borradores o soluciones).', true); return; }
   const mats = agrupar(items);
@@ -409,6 +674,7 @@ async function subir(c, a, items, root) {
     }));
     LISTA = lista;
     toast(`¡Subido! ${nuevos.length === 1 ? `«${nuevos[0].titulo}»` : `${nuevos.length} materiales`}${ocultos.length ? ` (${ocultos.length} con «_» no se han subido)` : ''}.`);
+    confeti();
     vigilarPublicacion();
     ruta();
   } catch (e) {
@@ -417,67 +683,398 @@ async function subir(c, a, items, root) {
     $p.hidden = true;
   }
 }
-
-// ---------- Cambiar y borrar (solo profe) ----------
-async function editar(id) {
-  const m = LISTA.find((x) => x.id === id);
-  if (!m) return;
-  const c = curso(m.curso);
-  const opciones = c.comun ? [['', 'Para todos los cursos']] : asignaturasDe(c).map((a) => [a.slug, a.carpeta]);
+async function anadirEnlace(c, a, grupo) {
   const r = await dialogo({
-    title: 'Cambiar material',
+    title: '🔗 Añadir enlace',
+    html: 'Un vídeo de YouTube (se verá dentro de la web), una web educativa, un documento de Google Drive…',
     fields: [
-      { name: 'titulo', label: 'Nombre que se ve', value: m.titulo },
-      { name: 'grupo', label: 'Carpeta (opcional)', value: m.grupo || '', optional: true, list: gruposDe(c, m.asig && asignatura(m.asig)) },
-      { name: 'asig', label: c.comun ? 'Sección' : 'Asignatura', type: 'select', value: m.asig || '', options: opciones },
+      { name: 'url', label: 'Dirección (enlace)', type: 'url', placeholder: 'https://…' },
+      { name: 'titulo', label: 'Nombre que se ve', placeholder: 'Por ejemplo: Canción de las tablas' },
+      { name: 'grupo', label: 'Carpeta', value: grupo, optional: true, list: gruposDe(c, a) },
     ],
-    ok: 'Guardar', validate: (v) => (!v.titulo ? 'El nombre no puede quedar vacío.' : ''),
+    ok: 'Añadir',
+    validate: (v) => (!/^https?:\/\/[^\s]+\.[^\s]+/.test(v.url) ? 'Pega una dirección que empiece por https://' : !v.titulo ? 'Ponle un nombre.' : ''),
   });
   if (!r) return;
   try {
     LISTA = await run(() => Nube.commit({
-      message: `Cambia «${m.titulo}»`,
-      listaFn: (l) => l.map((x) => (x.id === id ? { ...x, titulo: r.titulo.slice(0, 120), grupo: r.grupo.slice(0, 80), asig: r.asig } : x)),
+      message: `${a ? a.carpeta : 'Para todos'} (${nombreCurso(c)}): añade el enlace «${r.titulo}»`,
+      listaFn: (l) => [...l, { id: crypto.randomUUID().slice(0, 8), curso: c.slug, asig: a ? a.slug : '', grupo: r.grupo.slice(0, 80), titulo: r.titulo.slice(0, 120), url: r.url, fecha: new Date().toISOString() }],
     }));
-    toast('Cambiado.');
+    toast(`¡Añadido! «${r.titulo}»`);
+    confeti();
     vigilarPublicacion();
     ruta();
   } catch (e) { toast(e.message, true); }
+}
+
+// ---------- Cambiar, destacar, nueva versión y borrar (solo profe) ----------
+async function guardarLista(message, listaFn, extra = {}) {
+  LISTA = await run(() => Nube.commit({ message, listaFn, ...extra }));
+  vigilarPublicacion();
+  ruta();
+}
+async function editar(id) {
+  const m = LISTA.find((x) => x.id === id);
+  if (!m) return;
+  const c = curso(m.curso);
+  const opciones = c.comun ? [['', 'Para todos los cursos']] : [...asignaturasDe(c).map((a) => [a.slug, a.carpeta]), ['', 'Otros materiales del curso']];
+  const r = await dialogo({
+    title: 'Cambiar material',
+    fields: [
+      { name: 'titulo', label: 'Nombre que se ve', value: m.titulo },
+      { name: 'grupo', label: 'Carpeta', value: m.grupo || '', optional: true, list: gruposDe(c, m.asig && asignatura(m.asig)) },
+      { name: 'asig', label: c.comun ? 'Sección' : 'Asignatura', type: 'select', value: m.asig || '', options: opciones },
+      ...(m.url ? [{ name: 'url', label: 'Dirección (enlace)', type: 'url', value: m.url }] : []),
+    ],
+    ok: 'Guardar', validate: (v) => (!v.titulo ? 'El nombre no puede quedar vacío.' : m.url && !/^https?:\/\//.test(v.url) ? 'El enlace tiene que empezar por https://' : ''),
+  });
+  if (!r) return;
+  try {
+    await guardarLista(`Cambia «${m.titulo}»`, (l) => l.map((x) => (x.id === id ? { ...x, titulo: r.titulo.slice(0, 120), grupo: r.grupo.slice(0, 80), asig: r.asig, ...(m.url ? { url: r.url } : {}) } : x)));
+    toast('Cambiado.');
+  } catch (e) { toast(e.message, true); }
+}
+async function destacar(id) {
+  const m = LISTA.find((x) => x.id === id);
+  if (!m) return;
+  try {
+    await guardarLista(`${m.destacado ? 'Deja de destacar' : 'Destaca'} «${m.titulo}»`, (l) => l.map((x) => (x.id === id ? { ...x, destacado: !m.destacado || undefined } : x)));
+    toast(m.destacado ? 'Ya no está destacado.' : '📌 Destacado: sale el primero en su asignatura.');
+  } catch (e) { toast(e.message, true); }
+}
+function nuevaVersion(id) {
+  const m = LISTA.find((x) => x.id === id);
+  if (!m || !m.ruta) return;
+  const app = m.ruta.endsWith('/');
+  const input = document.createElement('input');
+  input.type = 'file';
+  if (app) input.webkitdirectory = true;
+  input.onchange = async () => {
+    let items = [...input.files].map((f) => ({ file: f, path: f.webkitRelativePath || f.name })).filter((i) => !esOculto(i.path));
+    if (!items.length) return;
+    try {
+      let files, remove, ruta = m.ruta;
+      if (app) {
+        const raiz = items[0].path.split('/')[0];
+        if (!items.some((i) => i.path === `${raiz}/index.html`)) { toast('Esa carpeta no tiene index.html.', true); return; }
+        const leidos = await Nube.read(items.map((i) => ({ file: i.file, path: i.path.slice(raiz.length + 1) })));
+        files = leidos.map((f) => ({ path: m.ruta + f.path, bytes: f.bytes }));
+        remove = [m.ruta];
+      } else {
+        const [f] = await Nube.read([{ file: items[0].file, path: items[0].file.name }]);
+        ruta = m.ruta.replace(/[^/]+$/, f.path);
+        files = [{ path: ruta, bytes: f.bytes }];
+        remove = ruta === m.ruta ? [] : [m.ruta];
+      }
+      toast('Subiendo la nueva versión…');
+      await guardarLista(`Nueva versión de «${m.titulo}»`, (l) => l.map((x) => (x.id === id ? { ...x, ruta, fecha: new Date().toISOString(), tam: files.reduce((n, f) => n + f.bytes.length, 0) } : x)), { files, remove });
+      toast('🔄 Nueva versión subida.');
+    } catch (e) { toast(e.message, true); }
+  };
+  input.click();
 }
 async function borrar(id) {
   const m = LISTA.find((x) => x.id === id);
   if (!m) return;
-  const r = await dialogo({ title: '¿Borrar este material?', html: `Se quitará <b>${esc(m.titulo)}</b> de la web. Si te equivocas, se puede recuperar desde el historial de GitHub.`, ok: 'Borrar', danger: true });
+  const r = await dialogo({ title: '¿Borrar este material?', html: `Se quitará <b>${esc(m.titulo)}</b> de la web. Justo después podrás pulsar <b>Deshacer</b> si te equivocas.`, ok: 'Borrar', danger: true });
   if (!r) return;
   try {
-    LISTA = await run(() => Nube.commit({
-      remove: [m.ruta], message: `Borra «${m.titulo}»`,
-      listaFn: (l) => l.filter((x) => x.id !== id),
-    }));
-    toast('Borrado.');
-    vigilarPublicacion();
-    ruta();
+    const guardado = m.ruta ? await Nube.entradas(m.ruta) : [];
+    await guardarLista(`Borra «${m.titulo}»`, (l) => l.filter((x) => x.id !== id), { remove: m.ruta ? [m.ruta] : [] });
+    toast(`Borrado «${m.titulo}».`, false, {
+      texto: '↩️ Deshacer',
+      fn: async () => {
+        try {
+          await guardarLista(`Recupera «${m.titulo}»`, (l) => (l.some((x) => x.id === id) ? l : [...l, m]), { files: guardado });
+          toast('Recuperado.');
+        } catch (e) { toast(e.message, true); }
+      },
+    });
   } catch (e) { toast(e.message, true); }
 }
-$app.addEventListener('click', (e) => {
-  const ed = e.target.closest('[data-editar]'), bo = e.target.closest('[data-borrar]');
-  if (ed) editar(ed.dataset.editar);
-  if (bo) borrar(bo.dataset.borrar);
+
+// ---------- Avisos (solo profe) ----------
+async function guardarAvisos(message, fn) {
+  const r = await run(() => Nube.commit({ message, json: { 'avisos.json': { fn: (d) => ({ avisos: fn(d.avisos || []) }), vacio: { avisos: [] } } } }));
+  AVISOS = r['avisos.json'].avisos;
+  vigilarPublicacion();
+  ruta();
+}
+async function editarAviso(id, cursoSlug = '') {
+  const a = AVISOS.find((x) => x.id === id) || { texto: '', emoji: '📣', curso: cursoSlug, hasta: '' };
+  const r = await dialogo({
+    title: id ? 'Cambiar aviso' : '📌 Nuevo aviso',
+    html: 'Sale en la portada (y en la página del curso, si es para un curso). Los enlaces que escribas se podrán pulsar.',
+    fields: [
+      { name: 'texto', label: 'Aviso', type: 'textarea', value: a.texto, placeholder: 'Por ejemplo: El viernes vamos de excursión al museo. Traed almuerzo 🥪' },
+      { name: 'emoji', label: 'Dibujo', value: a.emoji, list: ['📣', '📅', '🎉', '🚌', '📝', '⚠️', '🍎', '🎭', '⚽', '📚', '🎄', '🌞', '🧪', '🎨'] },
+      { name: 'curso', label: 'Para', type: 'select', value: a.curso || '', options: [['', 'Todo el cole'], ...COLE.cursos.map((c) => [c.slug, nombreCurso(c)])] },
+      { name: 'hasta', label: 'Quitarlo solo después del día', type: 'date', value: a.hasta || '', optional: true, help: 'Si lo dejas vacío, se queda hasta que lo quites.' },
+    ],
+    ok: id ? 'Guardar' : 'Publicar aviso', ancho: true,
+    validate: (v) => (!v.texto ? 'Escribe el aviso.' : v.texto.length > 600 ? 'Es demasiado largo (máximo 600 letras).' : ''),
+  });
+  if (!r) return;
+  const nuevo = { id: id || crypto.randomUUID().slice(0, 8), texto: r.texto, emoji: [...r.emoji].slice(0, 2).join('') || '📣', curso: r.curso, hasta: r.hasta, fecha: a.fecha || new Date().toISOString() };
+  try {
+    await guardarAvisos(id ? 'Cambia un aviso' : 'Nuevo aviso', (l) => (id ? l.map((x) => (x.id === id ? nuevo : x)) : [nuevo, ...l]));
+    toast(id ? 'Aviso cambiado.' : '📌 Aviso publicado.');
+  } catch (e) { toast(e.message, true); }
+}
+async function borrarAviso(id) {
+  const a = AVISOS.find((x) => x.id === id);
+  if (!a || !(await dialogo({ title: '¿Quitar este aviso?', html: esc(a.texto), ok: 'Quitar', danger: true }))) return;
+  try {
+    await guardarAvisos('Quita un aviso', (l) => l.filter((x) => x.id !== id));
+    toast('Aviso quitado.', false, { texto: '↩️ Deshacer', fn: () => guardarAvisos('Recupera un aviso', (l) => [a, ...l]).catch((e) => toast(e.message, true)) });
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- Ajustes de la web (solo profe) ----------
+async function guardarCole(message, fn) {
+  const r = await run(() => Nube.commit({ message, json: { 'cole.json': { fn, vacio: COLE } } }));
+  COLE = r['cole.json'];
+  vigilarPublicacion();
+  aplicarCole();
+  ruta();
+}
+const EMOJIS = ['🔢', '📖', '🌍', '🔬', '🎨', '🎵', '⚽', '🇬🇧', '🇫🇷', '🧠', '💻', '🌱', '🏛️', '🤝', '🗺️', '🧪', '📐', '✏️', '🎭', '🙏', '🧩', '🍎'];
+async function editarAsignatura(s) {
+  const a = s ? asignatura(s) : { carpeta: '', icono: '📘', color: '#3b8fe6' };
+  const todos = COLE.cursos.map((c, i) => [String(i + 1), c.nombre]);
+  const r = await dialogo({
+    title: s ? `Cambiar ${a.carpeta}` : '📚 Nueva asignatura',
+    fields: [
+      { name: 'carpeta', label: 'Nombre', value: a.carpeta, placeholder: 'Por ejemplo: Robótica' },
+      { name: 'icono', label: 'Dibujo', value: a.icono, list: EMOJIS },
+      { name: 'color', label: 'Color', type: 'color', value: a.color },
+      { name: 'cursos', label: 'Cursos en los que sale', type: 'checks', options: todos, value: (a.cursos || COLE.cursos.map((_, i) => i + 1)).map(String) },
+    ],
+    ok: 'Guardar', ancho: true,
+    validate: (v) => (!v.carpeta ? 'Ponle un nombre.' : !v.cursos.length ? 'Marca al menos un curso.' : !s && COLE.asignaturas.some((x) => norm(x.carpeta) === norm(v.carpeta)) ? 'Ya hay una asignatura con ese nombre.' : ''),
+  });
+  if (!r) return;
+  const datos = { carpeta: r.carpeta.slice(0, 60), icono: [...r.icono].slice(0, 2).join('') || '📘', color: r.color, ...(r.cursos.length === COLE.cursos.length ? { cursos: undefined } : { cursos: r.cursos.map(Number) }) };
+  try {
+    await guardarCole(s ? `Cambia la asignatura ${a.carpeta}` : `Nueva asignatura: ${datos.carpeta}`, (cj) => {
+      if (s) cj.asignaturas = cj.asignaturas.map((x) => (x.slug === s ? { ...x, ...datos } : x));
+      else {
+        let sl = slug(datos.carpeta);
+        while (cj.asignaturas.some((x) => x.slug === sl)) sl += '-2';
+        cj.asignaturas.push({ slug: sl, ...datos });
+      }
+      cj.asignaturas = cj.asignaturas.map((x) => JSON.parse(JSON.stringify(x)));
+      return cj;
+    });
+    toast('Asignatura guardada.');
+  } catch (e) { toast(e.message, true); }
+}
+async function borrarAsignatura(s) {
+  const a = asignatura(s), n = LISTA.filter((m) => m.asig === s).length;
+  if (n) { toast(`«${a.carpeta}» tiene ${nMat(n)}. Bórralos o muévelos a otra asignatura antes.`, true); return; }
+  if (!(await dialogo({ title: `¿Quitar ${a.carpeta}?`, html: 'Dejará de salir en todos los cursos.', ok: 'Quitar', danger: true }))) return;
+  try { await guardarCole(`Quita la asignatura ${a.carpeta}`, (cj) => ({ ...cj, asignaturas: cj.asignaturas.filter((x) => x.slug !== s) })); toast('Asignatura quitada.'); }
+  catch (e) { toast(e.message, true); }
+}
+async function moverAsignatura(s, d) {
+  const i = COLE.asignaturas.findIndex((x) => x.slug === s), j = i + d;
+  if (j < 0 || j >= COLE.asignaturas.length) return;
+  try {
+    await guardarCole('Cambia el orden de las asignaturas', (cj) => {
+      const k = cj.asignaturas.findIndex((x) => x.slug === s), l = k + d;
+      if (k >= 0 && l >= 0 && l < cj.asignaturas.length) [cj.asignaturas[k], cj.asignaturas[l]] = [cj.asignaturas[l], cj.asignaturas[k]];
+      return cj;
+    });
+  } catch (e) { toast(e.message, true); }
+}
+async function editarCurso(s) {
+  const c = curso(s);
+  const r = await dialogo({
+    title: `Cambiar ${nombreCurso(c)}`,
+    fields: [{ name: 'ciclo', label: 'Texto pequeño', value: c.ciclo || '', optional: true, placeholder: 'Por ejemplo: Tercer ciclo' }, { name: 'color', label: 'Color', type: 'color', value: c.color }],
+    ok: 'Guardar',
+  });
+  if (!r) return;
+  try { await guardarCole(`Cambia ${nombreCurso(c)}`, (cj) => ({ ...cj, cursos: cj.cursos.map((x) => (x.slug === s ? { ...x, ciclo: r.ciclo.slice(0, 40), color: r.color } : x)) })); toast('Curso guardado.'); }
+  catch (e) { toast(e.message, true); }
+}
+async function editarNombre() {
+  const r = await dialogo({
+    title: '🏷️ Nombre de la web',
+    fields: [{ name: 'titulo', label: 'Título grande', value: COLE.titulo }, { name: 'subtitulo', label: 'Frase de debajo', value: COLE.subtitulo, optional: true }],
+    ok: 'Guardar', validate: (v) => (!v.titulo ? 'Pon un título.' : v.titulo.length > 24 ? 'Mejor un título corto (máximo 24 letras).' : ''),
+  });
+  if (!r) return;
+  try { await guardarCole('Cambia el nombre de la web', (cj) => ({ ...cj, titulo: r.titulo, subtitulo: r.subtitulo.slice(0, 120) })); toast('Nombre guardado.'); }
+  catch (e) { toast(e.message, true); }
+}
+function paginaAjustes() {
+  if (!Nube.isAdmin()) { noEncontrado(); return; }
+  marco({ titulo: 'Ajustes', color: '#f7c531' });
+  migas([['Ajustes']]);
+  const peso = LISTA.reduce((n, m) => n + (m.tam || 0), 0);
+  const cuentaTipos = LISTA.reduce((o, m) => ((o[tipoDe(m).tipo] = (o[tipoDe(m).tipo] || 0) + 1), o), {});
+  $app.innerHTML = `<header class="cabecera" style="--c:#f7c531"><span class="emoji grande">⚙️</span>
+      <div class="cab-texto"><p class="antetitulo">Modo profe</p><h1>Ajustes de la web</h1><p class="cuenta">Solo los ves tú</p></div></header>
+    <section class="panel">
+      <h2>📊 Resumen</h2>
+      <div class="cifras">
+        <div><b>${LISTA.length}</b><span>materiales</span></div>
+        <div><b>${LISTA.filter(esNuevo).length}</b><span>nuevos (2 semanas)</span></div>
+        <div><b>${avisosActivos().length}</b><span>avisos activos</span></div>
+        <div><b>${(peso / 1048576).toFixed(1)} MB</b><span>de archivos</span></div>
+      </div>
+      <p class="pista">${Object.entries(cuentaTipos).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${esc(t)}: ${n}`).join(' · ') || 'Todavía no hay materiales.'}</p>
+      <div class="barras">${cursos().map((c) => { const n = de(c.slug).length; return `<a href="#/${c.slug}" class="barra-curso" style="--c:${c.color};--p:${LISTA.length ? (n / LISTA.length) * 100 : 0}%"><span>${esc(corto(c))}</span><i></i><b>${n}</b></a>`; }).join('')}</div>
+    </section>
+    <section class="panel">
+      <h2>🏷️ Nombre de la web</h2>
+      <p><b>${esc(COLE.titulo)}</b> — ${esc(COLE.subtitulo)}</p>
+      <button class="boton" type="button" id="aj-nombre">✏️ Cambiar</button>
+    </section>
+    <section class="panel">${tablon('').replace('class="seccion"', 'class="sin-seccion"') || ''}</section>
+    <section class="panel">
+      <h2>📚 Asignaturas</h2>
+      <p class="pista">El orden de esta lista es el orden en que salen en cada curso.</p>
+      <ul class="filas">${COLE.asignaturas.map((a, i) => `<li style="--a:${a.color}">
+        <span class="emoji peque">${esc(a.icono)}</span>
+        <span class="fila-txt"><b>${esc(a.carpeta)}</b><small>${a.cursos ? a.cursos.map((n) => COLE.cursos[n - 1]?.nombre).filter(Boolean).join(', ') : 'Todos los cursos'} · ${nMat(LISTA.filter((m) => m.asig === a.slug).length)}</small></span>
+        <span class="fila-ops">
+          <button class="boton mini" type="button" data-asig-mover="${a.slug}" data-d="-1" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>⬆️</button>
+          <button class="boton mini" type="button" data-asig-mover="${a.slug}" data-d="1" aria-label="Bajar" ${i === COLE.asignaturas.length - 1 ? 'disabled' : ''}>⬇️</button>
+          <button class="boton mini" type="button" data-asig-editar="${a.slug}">✏️ Cambiar</button>
+          <button class="boton mini peligro" type="button" data-asig-borrar="${a.slug}">🗑️</button>
+        </span></li>`).join('')}</ul>
+      <button class="boton principal" type="button" id="aj-asig">➕ Nueva asignatura</button>
+    </section>
+    <section class="panel">
+      <h2>🎨 Cursos</h2>
+      <ul class="filas">${COLE.cursos.map((c) => `<li style="--a:${c.color}">
+        <span class="emoji peque" style="background:${c.color}">${esc(c.nombre)}</span>
+        <span class="fila-txt"><b>${esc(nombreCurso(c))}</b><small>${esc(c.ciclo || '')}</small></span>
+        <span class="fila-ops"><button class="boton mini" type="button" data-curso-editar="${c.slug}">✏️ Cambiar</button></span></li>`).join('')}</ul>
+    </section>
+    <section class="panel">
+      <h2>💡 Trucos</h2>
+      <ul class="trucos">
+        <li>Lo que empiece por <code>_</code> (exámenes, soluciones) <b>nunca</b> se sube.</li>
+        <li>Para un vídeo grande, súbelo a YouTube y añádelo con <b>🔗 Añadir enlace</b>: se verá dentro de la web.</li>
+        <li>Con <b>📌 Destacar</b> un material sale el primero de su asignatura.</li>
+        <li>Con <b>🔗 Compartir</b> sale un código QR para proyectarlo en clase.</li>
+        <li>Todo se guarda en GitHub: si borras algo sin querer, pulsa <b>Deshacer</b> en el aviso de abajo.</li>
+      </ul>
+    </section>`;
+  document.getElementById('aj-nombre').onclick = editarNombre;
+  document.getElementById('aj-asig').onclick = () => editarAsignatura(null);
+}
+
+// ---------- Clics ----------
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const q = (sel) => t.closest(sel);
+  let b;
+  if ((b = q('[data-fav]'))) { e.preventDefault(); alternarFav(b.dataset.fav); return; }
+  if ((b = q('a.material[data-id]')) && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+    e.preventDefault();
+    visorDesde = location.hash;
+    location.hash = '#/ver/' + b.dataset.id;
+    return;
+  }
+  if ((b = q('[data-editar]'))) editar(b.dataset.editar);
+  else if ((b = q('[data-borrar]'))) borrar(b.dataset.borrar);
+  else if ((b = q('[data-destacar]'))) destacar(b.dataset.destacar);
+  else if ((b = q('[data-version]'))) nuevaVersion(b.dataset.version);
+  else if ((b = q('[data-aviso-nuevo]'))) editarAviso(null, b.dataset.avisoNuevo);
+  else if ((b = q('[data-aviso-editar]'))) editarAviso(b.dataset.avisoEditar);
+  else if ((b = q('[data-aviso-borrar]'))) borrarAviso(b.dataset.avisoBorrar);
+  else if ((b = q('[data-asig-editar]'))) editarAsignatura(b.dataset.asigEditar);
+  else if ((b = q('[data-asig-borrar]'))) borrarAsignatura(b.dataset.asigBorrar);
+  else if ((b = q('[data-asig-mover]'))) moverAsignatura(b.dataset.asigMover, Number(b.dataset.d));
+  else if ((b = q('[data-curso-editar]'))) editarCurso(b.dataset.cursoEditar);
+  else if (q('[data-compartir-pagina]')) compartir(Nube.config.base + location.hash, document.title);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && !e.target.closest('input,textarea,select') && !document.querySelector('dialog[open]')) {
+    const i = document.getElementById('buscar') || document.getElementById('filtrar');
+    if (i) { e.preventDefault(); i.focus(); }
+  }
 });
 
+// ---------- Preferencias: modo noche, letra grande, instalar ----------
+function aplicarPrefs() {
+  const tema = pref.get('tema', 'auto');
+  document.documentElement.dataset.tema = tema === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'noche' : 'dia') : tema;
+  document.documentElement.classList.toggle('letra-grande', pref.get('letra', false));
+  const bt = document.getElementById('p-tema'), bl = document.getElementById('p-letra');
+  if (bt) bt.innerHTML = document.documentElement.dataset.tema === 'noche' ? '☀️ Modo día' : '🌙 Modo noche';
+  if (bl) { bl.setAttribute('aria-pressed', pref.get('letra', false)); bl.innerHTML = pref.get('letra', false) ? '🔡 Letra normal' : '🔠 Letra grande'; }
+}
+let instalar = null;
+function pintarPie() {
+  document.getElementById('pie').innerHTML = `<div class="prefs">
+      <button class="boton peque" type="button" id="p-tema"></button>
+      <button class="boton peque" type="button" id="p-letra"></button>
+      <button class="boton peque" type="button" id="p-instalar" hidden>📲 Instalar en este dispositivo</button>
+    </div>
+    <p>Hecho con 💛 para clase · ${esc(COLE.subtitulo)}</p>`;
+  document.getElementById('p-tema').onclick = () => { pref.set('tema', document.documentElement.dataset.tema === 'noche' ? 'dia' : 'noche'); aplicarPrefs(); };
+  document.getElementById('p-letra').onclick = () => { pref.set('letra', !pref.get('letra', false)); aplicarPrefs(); };
+  const bi = document.getElementById('p-instalar');
+  bi.hidden = !instalar;
+  bi.onclick = async () => { if (!instalar) return; instalar.prompt(); await instalar.userChoice.catch(() => {}); instalar = null; bi.hidden = true; };
+  aplicarPrefs();
+}
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; const b = document.getElementById('p-instalar'); if (b) b.hidden = false; });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarPrefs);
+aplicarPrefs();
+
+// Volver arriba y aviso sin conexión
+const $arriba = document.getElementById('arriba');
+$arriba.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+addEventListener('scroll', () => $arriba.classList.toggle('ver', scrollY > 700), { passive: true });
+function conexion() { document.getElementById('sin-red').hidden = navigator.onLine; }
+addEventListener('online', conexion); addEventListener('offline', conexion);
+
 // ---------- Rutas ----------
-function ruta() {
-  const [cs, as] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+let paginaPintada = null;
+function ruta(forzar = true) {
+  const partes = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  if (partes[0] === 'ver') {
+    const m = LISTA.find((x) => x.id === partes[1]);
+    if (!m) { cerrarVisorSolo(); noEncontrado(); paginaPintada = null; return; }
+    if (!paginaPintada || forzar) pintarPagina(paginaDe(m).slice(2).split('/'), forzar);
+    abrirVisor(m);
+    return;
+  }
+  if ($visor.open) cerrarVisorSolo();
+  visorDesde = null;
+  pintarPagina(partes, forzar);
+}
+function pintarPagina([cs, as], forzar) {
+  const clave = [cs, as].filter(Boolean).join('/');
+  if (!forzar && paginaPintada === clave) return;
   const c = cs && curso(cs);
   const a = c && as && asignaturasDe(c).find((x) => x.slug === as);
-  if (a) paginaAsignatura(c, a);
-  else if (c) paginaCurso(c);
-  else portada();
-  if (ruta.ultima !== location.hash) { window.scrollTo(0, 0); ruta.ultima = location.hash; }
+  if (cs === 'ajustes') paginaAjustes();
+  else if (a) paginaAsignatura(c, a);
+  else if (c && !as) paginaCurso(c);
+  else if (!cs) portada();
+  else noEncontrado();
+  if (paginaPintada !== clave) window.scrollTo(0, 0);
+  paginaPintada = clave;
+  animarEntrada();
 }
-window.addEventListener('hashchange', ruta);
+window.addEventListener('hashchange', () => ruta(false));
+
+function aplicarCole() {
+  document.querySelector('.logo').textContent = '🎒 ' + COLE.titulo;
+  document.querySelector('.arcoiris').innerHTML = COLE.cursos.map((c) => `<i style="background:${c.color}"></i>`).join('');
+  pintarPie();
+}
 
 (async function inicio() {
+  conexion();
   try {
     COLE = await Nube.publico('cole.json');
     LISTA = (await Nube.publico('materiales.json')).materiales || [];
@@ -485,10 +1082,13 @@ window.addEventListener('hashchange', ruta);
     $app.innerHTML = '<div class="vacio"><span>📡</span><p>No se ha podido cargar la web. Revisa la conexión y recarga la página.</p></div>';
     return;
   }
-  document.querySelector('.logo').textContent = '🎒 ' + COLE.titulo;
-  document.getElementById('pie').textContent = `Hecho con 💛 para clase · ${COLE.subtitulo}`;
-  document.querySelector('.arcoiris').innerHTML = COLE.cursos.map((c) => `<i style="background:${c.color}"></i>`).join('');
+  try { AVISOS = (await Nube.publico('avisos.json')).avisos || []; } catch { AVISOS = []; }
+  aplicarCole();
   pintarBarraProfe();
-  if (Nube.isAdmin()) { try { LISTA = await Nube.fresco(); } catch (e) { if (e.status === 401) Nube.logout(), pintarBarraProfe(); } }
+  if (Nube.isAdmin()) {
+    try { await cargarFresco(); aplicarCole(); }
+    catch (e) { if (e.status === 401) { Nube.logout(); pintarBarraProfe(); } }
+  }
   ruta();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
