@@ -10,6 +10,16 @@
       "iv": "PN9ObN9Lq7xjaDWD",
       "data": "cUrI4lSMr0jxH7Sv6O3hu0V7/fjwGQTYqrtyPaZOfR/vX+jzAhwLSmkIZ9bcxik+C5Kfotsottd6fHntPwzU3OukyYutn5XsdW7c/kJ5ebafiB6N6gZwSKyvIhx7OqyLiK100Sxelzn6MhNd1A==",
       "updatedAt": "2026-12-10T11:25:09.053Z"
+    },
+    {
+      "id": "b65411fd",
+      "nombre": "Sonia",
+      "rol": "profe",
+      "iter": 600000,
+      "salt": "n5V8NFkv4uxahgnwwEigLQ==",
+      "iv": "8hlAjbpsUM1BroGf",
+      "data": "M4Ss+EQdHZtIFY1bsvqAkRb0fMQkCaUVSGomubzTV7et9l8qtfbhasOweUf4LOXWwB6+4255I8MBushQWB4aHIamaghcjOKr467raiywMW7NqYML1lAbjfXapOjXmvBL/3+e+Iq6QILLU27J1A==",
+      "updatedAt": "2026-12-10T11:30:05.464Z"
     }
   ]
 }
