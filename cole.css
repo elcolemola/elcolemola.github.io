@@ -377,3 +377,20 @@ dialog h2 { margin: 0 0 8px; font-size: 1.45rem; }
   body { background: #fff; }
   .material, .cursos a, .cabecera { box-shadow: none; }
 }
+
+/* ===== Varios profes y revisión ===== */
+.material.pendiente { border-style: dashed; background: repeating-linear-gradient(135deg, var(--blanco) 0 14px, color-mix(in srgb, #f7c531 12%, var(--blanco)) 14px 28px); }
+.etiqueta.espera { background: #fff4c4; color: var(--tinta); transform: rotate(-3deg); }
+.boton.aprobar { background: #2ec27e; color: #fff; }
+.aviso-revisar { background: #f15bb5; color: #fff; animation: latir 2s infinite; }
+.por-revisar { border-color: #f15bb5; box-shadow: 6px 6px 0 #f15bb5; }
+.acciones.izq { justify-content: flex-start; }
+.pasos { margin: 10px 0 0; padding-left: 22px; color: var(--texto); }
+.pasos li { margin: 4px 0; }
+.pasos a { font-weight: 800; }
+.historial { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 4px; max-height: 420px; overflow: auto; }
+.historial a { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: baseline; padding: 6px 10px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+.historial a:hover { background: var(--hueco); }
+.historial b { font-size: .8rem; background: #f7c531; color: var(--tinta); border-radius: 999px; padding: 0 9px; }
+.historial small { color: var(--suave); font-weight: 700; white-space: nowrap; }
+@media (max-width: 600px) { .historial a { grid-template-columns: 1fr auto; } .historial small { grid-column: 1 / -1; } }

@@ -10,8 +10,21 @@ const Nube = (() => {
     C.repo = seg && !seg.includes('.') ? decodeURIComponent(seg) : `${m[1]}.github.io`;
   }
   C.base = location.origin + location.pathname.replace(/[^/]*$/, ''); // carpeta de la web
+  // Sesión: { token, id, nombre, rol: 'jefe' | 'profe', recordar }
   const KEY = 'cole-llave';
-  let token = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || null;
+  function leerSesion() {
+    const raw = sessionStorage.getItem(KEY) || localStorage.getItem(KEY);
+    if (!raw) return null;
+    if (raw.startsWith('{')) { try { return JSON.parse(raw); } catch { return null; } }
+    return { token: raw, id: 'principal', nombre: 'Profe principal', rol: 'jefe', recordar: !!localStorage.getItem(KEY) }; // sesión antigua
+  }
+  let sesion = leerSesion();
+  let token = sesion?.token || null;
+  function guardarSesion(s) {
+    sesion = s; token = s?.token || null;
+    sessionStorage.removeItem(KEY); localStorage.removeItem(KEY);
+    if (s) (s.recordar ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(s));
+  }
   const MAX_FILE = 25 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024, MAX_FILES = 1000;
 
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -25,9 +38,10 @@ const Nube = (() => {
 
   class NubeError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
 
-  async function gh(path, { method = 'GET', body, auth = true } = {}) {
+  async function gh(path, { method = 'GET', body, auth = true, conLlave } = {}) {
     const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
-    if (auth && token) headers.Authorization = `Bearer ${token}`;
+    const t = conLlave || token;
+    if (auth && t) headers.Authorization = `Bearer ${t}`;
     if (body) headers['Content-Type'] = 'application/json';
     let res;
     try {
@@ -69,6 +83,7 @@ const Nube = (() => {
   // Devuelve la lista nueva de materiales (si hay listaFn) o los JSON nuevos.
   let lastCommit = null;
   async function commit({ files = [], remove = [], listaFn, json = {}, message, onProgress }) {
+    if (sesion?.nombre) message = `${message} (por ${sesion.nombre})`;
     const shas = new Map();
     let done = 0;
     for (const f of files) if (f.sha) shas.set(f.path, f.sha);
@@ -120,15 +135,30 @@ const Nube = (() => {
     const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
+  // llave.json guarda una llave por profe: { v: 2, llaves: [{ id, nombre, rol, iter, salt, iv, data, updatedAt }] }
+  const normalizar = (l) => (!l ? { v: 2, llaves: [] } : l.v === 2 ? l
+    : { v: 2, llaves: [{ id: 'principal', nombre: 'Profe principal', rol: 'jefe', iter: l.iter, salt: l.salt, iv: l.iv, data: l.data, updatedAt: l.updatedAt }] });
   async function readLlave() {
     try {
       const r = await gh(`/contents/${LLAVE}?ref=${C.branch}&t=${Date.now()}`, { auth: false });
-      return JSON.parse(dec.decode(unb64(r.content)));
+      return normalizar(JSON.parse(dec.decode(unb64(r.content))));
     } catch (e) {
-      if (e.status === 404) return null;
+      if (e.status === 404) return normalizar(null);
       const r = await fetch(`${C.base}${LLAVE}?t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
-      return r && r.ok ? r.json() : null;
+      return normalizar(r && r.ok ? await r.json() : null);
     }
+  }
+  async function cifrar(llave, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKey(password, salt, ITER);
+    const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(llave)));
+    return { iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(data), updatedAt: now() };
+  }
+  async function descifrar(slot, password) {
+    try {
+      const key = await deriveKey(password, unb64(slot.salt), slot.iter);
+      return dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(slot.iv) }, key, unb64(slot.data)));
+    } catch { throw new NubeError('Contraseña incorrecta.', 0); }
   }
   function checkKeyShape(t) {
     const v = (t || '').trim();
@@ -136,15 +166,20 @@ const Nube = (() => {
     if (/\s/.test(v) || !/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v))
       throw new NubeError(`Eso no parece una llave de GitHub (empieza por «github_pat_» y es larga, sin espacios). Has pegado ${v.length} caracteres${v.startsWith('github_pat_') ? '' : ' que no empiezan por «github_pat_»'}. Vuelve a copiarla con el botón de copiar de GitHub.`, 0);
   }
-  async function loginKey(t, remember) {
+  // Comprueba que una llave sirve para cambiar la web
+  async function probar(t) {
     checkKeyShape(t);
-    const prev = token;
-    token = t.trim();
-    try {
-      const r = await gh('');
-      if (!r.permissions?.push) throw new NubeError('Esa llave puede ver la web, pero no cambiarla. Créala con permiso de escritura («Contents: Read and write»).', 403);
-    } catch (e) { token = prev; throw e; }
-    (remember ? localStorage : sessionStorage).setItem(KEY, token);
+    const r = await gh('', { conLlave: t.trim() });
+    if (!r.permissions?.push) throw new NubeError('Esa llave puede ver la web, pero no cambiarla. Créala con permiso de escritura («Contents: Read and write»).', 403);
+  }
+  // Entrar con la llave de GitHub: solo para el profe principal (primera vez o si olvida su contraseña)
+  async function loginKey(t, remember) {
+    await probar(t);
+    const jefe = (await readLlave()).llaves.find((x) => x.rol === 'jefe');
+    guardarSesion({ token: t.trim(), id: jefe?.id || 'principal', nombre: jefe?.nombre || 'Profe principal', rol: 'jefe', recordar: !!remember });
+  }
+  async function guardarLlaves(message, fn) {
+    await commit({ message, json: { [LLAVE]: { fn: (l) => fn(normalizar(l?.v || l?.data ? l : null)), vacio: { v: 2, llaves: [] } } } });
   }
 
   // ---------- Preparar archivos subidos ----------
@@ -189,28 +224,55 @@ const Nube = (() => {
       return [...snap.tree].filter(([p]) => (ruta.endsWith('/') ? p.startsWith(ruta) : p === ruta)).map(([path, e]) => ({ path, sha: e.sha }));
     },
 
-    async hasPassword() { return !!(await readLlave()); },
-    async loginPassword(password, remember) {
-      const l = await readLlave();
-      if (!l) throw new NubeError('Todavía no hay contraseña. Entra con la llave de GitHub para crearla.', 0);
-      let t;
-      try {
-        const key = await deriveKey(password, unb64(l.salt), l.iter);
-        t = dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(l.iv) }, key, unb64(l.data)));
-      } catch { throw new NubeError('Contraseña incorrecta.', 0); }
-      try { await loginKey(t, remember); }
-      catch (e) { if (e.status === 401) throw new NubeError('La contraseña es correcta, pero la llave de GitHub guardada ha caducado. Entra con una llave nueva y vuelve a poner tu contraseña.', 401); throw e; }
+    // ---------- Profes y contraseñas ----------
+    quien: () => (sesion ? { id: sesion.id, nombre: sesion.nombre, rol: sesion.rol } : null),
+    esJefe: () => sesion?.rol === 'jefe',
+    async profes() { return (await readLlave()).llaves.map(({ id, nombre, rol }) => ({ id, nombre, rol })); },
+    async hasPassword() { return (await readLlave()).llaves.length > 0; },
+    async loginPassword(id, password, remember) {
+      const slot = (await readLlave()).llaves.find((x) => x.id === id);
+      if (!slot) throw new NubeError('Ese profe ya no está en la lista. Recarga la página.', 0);
+      const t = await descifrar(slot, password);
+      try { await probar(t); }
+      catch (e) {
+        if (e.status === 401 || e.status === 404) throw new NubeError(slot.rol === 'jefe'
+          ? 'La contraseña es correcta, pero tu llave de GitHub ha caducado. Entra con una llave nueva y vuelve a poner tu contraseña.'
+          : 'La contraseña es correcta, pero tu llave ya no vale (ha caducado o te la han quitado). Pide una nueva al profe principal.', 401);
+        throw e;
+      }
+      guardarSesion({ token: t, id: slot.id, nombre: slot.nombre, rol: slot.rol, recordar: !!remember });
     },
     loginKey,
-    async setPassword(password) {
-      if (!token) throw new NubeError('Primero entra como profe.', 401);
-      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-      const key = await deriveKey(password, salt, ITER);
-      const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(token)));
-      const body = { v: 1, kdf: 'PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(data), updatedAt: now() };
-      await commit({ files: [{ path: LLAVE, bytes: enc.encode(JSON.stringify(body, null, 2) + '\n') }], message: 'Contraseña del profe actualizada' });
+    // Cambia la contraseña (y el nombre) de quien ha entrado
+    async setPassword(password, nombre) {
+      if (!sesion) throw new NubeError('Primero entra como profe.', 401);
+      const c = await cifrar(token, password);
+      nombre = (nombre || sesion.nombre || 'Profe principal').slice(0, 40);
+      await guardarLlaves(`Contraseña de ${nombre} actualizada`, (l) => {
+        const i = l.llaves.findIndex((x) => x.id === sesion.id);
+        if (i >= 0) l.llaves[i] = { ...l.llaves[i], nombre, ...c };
+        else l.llaves.unshift({ id: sesion.id || 'principal', nombre, rol: sesion.rol, ...c });
+        return l;
+      });
+      guardarSesion({ ...sesion, nombre });
     },
-    logout() { token = null; sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); cache = null; },
+    async addProfe({ nombre, password, llave }) {
+      if (sesion?.rol !== 'jefe') throw new NubeError('Solo el profe principal puede añadir profes.', 0);
+      await probar(llave);
+      const c = await cifrar(llave.trim(), password);
+      const id = crypto.randomUUID().slice(0, 8);
+      await guardarLlaves(`Nuevo profe: ${nombre}`, (l) => ({ ...l, llaves: [...l.llaves, { id, nombre: nombre.slice(0, 40), rol: 'profe', ...c }] }));
+      return id;
+    },
+    async quitarProfe(id) {
+      if (sesion?.rol !== 'jefe') throw new NubeError('Solo el profe principal puede quitar profes.', 0);
+      await guardarLlaves('Quita un profe', (l) => ({ ...l, llaves: l.llaves.filter((x) => x.id !== id || x.rol === 'jefe') }));
+    },
+    async historial() {
+      const r = await gh('/commits?per_page=40');
+      return r.map((c) => ({ mensaje: c.commit.message.split('\n')[0], fecha: c.commit.author?.date, url: c.html_url }));
+    },
+    logout() { guardarSesion(null); cache = null; },
 
     async pagesStatus() {
       if (!lastCommit) return null;

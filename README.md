@@ -24,6 +24,15 @@ Cualquiera puede verla; solo el profe puede cambiarla.
 - 📌 Tablón de avisos (para todo el cole o para un curso, con fecha de caducidad).
 - ⚙️ Ajustes: nombre de la web, asignaturas (añadir, cambiar, ordenar, quitar), colores de los cursos y resumen.
 
+
+## Varios profes
+
+- **Profe principal (👑):** lo controla todo: subir, cambiar y borrar cualquier cosa, avisos, Ajustes y la lista de profes.
+- **Otros profes:** entran eligiendo su nombre y su contraseña. Suben materiales y enlaces y solo pueden cambiar o borrar lo suyo.
+- **Revisión:** si está activada (⚙️ Ajustes → Profes), lo que suben los demás queda «⏳ Por revisar» y solo se publica cuando el profe principal pulsa ✅ Aprobar.
+- **Cada profe tiene su propia llave de GitHub**, guardada cifrada con su contraseña en `llave.json`. Para quitar a un profe: 🚫 Quitar en Ajustes y borrar su llave en GitHub (Settings → Personal access tokens).
+- En Ajustes → Últimos cambios se ve quién ha hecho cada cambio.
+
 ## Cómo funciona
 
 - Es una página (`index.html`, `cole.js`, `nube.js`, `cole.css`) publicada con **GitHub Pages**.

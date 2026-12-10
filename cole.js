@@ -46,7 +46,14 @@ const nombreCurso = (c) => (c.comun ? c.nombre : `${c.nombre} Primaria`);
 const corto = (c) => (c.comun ? '★ Comunes' : c.nombre);
 const asignaturasDe = (c) => (c.comun ? [] : COLE.asignaturas.filter((a) => !a.cursos || a.cursos.includes(COLE.cursos.indexOf(c) + 1)));
 const asignatura = (s) => COLE.asignaturas.find((a) => a.slug === s);
-const de = (cs, as) => LISTA.filter((m) => m.curso === cs && (as === undefined || (m.asig || '') === as));
+// Lo pendiente de revisar solo lo ven el profe principal y quien lo subió
+const yo = () => Nube.quien();
+const esJefe = () => Nube.esJefe();
+const visible = (m) => !m.pendiente || esJefe() || (yo() && m.autor === yo().id);
+const lista = () => LISTA.filter(visible);
+const puede = (m) => esJefe() || (!!yo() && m.autor === yo().id);
+const revisar = () => COLE.revisar !== false;
+const de = (cs, as) => lista().filter((m) => m.curso === cs && (as === undefined || (m.asig || '') === as));
 const colorDe = (m) => (m.asig && asignatura(m.asig)?.color) || curso(m.curso)?.color || '#5c6b7a';
 const paginaDe = (m) => `#/${m.curso}${m.asig ? '/' + m.asig : ''}`;
 const dondeDe = (m) => { const c = curso(m.curso), a = m.asig && asignatura(m.asig); return [c && nombreCurso(c), a && a.carpeta].filter(Boolean).join(' · '); };
@@ -162,23 +169,29 @@ function dialogo({ title, html = '', fields = [], ok = 'Aceptar', danger = false
 
 // ---------- Acceso del profe ----------
 async function entrar() {
-  let tiene = false;
-  try { tiene = await Nube.hasPassword(); } catch { /* sin conexión */ }
+  let profes = [];
+  try { profes = await Nube.profes(); } catch { /* sin conexión */ }
+  const tiene = profes.length > 0;
   if (tiene) {
-    let error = '';
+    let error = '', ultimo = pref.get('ultimo-profe', profes[0].id);
     for (;;) {
       let conLlave = false;
       const p = dialogo({
-        title: 'Acceso del profe',
-        html: 'Escribe tu <b>contraseña</b> para subir y cambiar cosas.<br><small>¿La has olvidado? <a href="#" id="usar-llave">Entra con la llave de GitHub</a> y pon una nueva.</small>',
-        fields: [{ name: 'pw', label: 'Contraseña', type: 'password' }], ok: 'Entrar', error,
+        title: 'Acceso de profes',
+        html: 'Elige tu nombre y escribe tu <b>contraseña</b>.<br><small>¿La has olvidado? Si eres el profe principal, <a href="#" id="usar-llave">entra con tu llave de GitHub</a>. Si no, pide al profe principal que te dé una nueva.</small>',
+        fields: [
+          ...(profes.length > 1 ? [{ name: 'id', label: '¿Quién eres?', type: 'select', value: ultimo, options: profes.map((x) => [x.id, x.rol === 'jefe' ? `👑 ${x.nombre}` : x.nombre]) }] : []),
+          { name: 'pw', label: 'Contraseña', type: 'password' },
+        ], ok: 'Entrar', error,
         check: 'Recordarme en este dispositivo (no lo marques en ordenadores compartidos)',
       });
       document.getElementById('usar-llave').onclick = (e) => { e.preventDefault(); conLlave = true; document.getElementById('dialog').close(); };
       const r = await p;
       if (conLlave) break;
       if (!r) return false;
-      try { await Nube.loginPassword(r.pw, r.check); return await alEntrar(); }
+      const id = r.id || profes[0].id;
+      ultimo = id;
+      try { await Nube.loginPassword(id, r.pw, r.check); pref.set('ultimo-profe', id); return await alEntrar(); }
       catch (err) { error = err.message; if (err.status === 401) break; }
     }
   }
@@ -193,7 +206,7 @@ async function entrar() {
     if (!r) return false;
     try { await Nube.loginKey(r.llave, r.check); break; } catch (err) { error = err.message; }
   }
-  if (await elegirContrasena()) toast('¡Listo! A partir de ahora entra con tu contraseña.');
+  if (await elegirContrasena(!tiene)) toast('¡Listo! A partir de ahora entra con tu contraseña.');
   else toast('Has entrado con la llave. Puedes poner tu contraseña con el botón 🔑.');
   return alEntrar(true);
 }
@@ -204,19 +217,23 @@ async function cargarFresco() {
 async function alEntrar(silencioso) {
   try { await cargarFresco(); } catch { /* se queda lo publicado */ }
   pintarBarraProfe();
-  if (!silencioso) toast('¡Hola, profe! Ya puedes subir y cambiar cosas.');
+  if (!silencioso) toast(esJefe() ? `¡Hola, ${yo().nombre}! Tienes el control de toda la web.` : `¡Hola, ${yo().nombre}! Ya puedes subir cosas${revisar() ? ' (el profe principal las revisará antes de publicarlas)' : ''}.`);
   ruta();
   return true;
 }
-async function elegirContrasena() {
+async function elegirContrasena(primera = false) {
   const r = await dialogo({
-    title: 'Elige tu contraseña',
-    html: 'La que tú quieras, de <b>al menos 10 caracteres</b>. Con ella solo tú podrás hacer cambios.<br><small>Mejor una frase fácil de recordar y difícil de adivinar.</small>',
-    fields: [{ name: 'a', label: 'Contraseña nueva', type: 'password' }, { name: 'b', label: 'Repítela', type: 'password' }], ok: 'Guardar contraseña',
-    validate: (v) => (v.a.length < 10 ? 'Tiene que tener al menos 10 caracteres.' : v.a !== v.b ? 'Las dos no coinciden. Escríbelas otra vez.' : ''),
+    title: primera ? 'Elige tu nombre y tu contraseña' : '🔑 Tu nombre y contraseña',
+    html: 'La contraseña que tú quieras, de <b>al menos 10 caracteres</b>. Nadie más la sabrá.<br><small>Mejor una frase fácil de recordar y difícil de adivinar, como <i>mi-perro-come-pizza-los-martes</i>. No uses el nombre del cole.</small>',
+    fields: [
+      { name: 'nombre', label: 'Tu nombre (así te verán los demás profes)', value: primera && yo()?.nombre === 'Profe principal' ? '' : yo()?.nombre || '', placeholder: 'Por ejemplo: Pablo' },
+      { name: 'a', label: 'Contraseña nueva', type: 'password' }, { name: 'b', label: 'Repítela', type: 'password' },
+    ],
+    ok: 'Guardar',
+    validate: (v) => (!v.nombre ? 'Escribe tu nombre.' : v.a.length < 10 ? 'La contraseña tiene que tener al menos 10 caracteres.' : v.a !== v.b ? 'Las dos contraseñas no coinciden. Escríbelas otra vez.' : ''),
   });
   if (!r) return false;
-  try { await run(() => Nube.setPassword(r.a)); return true; } catch (e) { toast(e.message, true); return false; }
+  try { await run(() => Nube.setPassword(r.a, r.nombre)); pintarBarraProfe(); return true; } catch (e) { toast(e.message, true); return false; }
 }
 function salir(caducada = false) {
   Nube.logout();
@@ -228,8 +245,10 @@ function pintarBarraProfe() {
   const $b = document.getElementById('profe');
   document.body.classList.toggle('es-profe', Nube.isAdmin());
   if (Nube.isAdmin()) {
-    $b.innerHTML = `<span class="profe-on">✏️ Modo profe</span>
-      <a class="boton peque" href="#/ajustes">⚙️ Ajustes</a>
+    const pend = esJefe() ? LISTA.filter((m) => m.pendiente).length : 0;
+    $b.innerHTML = `<span class="profe-on" title="${esJefe() ? 'Profe principal' : 'Profe'}">${esJefe() ? '👑' : '✏️'} ${esc(yo().nombre)}</span>
+      ${pend ? `<a class="boton peque aviso-revisar" href="#/ajustes">🔔 ${pend} por revisar</a>` : ''}
+      ${esJefe() ? '<a class="boton peque" href="#/ajustes">⚙️ Ajustes</a>' : ''}
       <button class="boton peque" id="cambiar-pw" type="button">🔑 Contraseña</button>
       <button class="boton peque" id="salir" type="button">🚪 Salir</button>`;
     document.getElementById('salir').onclick = () => salir();
@@ -254,23 +273,26 @@ function alternarFav(id) {
 function anotarVisto(id) {
   pref.set('vistos', [id, ...pref.get('vistos', []).filter((x) => x !== id)].slice(0, 8));
 }
-const porIds = (ids) => ids.map((id) => LISTA.find((m) => m.id === id)).filter(Boolean);
+const porIds = (ids) => ids.map((id) => lista().find((m) => m.id === id)).filter(Boolean);
 
 // ---------- Plantillas ----------
 function tarjeta(m, { conCurso = false, marcar = [] } = {}) {
   const { tipo, icono } = tipoDe(m);
   let titulo = esc(m.titulo);
   for (const p of marcar) if (p) titulo = titulo.replace(new RegExp(`(${p.replace(/[\\\]^-]/g, '').split('').map((ch) => `[${ch}${ch.toUpperCase()}${{ a: 'áÁ', e: 'éÉ', i: 'íÍ', o: 'óÓ', u: 'úüÚÜ', n: 'ñÑ' }[ch] || ''}]`).join('')})`, 'g'), '<mark>$1</mark>');
-  const ops = Nube.isAdmin() ? `<div class="mat-ops">
-      <button class="boton mini" data-editar="${esc(m.id)}" type="button" title="Cambiar nombre, carpeta o asignatura">✏️ Cambiar</button>
-      <button class="boton mini" data-destacar="${esc(m.id)}" type="button" title="Ponerlo el primero">${m.destacado ? '📌 Quitar' : '📌 Destacar'}</button>
-      ${m.ruta ? `<button class="boton mini" data-version="${esc(m.id)}" type="button" title="Cambiar el archivo por uno nuevo">🔄 Nueva versión</button>` : ''}
-      <button class="boton mini peligro" data-borrar="${esc(m.id)}" type="button">🗑️ Borrar</button></div>` : '';
+  const id = esc(m.id);
+  const ops = !Nube.isAdmin() ? '' : `<div class="mat-ops">
+      ${m.pendiente && esJefe() ? `<button class="boton mini aprobar" data-aprobar="${id}" type="button">✅ Aprobar</button><button class="boton mini peligro" data-rechazar="${id}" type="button">❌ Rechazar</button>` : ''}
+      ${puede(m) ? `<button class="boton mini" data-editar="${id}" type="button" title="Cambiar nombre, carpeta o asignatura">✏️ Cambiar</button>` : ''}
+      ${esJefe() && !m.pendiente ? `<button class="boton mini" data-destacar="${id}" type="button" title="Ponerlo el primero">${m.destacado ? '📌 Quitar' : '📌 Destacar'}</button>` : ''}
+      ${puede(m) && m.ruta ? `<button class="boton mini" data-version="${id}" type="button" title="Cambiar el archivo por uno nuevo">🔄 Nueva versión</button>` : ''}
+      ${puede(m) && !(m.pendiente && esJefe()) ? `<button class="boton mini peligro" data-borrar="${id}" type="button">🗑️ Borrar</button>` : ''}</div>`;
+  const quien = Nube.isAdmin() && m.por ? ` · por ${esc(m.por)}` : '';
   const fav = esFav(m.id);
-  return `<li><a class="material${m.destacado ? ' destacado' : ''}" href="${esc(hrefDe(m))}" data-id="${esc(m.id)}" target="_blank" rel="noopener" style="--m:${colorDe(m)}">
+  return `<li><a class="material${m.destacado ? ' destacado' : ''}${m.pendiente ? ' pendiente' : ''}" href="${esc(hrefDe(m))}" data-id="${esc(m.id)}" target="_blank" rel="noopener" style="--m:${colorDe(m)}">
     <span class="ico">${icono}</span>
-    <span class="txt"><strong>${titulo}</strong><small>${esc(tipo)}${conCurso ? ` · ${esc(dondeDe(m))}` : ''}${m.fecha ? ` · ${fmtFecha(m.fecha)}` : ''}</small></span>
-    ${m.destacado ? '<span class="etiqueta pin">📌</span>' : esNuevo(m) ? '<span class="etiqueta nuevo">¡Nuevo!</span>' : ''}
+    <span class="txt"><strong>${titulo}</strong><small>${esc(tipo)}${conCurso ? ` · ${esc(dondeDe(m))}` : ''}${m.fecha ? ` · ${fmtFecha(m.fecha)}` : ''}${quien}</small></span>
+    ${m.pendiente ? '<span class="etiqueta espera">⏳ Por revisar</span>' : m.destacado ? '<span class="etiqueta pin">📌</span>' : esNuevo(m) ? '<span class="etiqueta nuevo">¡Nuevo!</span>' : ''}
     <span class="flecha" aria-hidden="true">→</span></a>
     <button class="fav${fav ? ' on' : ''}" type="button" data-fav="${esc(m.id)}" aria-pressed="${fav}" aria-label="Favorito: ${esc(m.titulo)}" title="Guardar en favoritos">★</button>${ops}</li>`;
 }
@@ -299,7 +321,7 @@ function animarEntrada(el = $app) {
 
 // ---------- Tablón de avisos ----------
 function tablon(cursoSlug) {
-  const admin = Nube.isAdmin();
+  const admin = esJefe();
   const lista = (admin ? AVISOS : avisosActivos()).filter((a) => (cursoSlug ? a.curso === cursoSlug : true));
   if (!lista.length && !admin) return '';
   const colores = ['#fff176', '#ffcc80', '#a5d6a7', '#90caf9', '#f48fb1', '#ce93d8'];
@@ -329,7 +351,7 @@ function portada() {
   migas([]);
   const cs = cursos();
   const logo = [...COLE.titulo].map((ch, i) => (ch === ' ' ? ' ' : `<span style="color:${COLE.cursos[i % COLE.cursos.length].color};--r:${(i % 2 ? 1 : -1) * (2 + (i % 3) * 2)}deg;--d:${i * 0.07}s">${esc(ch)}</span>`)).join('');
-  const recientes = [...LISTA].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).slice(0, 8);
+  const recientes = lista().filter((m) => !m.pendiente).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).slice(0, 8);
   const misFavs = porIds(favs()), vistos = porIds(pref.get('vistos', [])).slice(0, 4);
   const filtro = pref.get('filtro', '');
   $app.innerHTML = `
@@ -343,7 +365,7 @@ function portada() {
   <p class="saludo">${esc(saludo())}</p>
   <h1 class="logo-grande">${logo}</h1>
   <p class="subtitulo">${esc(COLE.subtitulo)}</p>
-  <div class="buscador"><span aria-hidden="true">🔎</span><input id="buscar" type="search" aria-label="Buscar materiales" placeholder="Busca entre ${nMat(LISTA.length)}…" autocomplete="off"><kbd title="Pulsa / para buscar">/</kbd></div>
+  <div class="buscador"><span aria-hidden="true">🔎</span><input id="buscar" type="search" aria-label="Buscar materiales" placeholder="Busca entre ${nMat(lista().length)}…" autocomplete="off"><kbd title="Pulsa / para buscar">/</kbd></div>
   <div class="chips" role="group" aria-label="Buscar solo en un curso">
     <button type="button" class="chip${filtro ? '' : ' on'}" data-filtro="">Todos</button>
     ${cs.map((c) => `<button type="button" class="chip${filtro === c.slug ? ' on' : ''}" data-filtro="${c.slug}" style="--c:${c.color}">${esc(corto(c))}</button>`).join('')}
@@ -373,7 +395,7 @@ ${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><u
     document.getElementById('inicio').hidden = !!t;
     if (!t) return;
     const palabras = t.split(/\s+/);
-    const r = LISTA.filter((m) => {
+    const r = lista().filter((m) => {
       if (filtroActual && m.curso !== filtroActual) return false;
       const s = norm([m.titulo, tipoDe(m).tipo, dondeDe(m), m.grupo].filter(Boolean).join(' '));
       return palabras.every((p) => s.includes(p));
@@ -389,7 +411,7 @@ ${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><u
     filtroActual = b.dataset.filtro;
     pref.set('filtro', filtroActual);
     $app.querySelectorAll('[data-filtro]').forEach((x) => x.classList.toggle('on', x === b));
-    q.placeholder = filtroActual ? `Busca en ${nombreCurso(curso(filtroActual))}…` : `Busca entre ${nMat(LISTA.length)}…`;
+    q.placeholder = filtroActual ? `Busca en ${nombreCurso(curso(filtroActual))}…` : `Busca entre ${nMat(lista().length)}…`;
     if (q.value.trim()) buscar(); else q.focus();
   }));
   if (filtroActual && curso(filtroActual)) q.placeholder = `Busca en ${nombreCurso(curso(filtroActual))}…`;
@@ -643,6 +665,7 @@ async function subir(c, a, items, root) {
   items = items.filter((i) => !ocultos.includes(i));
   if (!items.length) { toast('Esos archivos empiezan por «_» o «.», así que no se publican (son borradores o soluciones).', true); return; }
   const mats = agrupar(items);
+  const conAutor = { autor: yo().id, por: yo().nombre, ...(revisar() && !esJefe() ? { pendiente: true } : {}) };
   const carpetaBase = `archivos/${c.slug}/${a ? a.slug : 'general'}`;
   const ahora = new Date().toISOString();
   const files = [], nuevos = [];
@@ -656,7 +679,9 @@ async function subir(c, a, items, root) {
       const ruta = m.app ? `${dir}/${slug(m.titulo)}/` : `${dir}/${m.items[0].rel}`;
       const leidos = await Nube.read(m.items.map((i) => ({ file: i.file, path: i.rel })));
       for (const f of leidos) files.push({ path: m.app ? `${ruta}${f.path}` : ruta, bytes: f.bytes });
-      nuevos.push({ curso: c.slug, asig: a ? a.slug : '', grupo: g, titulo: m.titulo, ruta, fecha: ahora, tam: leidos.reduce((n, f) => n + f.bytes.length, 0) });
+      const ajeno = LISTA.find((x) => x.ruta === ruta && !puede(x));
+      if (ajeno) throw new Error(`Ya hay un material de otro profe en ese sitio con el mismo nombre («${ajeno.titulo}»). Cambia el nombre del archivo o súbelo a otra carpeta.`);
+      nuevos.push({ curso: c.slug, asig: a ? a.slug : '', grupo: g, titulo: m.titulo, ruta, fecha: ahora, tam: leidos.reduce((n, f) => n + f.bytes.length, 0), ...conAutor });
     }
     const quitar = nuevos.filter((n) => n.ruta.endsWith('/')).map((n) => n.ruta); // al reemplazar un juego, fuera lo viejo
     const lista = await run(() => Nube.commit({
@@ -666,14 +691,14 @@ async function subir(c, a, items, root) {
       listaFn: (l) => {
         for (const n of nuevos) {
           const i = l.findIndex((m) => m.ruta === n.ruta);
-          if (i >= 0) l[i] = { ...l[i], fecha: n.fecha, tam: n.tam };
+          if (i >= 0) l[i] = { ...l[i], fecha: n.fecha, tam: n.tam, ...(n.pendiente ? { pendiente: true } : {}) };
           else l.push({ id: crypto.randomUUID().slice(0, 8), ...n });
         }
         return l;
       },
     }));
     LISTA = lista;
-    toast(`¡Subido! ${nuevos.length === 1 ? `«${nuevos[0].titulo}»` : `${nuevos.length} materiales`}${ocultos.length ? ` (${ocultos.length} con «_» no se han subido)` : ''}.`);
+    toast(`¡Subido! ${nuevos.length === 1 ? `«${nuevos[0].titulo}»` : `${nuevos.length} materiales`}${ocultos.length ? ` (${ocultos.length} con «_» no se han subido)` : ''}.${conAutor.pendiente ? ' Lo verán todos cuando lo apruebe el profe principal.' : ''}`);
     confeti();
     vigilarPublicacion();
     ruta();
@@ -699,9 +724,9 @@ async function anadirEnlace(c, a, grupo) {
   try {
     LISTA = await run(() => Nube.commit({
       message: `${a ? a.carpeta : 'Para todos'} (${nombreCurso(c)}): añade el enlace «${r.titulo}»`,
-      listaFn: (l) => [...l, { id: crypto.randomUUID().slice(0, 8), curso: c.slug, asig: a ? a.slug : '', grupo: r.grupo.slice(0, 80), titulo: r.titulo.slice(0, 120), url: r.url, fecha: new Date().toISOString() }],
+      listaFn: (l) => [...l, { id: crypto.randomUUID().slice(0, 8), curso: c.slug, asig: a ? a.slug : '', grupo: r.grupo.slice(0, 80), titulo: r.titulo.slice(0, 120), url: r.url, fecha: new Date().toISOString(), autor: yo().id, por: yo().nombre, ...(revisar() && !esJefe() ? { pendiente: true } : {}) }],
     }));
-    toast(`¡Añadido! «${r.titulo}»`);
+    toast(`¡Añadido! «${r.titulo}»${revisar() && !esJefe() ? '. Lo verán todos cuando lo apruebe el profe principal.' : ''}`);
     confeti();
     vigilarPublicacion();
     ruta();
@@ -716,7 +741,7 @@ async function guardarLista(message, listaFn, extra = {}) {
 }
 async function editar(id) {
   const m = LISTA.find((x) => x.id === id);
-  if (!m) return;
+  if (!m || !puede(m)) return;
   const c = curso(m.curso);
   const opciones = c.comun ? [['', 'Para todos los cursos']] : [...asignaturasDe(c).map((a) => [a.slug, a.carpeta]), ['', 'Otros materiales del curso']];
   const r = await dialogo({
@@ -737,7 +762,7 @@ async function editar(id) {
 }
 async function destacar(id) {
   const m = LISTA.find((x) => x.id === id);
-  if (!m) return;
+  if (!m || !esJefe()) return;
   try {
     await guardarLista(`${m.destacado ? 'Deja de destacar' : 'Destaca'} «${m.titulo}»`, (l) => l.map((x) => (x.id === id ? { ...x, destacado: !m.destacado || undefined } : x)));
     toast(m.destacado ? 'Ya no está destacado.' : '📌 Destacado: sale el primero en su asignatura.');
@@ -745,7 +770,7 @@ async function destacar(id) {
 }
 function nuevaVersion(id) {
   const m = LISTA.find((x) => x.id === id);
-  if (!m || !m.ruta) return;
+  if (!m || !m.ruta || !puede(m)) return;
   const app = m.ruta.endsWith('/');
   const input = document.createElement('input');
   input.type = 'file';
@@ -768,20 +793,22 @@ function nuevaVersion(id) {
         remove = ruta === m.ruta ? [] : [m.ruta];
       }
       toast('Subiendo la nueva versión…');
-      await guardarLista(`Nueva versión de «${m.titulo}»`, (l) => l.map((x) => (x.id === id ? { ...x, ruta, fecha: new Date().toISOString(), tam: files.reduce((n, f) => n + f.bytes.length, 0) } : x)), { files, remove });
+      await guardarLista(`Nueva versión de «${m.titulo}»`, (l) => l.map((x) => (x.id === id ? { ...x, ruta, fecha: new Date().toISOString(), tam: files.reduce((n, f) => n + f.bytes.length, 0), ...(revisar() && !esJefe() ? { pendiente: true } : {}) } : x)), { files, remove });
       toast('🔄 Nueva versión subida.');
     } catch (e) { toast(e.message, true); }
   };
   input.click();
 }
-async function borrar(id) {
+async function borrar(id, rechazo = false) {
   const m = LISTA.find((x) => x.id === id);
-  if (!m) return;
-  const r = await dialogo({ title: '¿Borrar este material?', html: `Se quitará <b>${esc(m.titulo)}</b> de la web. Justo después podrás pulsar <b>Deshacer</b> si te equivocas.`, ok: 'Borrar', danger: true });
+  if (!m || !puede(m)) return;
+  const r = await dialogo(rechazo
+    ? { title: '¿Rechazar este material?', html: `<b>${esc(m.titulo)}</b>${m.por ? `, de ${esc(m.por)},` : ''} se borrará y no se publicará.`, ok: 'Rechazar', danger: true }
+    : { title: '¿Borrar este material?', html: `Se quitará <b>${esc(m.titulo)}</b> de la web. Justo después podrás pulsar <b>Deshacer</b> si te equivocas.`, ok: 'Borrar', danger: true });
   if (!r) return;
   try {
     const guardado = m.ruta ? await Nube.entradas(m.ruta) : [];
-    await guardarLista(`Borra «${m.titulo}»`, (l) => l.filter((x) => x.id !== id), { remove: m.ruta ? [m.ruta] : [] });
+    await guardarLista(`${rechazo ? 'Rechaza' : 'Borra'} «${m.titulo}»`, (l) => l.filter((x) => x.id !== id), { remove: m.ruta ? [m.ruta] : [] });
     toast(`Borrado «${m.titulo}».`, false, {
       texto: '↩️ Deshacer',
       fn: async () => {
@@ -794,7 +821,16 @@ async function borrar(id) {
   } catch (e) { toast(e.message, true); }
 }
 
-// ---------- Avisos (solo profe) ----------
+async function aprobar(id) {
+  const m = LISTA.find((x) => x.id === id);
+  if (!m || !esJefe()) return;
+  try {
+    await guardarLista(`Aprueba «${m.titulo}»${m.por ? ` de ${m.por}` : ''}`, (l) => l.map((x) => (x.id === id ? { ...x, pendiente: undefined, fecha: new Date().toISOString() } : x)));
+    toast(`✅ Aprobado: «${m.titulo}» ya lo ve todo el mundo.`);
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- Avisos (solo profe principal) ----------
 async function guardarAvisos(message, fn) {
   const r = await run(() => Nube.commit({ message, json: { 'avisos.json': { fn: (d) => ({ avisos: fn(d.avisos || []) }), vacio: { avisos: [] } } } }));
   AVISOS = r['avisos.json'].avisos;
@@ -910,7 +946,7 @@ async function editarNombre() {
   catch (e) { toast(e.message, true); }
 }
 function paginaAjustes() {
-  if (!Nube.isAdmin()) { noEncontrado(); return; }
+  if (!esJefe()) { noEncontrado(); return; }
   marco({ titulo: 'Ajustes', color: '#f7c531' });
   migas([['Ajustes']]);
   const peso = LISTA.reduce((n, m) => n + (m.tam || 0), 0);
@@ -927,6 +963,25 @@ function paginaAjustes() {
       </div>
       <p class="pista">${Object.entries(cuentaTipos).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${esc(t)}: ${n}`).join(' · ') || 'Todavía no hay materiales.'}</p>
       <div class="barras">${cursos().map((c) => { const n = de(c.slug).length; return `<a href="#/${c.slug}" class="barra-curso" style="--c:${c.color};--p:${LISTA.length ? (n / LISTA.length) * 100 : 0}%"><span>${esc(corto(c))}</span><i></i><b>${n}</b></a>`; }).join('')}</div>
+    </section>
+    ${(() => { const pend = LISTA.filter((m) => m.pendiente); return pend.length ? `<section class="panel por-revisar">
+      <h2>🔔 Por revisar (${pend.length})</h2>
+      <p class="pista">Lo han subido otros profes. Nadie más lo ve hasta que lo apruebes.</p>
+      <ul class="materiales">${pend.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>
+    </section>` : ''; })()}
+    <section class="panel">
+      <h2>👩‍🏫 Profes</h2>
+      <p class="pista">Cada profe entra con su nombre y su contraseña. Tú (👑) tienes la última palabra: puedes cambiar o borrar cualquier cosa; ellos, solo lo suyo.</p>
+      <ul class="filas" id="lista-profes"><li class="pista">Cargando…</li></ul>
+      <div class="acciones izq">
+        <button class="boton principal" type="button" id="aj-profe">➕ Añadir profe</button>
+        <button class="boton" type="button" id="aj-revisar" aria-pressed="${revisar()}">${revisar() ? '✅ Reviso lo que suben antes de publicarlo' : '⬜ Lo que suben se publica sin revisar'}</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>🕓 Últimos cambios</h2>
+      <ul class="historial" id="historial"><li class="pista">Cargando…</li></ul>
+      <p><a class="boton peque" href="https://github.com/${esc(Nube.config.owner)}/${esc(Nube.config.repo)}/commits/${esc(Nube.config.branch)}" target="_blank" rel="noopener">Ver todo el historial en GitHub ↗</a></p>
     </section>
     <section class="panel">
       <h2>🏷️ Nombre de la web</h2>
@@ -966,7 +1021,99 @@ function paginaAjustes() {
       </ul>
     </section>`;
   document.getElementById('aj-nombre').onclick = editarNombre;
+  pintarProfes();
+  Nube.historial().then((h) => {
+    const $h = document.getElementById('historial');
+    if (!$h) return;
+    $h.innerHTML = h.slice(0, 25).map((c) => {
+      const por = c.mensaje.match(/\(por ([^)]+)\)$/);
+      return `<li><a href="${esc(c.url)}" target="_blank" rel="noopener"><span>${esc(por ? c.mensaje.slice(0, por.index).trim() : c.mensaje)}</span>${por ? `<b>${esc(por[1])}</b>` : ''}<small>${c.fecha ? new Date(c.fecha).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</small></a></li>`;
+    }).join('') || '<li class="pista">Todavía no hay cambios.</li>';
+  }).catch(() => { const $h = document.getElementById('historial'); if ($h) $h.innerHTML = '<li class="pista">No se ha podido cargar el historial.</li>'; });
   document.getElementById('aj-asig').onclick = () => editarAsignatura(null);
+}
+
+// ---------- Profes (solo el profe principal) ----------
+async function pintarProfes() {
+  const $l = document.getElementById('lista-profes');
+  if (!$l) return;
+  let profes = [];
+  try { profes = await Nube.profes(); } catch { $l.innerHTML = '<li class="pista">No se ha podido cargar la lista.</li>'; return; }
+  const cuenta = (id) => LISTA.filter((m) => m.autor === id).length;
+  $l.innerHTML = profes.map((p) => `<li style="--a:${p.rol === 'jefe' ? '#f7c531' : '#3b8fe6'}">
+      <span class="emoji peque">${p.rol === 'jefe' ? '👑' : '🧑‍🏫'}</span>
+      <span class="fila-txt"><b>${esc(p.nombre)}${p.id === yo().id ? ' (tú)' : ''}</b><small>${p.rol === 'jefe' ? 'Profe principal: lo controla todo' : 'Puede subir y cambiar lo suyo'} · ${nMat(cuenta(p.id))}</small></span>
+      <span class="fila-ops">${p.rol === 'jefe' ? '' : `<button class="boton mini peligro" type="button" data-profe-quitar="${esc(p.id)}" data-nombre="${esc(p.nombre)}">🚫 Quitar</button>`}</span></li>`).join('');
+}
+async function anadirProfe() {
+  const r = await dialogo({
+    title: '➕ Añadir profe',
+    html: `Cada profe necesita <b>su propia llave</b>, que creas tú en GitHub. Así, si un día lo quitas, pierde el acceso al momento.
+      <ol class="pasos"><li>Escribe su nombre aquí abajo.</li>
+      <li>Pulsa <a href="#" id="crear-llave-profe">🔑 Crear su llave en GitHub</a>, baja y pulsa <b>Generate token</b>. Copia la llave con el botón de copiar.</li>
+      <li>Pégala aquí e inventa una contraseña para ese profe (podrá cambiarla después con 🔑).</li></ol>`,
+    fields: [
+      { name: 'nombre', label: 'Nombre del profe', placeholder: 'Por ejemplo: Ana' },
+      { name: 'password', label: 'Contraseña para ese profe (mínimo 10 caracteres)', type: 'text', placeholder: 'Por ejemplo: girasol-azul-2027' },
+      { name: 'llave', label: 'Su llave de GitHub', type: 'password', placeholder: 'github_pat_…' },
+    ],
+    ok: 'Añadir profe', ancho: true,
+    validate: (v) => (!v.nombre ? 'Escribe el nombre.' : v.password.length < 10 ? 'La contraseña tiene que tener al menos 10 caracteres.' : !v.llave ? 'Pega su llave de GitHub.' : ''),
+  });
+  // (el enlace se prepara al abrir la ventana: ver abajo)
+  if (!r) return;
+  try {
+    toast('Comprobando la llave…');
+    await run(() => Nube.addProfe(r));
+    vigilarPublicacion();
+    pintarProfes();
+    await dialogo({
+      title: `✅ ${r.nombre} ya puede entrar`,
+      html: `Pásale esto a ${esc(r.nombre)}:<span class="enlace-copiar"><input id="datos-profe" readonly value="${esc(`Web: ${Nube.config.base} → 🔐 Soy el profe → elige «${r.nombre}» → contraseña: ${r.password}`)}"><button class="boton" type="button" id="copiar-profe">📋 Copiar</button></span>
+        <small>Cuando entre, puede cambiar su contraseña con el botón 🔑. La web tardará 1–2 minutos en reconocerlo.</small>`,
+      ok: 'Hecho', sinCancelar: true,
+    });
+  } catch (e) { toast(e.message, true); }
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('#crear-llave-profe');
+  if (!a) return;
+  e.preventDefault();
+  const nombre = document.querySelector('#dlg-fields [name=nombre]')?.value.trim() || 'profe';
+  const u = new URL('https://github.com/settings/personal-access-tokens/new');
+  u.search = new URLSearchParams({ name: `${COLE.titulo} - ${nombre} - ${new Date().toLocaleDateString('sv')}`, description: `Llave de ${nombre} para subir materiales a la web del cole`, target_name: Nube.config.owner, expires_in: '366', contents: 'write' });
+  open(u.href, '_blank', 'noopener');
+});
+document.addEventListener('click', async (e) => {
+  if (!e.target.closest('#copiar-profe')) return;
+  const v = document.getElementById('datos-profe').value;
+  try { await navigator.clipboard.writeText(v); } catch { document.getElementById('datos-profe').select(); document.execCommand('copy'); }
+  toast('📋 Copiado. Pégaselo por WhatsApp o correo.');
+});
+async function quitarProfe(id, nombre) {
+  const r = await dialogo({
+    title: `¿Quitar a ${nombre}?`,
+    html: `Ya no podrá entrar con su contraseña. Lo que subió se queda en la web (puedes borrarlo tú).<br><br><b>Importante:</b> después, borra también su llave en GitHub para que no pueda usarla nunca más.`,
+    ok: 'Quitar', danger: true,
+  });
+  if (!r) return;
+  try {
+    await run(() => Nube.quitarProfe(id));
+    vigilarPublicacion();
+    pintarProfes();
+    await dialogo({
+      title: 'Último paso: borra su llave',
+      html: `Abre <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">tus llaves de GitHub ↗</a>, busca la de <b>${esc(nombre)}</b> y pulsa <b>Delete</b>. Desde ese momento ya no puede cambiar nada.`,
+      ok: 'Hecho', sinCancelar: true,
+    });
+  } catch (e) { toast(e.message, true); }
+}
+async function cambiarRevision() {
+  const nuevo = !revisar();
+  try {
+    await guardarCole(nuevo ? 'Activa la revisión de lo que suben los profes' : 'Desactiva la revisión de lo que suben los profes', (cj) => ({ ...cj, revisar: nuevo }));
+    toast(nuevo ? '✅ Lo que suban los profes esperará a que lo apruebes.' : 'Lo que suban los profes se publicará directamente.');
+  } catch (e) { toast(e.message, true); }
 }
 
 // ---------- Clics ----------
@@ -983,6 +1130,11 @@ document.addEventListener('click', (e) => {
   }
   if ((b = q('[data-editar]'))) editar(b.dataset.editar);
   else if ((b = q('[data-borrar]'))) borrar(b.dataset.borrar);
+  else if ((b = q('[data-rechazar]'))) borrar(b.dataset.rechazar, true);
+  else if ((b = q('[data-aprobar]'))) aprobar(b.dataset.aprobar);
+  else if ((b = q('[data-profe-quitar]'))) quitarProfe(b.dataset.profeQuitar, b.dataset.nombre);
+  else if (q('#aj-profe')) anadirProfe();
+  else if (q('#aj-revisar')) cambiarRevision();
   else if ((b = q('[data-destacar]'))) destacar(b.dataset.destacar);
   else if ((b = q('[data-version]'))) nuevaVersion(b.dataset.version);
   else if ((b = q('[data-aviso-nuevo]'))) editarAviso(null, b.dataset.avisoNuevo);
@@ -1041,7 +1193,7 @@ let paginaPintada = null;
 function ruta(forzar = true) {
   const partes = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   if (partes[0] === 'ver') {
-    const m = LISTA.find((x) => x.id === partes[1]);
+    const m = lista().find((x) => x.id === partes[1]);
     if (!m) { cerrarVisorSolo(); noEncontrado(); paginaPintada = null; return; }
     if (!paginaPintada || forzar) pintarPagina(paginaDe(m).slice(2).split('/'), forzar);
     abrirVisor(m);
@@ -1054,6 +1206,7 @@ function ruta(forzar = true) {
 function pintarPagina([cs, as], forzar) {
   const clave = [cs, as].filter(Boolean).join('/');
   if (!forzar && paginaPintada === clave) return;
+  if (Nube.isAdmin()) pintarBarraProfe();
   const c = cs && curso(cs);
   const a = c && as && asignaturasDe(c).find((x) => x.slug === as);
   if (cs === 'ajustes') paginaAjustes();
