@@ -37,8 +37,25 @@ Cualquiera puede verla; solo el profe puede cambiarla.
   - Abrir, descargar, editar las notas, cambiar el nombre, subir una versión nueva (la anterior queda en el historial) y borrar con «Deshacer».
   - **🌐 Publicar**: pone una copia en la web, en el curso y asignatura que elijas (con revisión del profe principal si está activada). Los archivos que empiezan por «_» no se pueden publicar.
   - Cada profe cambia lo suyo; el profe principal, todo.
-- **🖍️ Pizarra** (`#/pizarra`): tiza, subrayador, borrador, líneas, flechas, rectángulos, círculos y texto; colores, grosores, fondos (verde, negra, blanca, cuadros, rayas), varias páginas, deshacer y pantalla completa. Funciona con ratón, dedo o lápiz (con presión y sin que pinte la palma). Se puede descargar como imagen y **💾 guardar en la sala** para seguir otro día. Si se cierra sin guardar, al volver ofrece recuperarla.
+- **🖍️ Pizarra** (`#/pizarra`): tiza, subrayador, borrador, líneas, flechas, rectángulos, círculos y texto; colores, grosores, fondos (verde, negra, blanca, cuadros, rayas, puntos, milimetrado, pauta de caligrafía, pentagrama, recta numérica, reloj) y una imagen o foto de fondo, varias páginas, deshacer y pantalla completa. Funciona con ratón, dedo o lápiz (con presión y sin que pinte la palma). Se puede descargar como imagen y **💾 guardar en la sala** para seguir otro día. Si se cierra sin guardar, al volver ofrece recuperarla.
 - **Para que funcione**, cada llave (la del profe principal y la de cada profe) debe incluir los dos repositorios, `elcolemola.github.io` y `sala-de-profes`, con *Contents: Read and write*. Se cambia en GitHub → Settings → Personal access tokens → la llave → Edit → Repository access.
+
+## 🧰 Zona del profe (solo profes)
+
+Se entra con el botón **🧰 Zona del profe** (`#/profe`). La portada enseña «Hoy»: tus clases, lo del tablón y tus reservas del día. Todo lo que se guarda va a la sala privada (`sala-de-profes`), nunca a esta web.
+
+- **🗓️ Mi agenda** (`#/agenda`): horario fijo de cada profe y qué das en cada clase cada semana, con notas, copiar la semana anterior e imprimir.
+- **📘 Programaciones** (`#/programaciones`): situaciones de aprendizaje con el currículo oficial de Asturias (Decreto 57/2022, `curriculo-asturias.json`): competencias, criterios y saberes por ciclo, actividades, metodología, evaluación y atención a la diversidad. Imprimir, Word o guardar en la sala.
+- **🧩 Banco de actividades** (`#/actividades`): actividades compartidas entre los profes, con buscador y «Copiar a lo mío».
+- **🖨️ Generador de fichas** (`#/fichas`): cuentas, tablas, problemas, series, sopas de letras, crucigramas, caligrafía y completar palabras, con hoja de soluciones.
+- **📝 Generador de exámenes** (`#/preguntas`): banco de preguntas (abierta, test, verdadero/falso, huecos, unir), versiones A y B y solucionario.
+- **📏 Rúbricas y listas de cotejo** (`#/rubricas`): con los criterios del currículo y frases por nivel.
+- **⏱️ Herramientas de clase** (`#/aula`): temporizador, cronómetro, semáforo de ruido (el micrófono no graba ni envía nada), ¿quién sale? sin repetir, grupos al azar y dados. **Las listas de alumnos se guardan solo en el dispositivo**, nunca en Internet.
+- **📋 Tablón de profes** (`#/tablon-profes`): guardias, sustituciones, recordatorios, reuniones y mensajes, con respuestas.
+- **🏫 Reservas** (`#/reservas`): aulas y materiales por horas, también semanales; avisa si alguien ya lo ha reservado.
+- **📄 Plantillas** (`#/plantillas`): acta, convocatoria, comunicado, autorización de salida y solicitud, más plantillas propias con huecos `{{así}}`.
+
+Las soluciones y solucionarios se guardan en la sala con «_» delante, así que nunca se pueden publicar.
 
 ## Varios profes
 

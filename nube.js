@@ -36,6 +36,7 @@ const Nube = (() => {
   const unb64 = (s) => Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0));
   const now = () => new Date().toISOString();
 
+  const ARREGLO = 'Arréglalo en GitHub: Settings → Personal access tokens → tu llave → Edit → en «Repository access» marca los dos repositorios (elcolemola.github.io y sala-de-profes) y en «Contents» elige «Read and write».';
   class NubeError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
 
   async function gh(path, { method = 'GET', body, auth = true, conLlave, repo = C.repo, raw = false } = {}) {
@@ -53,8 +54,8 @@ const Nube = (() => {
     if (res.ok) return data;
     const msg = {
       401: 'Tu llave de GitHub no es válida o ha caducado. Vuelve a entrar con una llave nueva.',
-      403: /rate limit/i.test(data.message || '') ? 'GitHub ha recibido demasiadas peticiones. Espera unos minutos.' : 'Tu llave no tiene permiso para cambiar la web.',
-      404: repo === C.sala ? 'Tu llave no tiene acceso a la sala de profes.' : 'No se encuentra la web en GitHub, o tu llave no tiene acceso a ella.',
+      403: /rate limit/i.test(data.message || '') ? 'GitHub ha recibido demasiadas peticiones. Espera unos minutos.' : `Tu llave no tiene permiso para cambiar ${repo === C.sala ? 'la sala de profes' : 'la web'}. ${ARREGLO}`,
+      404: repo === C.sala ? `Tu llave no tiene acceso a la sala de profes (o la sala aún no existe). ${ARREGLO}` : `Tu llave no tiene acceso a la web. ${ARREGLO}`,
     }[res.status] || `GitHub respondió con un error (${res.status}): ${data.message || 'desconocido'}.`;
     throw new NubeError(msg, res.status);
   }
@@ -302,6 +303,22 @@ const Nube = (() => {
       async guardar({ files = [], remove = [], fn, message, onProgress }) {
         const r = await commit({ files, remove, message, onProgress, repo: C.sala, json: { 'indice.json': { fn: (d) => ({ docs: fn(d.docs || []) }), vacio: { docs: [] } } } });
         return r['indice.json'].docs;
+      },
+      // Datos de las herramientas del profe (agenda, tablón, reservas…): un JSON dentro de la sala
+      async json(path, vacio = {}) { await asegurarSala(); return readJson(await snapshot(true, C.sala), path, structuredClone(vacio)); },
+      // Varios JSON de una vez (una sola lectura de la sala): { ruta: vacío } → { ruta: datos }
+      async varios(rutas) {
+        await asegurarSala();
+        const snap = await snapshot(true, C.sala);
+        const r = {};
+        await Promise.all(Object.entries(rutas).map(async ([p, v]) => { r[p] = await readJson(snap, p, structuredClone(v)); }));
+        return r;
+      },
+      // Cambia un JSON de la sala partiendo SIEMPRE de lo último guardado (si dos profes guardan a la vez, no se pisan)
+      async cambiarJson(path, vacio, fn, message) {
+        await asegurarSala();
+        const r = await commit({ message, repo: C.sala, json: { [path]: { fn, vacio } } });
+        return r[path];
       },
     },
 

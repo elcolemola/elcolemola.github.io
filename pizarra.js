@@ -3,7 +3,29 @@
 // Medidas de la pizarra: apaisada (1920×1200) o, si se empieza en un móvil en vertical, vertical (1200×1920). Se escala a cada pantalla.
 const PZ_BORRADOR = 'cole-pizarra-borrador';
 const PZ_COLORES = ['#ffffff', '#ffe066', '#ff8fab', '#74c0fc', '#8ce99a', '#ffa94d', '#ff6b6b', '#1d1b2c'];
-const PZ_FONDOS = { verde: ['#24553f', 'Verde'], negro: ['#1d1f24', 'Negra'], blanco: ['#fdfcf7', 'Blanca'], cuadros: ['#fdfcf7', 'Cuadros'], rayas: ['#fdfcf7', 'Rayas'] };
+const PZ_FONDOS = {
+  verde: ['#24553f', 'Verde'], negro: ['#1d1f24', 'Negra'], blanco: ['#fdfcf7', 'Blanca'], cuadros: ['#fdfcf7', 'Cuadros'], rayas: ['#fdfcf7', 'Rayas'],
+  puntos: ['#fdfcf7', 'Puntos'], milimetrado: ['#fdfcf7', 'Milimetrado'], caligrafia: ['#fdfcf7', 'Pauta de caligrafía'], musica: ['#fdfcf7', 'Pentagramas'],
+  recta: ['#fdfcf7', 'Recta numérica'], reloj: ['#fdfcf7', 'Reloj'],
+};
+// Imágenes de fondo ya cargadas (para no volver a decodificarlas en cada dibujo)
+const pzImgs = new Map();
+function pzImagen(src) {
+  if (!pzImgs.has(src)) pzImgs.set(src, new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }));
+  return pzImgs.get(src);
+}
+// Reduce una foto a un tamaño razonable (JPEG) para que la pizarra no pese demasiado
+async function pzLeerImagen(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await pzImagen(url);
+    if (!img) throw new Error('No se puede abrir esa imagen.');
+    const k = Math.min(1, 1920 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  } finally { pzImgs.delete(url); URL.revokeObjectURL(url); }
+}
 const PZ_GROSOR = { tiza: [4, 8, 16], rotulador: [26, 42, 64], borrador: [34, 70, 140], forma: [4, 8, 16] };
 const PZ_HERR = [['tiza', '✏️', 'Tiza'], ['rotulador', '🖍️', 'Subrayador'], ['borrador', '🧽', 'Borrador'], ['linea', '／', 'Línea'], ['flecha', '➜', 'Flecha'], ['rect', '▭', 'Rectángulo'], ['circulo', '◯', 'Círculo'], ['texto', '🔤', 'Texto']];
 let PZ = null;      // estado de la pizarra abierta
@@ -23,7 +45,7 @@ async function paginaPizarra(id) {
     $app.innerHTML = '<div class="vacio"><span class="girar">⏳</span><p>Abriendo la pizarra…</p></div>';
     try {
       const datos = JSON.parse(new TextDecoder().decode(await run(() => Nube.sala.archivo(`pizarras/${id}/datos.json`))));
-      PZ = { ...pzNueva(), W: datos.W || 1920, H: datos.H || 1200, ...datos, id, pag: 0, cambios: false, paginas: datos.paginas.map((p) => ({ fondo: p.fondo || 'verde', trazos: p.trazos || [], rehacer: [] })) };
+      PZ = { ...pzNueva(), W: datos.W || 1920, H: datos.H || 1200, ...datos, id, pag: 0, cambios: false, paginas: datos.paginas.map((p) => ({ fondo: p.fondo || 'verde', img: p.img || '', trazos: p.trazos || [], rehacer: [] })) };
       PZ.color = pzOscuro(PZ.paginas[0].fondo) ? '#ffffff' : '#1d1b2c';
     } catch (e) {
       $app.innerHTML = `<div class="vacio"><span>🖍️</span><p>${esc(e.message || 'No se ha podido abrir la pizarra.')}</p><p><a class="boton principal" href="#/sala">🗄️ Ir a la sala</a></p></div>`;
@@ -55,7 +77,8 @@ function pintarPizarra() {
         <button type="button" class="pz-b" id="pz-deshacer" title="Deshacer (Ctrl+Z)" aria-label="Deshacer">↩️</button>
         <button type="button" class="pz-b" id="pz-rehacer" title="Rehacer" aria-label="Rehacer">↪️</button>
         <button type="button" class="pz-b" id="pz-limpiar" title="Borrar la página" aria-label="Borrar la página">🗑️</button>
-        <select id="pz-fondo" title="Fondo" aria-label="Fondo">${Object.entries(PZ_FONDOS).map(([k, [, t]]) => `<option value="${k}">${t}</option>`).join('')}</select>
+        <select id="pz-fondo" title="Fondo" aria-label="Fondo">${Object.entries(PZ_FONDOS).map(([k, [, t]]) => `<option value="${k}">${t}</option>`).join('')}<option value="__img">🖼️ Poner una imagen…</option><option value="__sinimg">✖ Quitar la imagen</option></select>
+        <input type="file" id="pz-img" accept="image/*" hidden>
       </span>
       <span class="pz-grupo pz-paginas">
         <button type="button" class="pz-b" id="pz-ant" title="Página anterior" aria-label="Página anterior">◀</button>
@@ -100,10 +123,13 @@ function activarPizarra() {
   }
 
   // --- Dibujo ---
-  function dibujarFondo(x, f) {
+  function dibujarFondo(x, p, img) {
+    const f = p.fondo;
     x.save();
     x.fillStyle = PZ_FONDOS[f]?.[0] || '#24553f';
     x.fillRect(0, 0, PZ.W, PZ.H);
+    pzDibujarFondoExtra(x, f, PZ.W, PZ.H, fuente);
+    if (img) { const k = Math.min(PZ.W / img.width, PZ.H / img.height); const w = img.width * k, h = img.height * k; x.drawImage(img, (PZ.W - w) / 2, (PZ.H - h) / 2, w, h); }
     if (f === 'cuadros' || f === 'rayas') {
       x.strokeStyle = '#bcd4ee'; x.lineWidth = 2;
       x.beginPath();
@@ -155,7 +181,9 @@ function activarPizarra() {
   }
   function tinta(x, p) { x.clearRect(0, 0, PZ.W, PZ.H); for (const t of p.trazos) trazo(x, t); }
   function dibujarTodo() {
-    dibujarFondo(xF, pag().fondo);
+    const p = pag();
+    dibujarFondo(xF, p);
+    if (p.img) pzImagen(p.img).then((img) => { if (img && pag() === p && p.img) dibujarFondo(xF, p, img); });
     tinta(xT, pag());
     xV.clearRect(0, 0, PZ.W, PZ.H);
     actualizarBarra();
@@ -180,7 +208,7 @@ function activarPizarra() {
     clearTimeout(guardarBorrador);
     guardarBorrador = setTimeout(() => {
       if (PZ.id) return; // las guardadas no necesitan borrador
-      try { localStorage.setItem(PZ_BORRADOR, JSON.stringify({ titulo: PZ.titulo, carpeta: PZ.carpeta, W: PZ.W, H: PZ.H, paginas: PZ.paginas.map(({ fondo, trazos }) => ({ fondo, trazos })) })); } catch { /* sin sitio */ }
+      try { localStorage.setItem(PZ_BORRADOR, JSON.stringify({ titulo: PZ.titulo, carpeta: PZ.carpeta, W: PZ.W, H: PZ.H, paginas: PZ.paginas.map(({ fondo, img, trazos }) => ({ fondo, ...(img ? { img } : {}), trazos })) })); } catch { /* sin sitio */ }
     }, 800);
   }
   const anadir = (t) => { pag().trazos.push(t); pag().rehacer = []; cambio(); };
@@ -245,7 +273,15 @@ function activarPizarra() {
   document.getElementById('pz-deshacer').onclick = deshacer;
   document.getElementById('pz-rehacer').onclick = rehacer;
   document.getElementById('pz-limpiar').onclick = () => { if (pag().trazos.length && pag().trazos.at(-1).t !== 'limpiar') { anadir({ t: 'limpiar' }); tinta(xT, pag()); toast('Página borrada.', false, { texto: '↩️ Deshacer', fn: deshacer }); } };
+  document.getElementById('pz-img').onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try { pag().img = await pzLeerImagen(f); cambio(); dibujarTodo(); toast('🖼️ Imagen puesta de fondo. Puedes escribir encima.'); }
+    catch (err) { toast(err.message, true); }
+  };
   document.getElementById('pz-fondo').onchange = (e) => {
+    if (e.target.value === '__img') { e.target.value = pag().fondo; document.getElementById('pz-img').click(); return; }
+    if (e.target.value === '__sinimg') { e.target.value = pag().fondo; if (pag().img) { pag().img = ''; cambio(); dibujarTodo(); } return; }
     const antes = pzOscuro(pag().fondo);
     pag().fondo = e.target.value;
     if (antes !== pzOscuro(pag().fondo) && (PZ.color === '#ffffff' || PZ.color === '#1d1b2c')) PZ.color = pzOscuro(pag().fondo) ? '#ffffff' : '#1d1b2c';
@@ -290,7 +326,8 @@ function activarPizarra() {
   async function pngPagina(i) {
     const c = document.createElement('canvas'); c.width = PZ.W; c.height = PZ.H;
     const x = c.getContext('2d'), tc = document.createElement('canvas'); tc.width = PZ.W; tc.height = PZ.H;
-    dibujarFondo(x, PZ.paginas[i].fondo);
+    const p = PZ.paginas[i];
+    dibujarFondo(x, p, p.img ? await pzImagen(p.img) : null);
     tinta(tc.getContext('2d'), PZ.paginas[i]);
     x.drawImage(tc, 0, 0);
     return new Promise((r) => c.toBlob(r, 'image/png'));
@@ -326,7 +363,7 @@ function activarPizarra() {
     $g.disabled = true; $g.textContent = '⏳ Guardando…';
     try {
       const files = [];
-      const datos = { v: 1, titulo, carpeta, W: PZ.W, H: PZ.H, paginas: PZ.paginas.map(({ fondo, trazos }) => ({ fondo, trazos })) };
+      const datos = { v: 1, titulo, carpeta, W: PZ.W, H: PZ.H, paginas: PZ.paginas.map(({ fondo, img, trazos }) => ({ fondo, ...(img ? { img } : {}), trazos })) };
       files.push({ path: `pizarras/${id}/datos.json`, bytes: new TextEncoder().encode(JSON.stringify(datos)) });
       for (let i = 0; i < PZ.paginas.length; i++) files.push({ path: `pizarras/${id}/pagina-${i + 1}.png`, bytes: new Uint8Array(await (await pngPagina(i)).arrayBuffer()) });
       const tam = files.reduce((n, f) => n + f.bytes.length, 0);
@@ -350,4 +387,60 @@ function salirPizarra() {
   if (pzActiva) { pzActiva(); pzActiva = null; }
   if (document.fullscreenElement?.classList.contains('pizarra')) document.exitFullscreen().catch(() => {});
   document.body.classList.remove('con-pizarra');
+}
+
+// ---------- Fondos especiales (en medidas de la pizarra) ----------
+function pzDibujarFondoExtra(x, f, W, H, fuente) {
+  const linea = (x1, y1, x2, y2) => { x.moveTo(x1, y1); x.lineTo(x2, y2); };
+  if (f === 'puntos') {
+    x.fillStyle = '#9fb7d4';
+    for (let y = 60; y < H; y += 60) for (let xx = 60; xx < W; xx += 60) { x.beginPath(); x.arc(xx, y, 3.5, 0, 7); x.fill(); }
+  } else if (f === 'milimetrado') {
+    x.strokeStyle = '#f2c3a5'; x.lineWidth = 1; x.beginPath();
+    for (let y = 12; y < H; y += 12) linea(0, y, W, y);
+    for (let xx = 12; xx < W; xx += 12) linea(xx, 0, xx, H);
+    x.stroke();
+    x.strokeStyle = '#e49a70'; x.lineWidth = 2.5; x.beginPath();
+    for (let y = 60; y < H; y += 60) linea(0, y, W, y);
+    for (let xx = 60; xx < W; xx += 60) linea(xx, 0, xx, H);
+    x.stroke();
+  } else if (f === 'caligrafia') {
+    // Pauta Montessori: cuatro líneas por renglón y la zona central sombreada
+    for (let y = 70; y + 150 < H; y += 200) {
+      x.fillStyle = '#e6f0fb'; x.fillRect(0, y + 50, W, 50);
+      x.strokeStyle = '#8fb3dc'; x.lineWidth = 2; x.beginPath();
+      [0, 50, 100, 150].forEach((d) => linea(0, y + d, W, y + d));
+      x.stroke();
+      x.strokeStyle = '#3f7fc4'; x.lineWidth = 3; x.beginPath(); linea(0, y + 100, W, y + 100); x.stroke();
+    }
+    x.strokeStyle = '#f4a6a6'; x.lineWidth = 3; x.beginPath(); linea(130, 0, 130, H); x.stroke();
+  } else if (f === 'musica') {
+    x.strokeStyle = '#555a66'; x.lineWidth = 2.5; x.beginPath();
+    for (let y = 120; y + 100 < H; y += 190) for (let i = 0; i < 5; i++) linea(80, y + i * 24, W - 80, y + i * 24);
+    x.stroke();
+  } else if (f === 'recta') {
+    const y = H / 2, m = 90, n = 20, paso = (W - 2 * m) / n;
+    x.strokeStyle = '#1d1b2c'; x.fillStyle = '#1d1b2c'; x.lineWidth = 5; x.beginPath(); linea(m - 50, y, W - m + 50, y); x.stroke();
+    for (const [x0, d] of [[W - m + 60, 1], [m - 60, -1]]) { x.beginPath(); x.moveTo(x0, y); x.lineTo(x0 - d * 26, y - 16); x.lineTo(x0 - d * 26, y + 16); x.fill(); }
+    x.font = `600 40px ${fuente}`; x.textAlign = 'center'; x.textBaseline = 'top';
+    for (let i = 0; i <= n; i++) {
+      const xx = m + i * paso, alto = i % 5 === 0 ? 34 : 20;
+      x.lineWidth = i % 5 === 0 ? 5 : 3; x.beginPath(); linea(xx, y - alto, xx, y + alto); x.stroke();
+      x.fillText(String(i), xx, y + 46);
+    }
+  } else if (f === 'reloj') {
+    const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.4;
+    x.fillStyle = '#ffffff'; x.strokeStyle = '#1d1b2c'; x.lineWidth = 12;
+    x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); x.stroke();
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2, larga = i % 5 === 0, r1 = r - (larga ? 46 : 22);
+      x.lineWidth = larga ? 8 : 3; x.beginPath(); x.moveTo(cx + Math.sin(a) * (r - 10), cy - Math.cos(a) * (r - 10)); x.lineTo(cx + Math.sin(a) * r1, cy - Math.cos(a) * r1); x.stroke();
+    }
+    x.fillStyle = '#1d1b2c'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `700 ${Math.round(r * 0.17)}px ${fuente}`;
+    for (let h = 1; h <= 12; h++) { const a = (h / 12) * Math.PI * 2; x.fillText(String(h), cx + Math.sin(a) * r * 0.72, cy - Math.cos(a) * r * 0.72); }
+    x.fillStyle = '#8a8798'; x.font = `600 ${Math.round(r * 0.075)}px ${fuente}`;
+    for (let m = 5; m <= 60; m += 5) { const a = (m / 60) * Math.PI * 2; x.fillText(String(m === 60 ? 0 : m), cx + Math.sin(a) * (r + 44), cy - Math.cos(a) * (r + 44)); }
+    x.fillStyle = '#1d1b2c'; x.beginPath(); x.arc(cx, cy, 14, 0, Math.PI * 2); x.fill();
+  }
 }

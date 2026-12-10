@@ -73,7 +73,7 @@ function toast(msg, isError = false, accion) {
   t.className = 'show' + (isError ? ' error' : '') + (accion ? ' con-accion' : '');
   if (accion) t.querySelector('button').onclick = () => { t.className = ''; accion.fn(); };
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (t.className = ''), accion ? 10000 : isError ? 8000 : 4500);
+  toast.timer = setTimeout(() => (t.className = ''), accion ? 10000 : isError ? Math.max(8000, String(msg).length * 80) : 4500);
 }
 async function run(fn) {
   try { return await fn(); }
@@ -219,6 +219,7 @@ async function cargarFresco() {
   LISTA = l; COLE = c; AVISOS = a.avisos || []; EXAMENES = ex.examenes || []; INFO = inf.info || [];
 }
 async function alEntrar(silencioso) {
+  if (typeof zpEstado !== 'undefined') zpEstado = null;
   try { await cargarFresco(); } catch { /* se queda lo publicado */ }
   pintarBarraProfe();
   if (!silencioso) toast(esJefe() ? `¡Hola, ${yo().nombre}! Tienes el control de toda la web.` : `¡Hola, ${yo().nombre}! Ya puedes subir cosas${revisar() ? ' (el profe principal las revisará antes de publicarlas)' : ''}.`);
@@ -252,8 +253,8 @@ function pintarBarraProfe() {
     const pend = esJefe() ? LISTA.filter((m) => m.pendiente).length : 0;
     $b.innerHTML = `<span class="profe-on" title="${esJefe() ? 'Profe principal' : 'Profe'}">${esJefe() ? '👑' : '✏️'} ${esc(yo().nombre)}</span>
       ${pend ? `<a class="boton peque aviso-revisar" href="#/ajustes">🔔 ${pend} por revisar</a>` : ''}
-      <a class="boton peque" href="#/sala">🗄️ Sala de profes</a>
-      <a class="boton peque" href="#/pizarra">🖍️ Pizarra</a>
+      <a class="boton peque" href="#/profe">🧰 Zona del profe</a>
+      <a class="boton peque" href="#/sala">🗄️ Sala</a>
       ${esJefe() ? '<a class="boton peque" href="#/ajustes">⚙️ Ajustes</a>' : ''}
       <button class="boton peque" id="cambiar-pw" type="button">🔑 Contraseña</button>
       <button class="boton peque" id="salir" type="button">🚪 Salir</button>`;
@@ -1460,12 +1461,14 @@ function pintarPagina([cs, as], forzar) {
   if (!forzar && paginaPintada === clave) return;
   if (Nube.isAdmin()) pintarBarraProfe();
   if (cs !== 'pizarra') salirPizarra();
+  if (cs !== 'aula') salirAula();
   const c = cs && curso(cs);
   const a = c && as && asignaturasDe(c).find((x) => x.slug === as);
   if (cs === 'ajustes') paginaAjustes();
   else if (cs === 'examenes' && !as) paginaExamenes();
   else if (cs === 'sala' && !as) paginaSala();
   else if (cs === 'pizarra') paginaPizarra(as);
+  else if (ZONA_PAGINAS[cs] && (!as || ZONA_CON_ID.includes(cs))) ZONA_PAGINAS[cs](as);
   else if (cs === 'info' && !as) paginaInfo();
   else if (a) paginaAsignatura(c, a);
   else if (c && !as) paginaCurso(c);
