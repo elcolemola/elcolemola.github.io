@@ -17,7 +17,7 @@ function timeAgo(d) {
 }
 const encPath = (p) => p.split('/').map(encodeURIComponent).join('/');
 const siteUrl = (slug, { file = '' } = {}) => GH.siteUrl(slug, file ? encPath(file) : '');
-const appUrl = GH.config.base;
+const appUrl = GH.config.app;
 const prettyUrl = (u) => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
 function qrSrc(text) {
   const q = qrcode(0, 'M');

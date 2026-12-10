@@ -331,3 +331,4 @@ dialog p { color: var(--muted); white-space: pre-line; }
 .dlg-check { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 18px; font-size: .92rem; cursor: pointer; }
 .dlg-check input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
 #dlg-text a { font-weight: 700; }
+.brand-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; }

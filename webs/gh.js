@@ -9,7 +9,9 @@ const GH = (() => {
     const seg = location.pathname.split('/')[1];
     C.repo = seg && !seg.includes('.') ? decodeURIComponent(seg) : `${m[1]}.github.io`;
   }
-  C.base = location.origin + location.pathname.replace(/[^/]*$/, ''); // carpeta donde vive la app
+  // La app vive en <web>/webs/; las webs (s/) y webs.json están en la raíz de la web.
+  C.app = location.origin + location.pathname.replace(/[^/]*$/, '');
+  C.base = C.app.replace(/webs\/$/, '');
   const KEY = 'webs-llave';
   let token = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || null;
 
