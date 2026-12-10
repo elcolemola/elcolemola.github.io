@@ -38,7 +38,7 @@ const ZONA = [
     ['preguntas', '📝', 'Generador de exámenes', 'Banco de preguntas, versiones A y B y solucionario', '#f3722c'],
     ['rubricas', '📏', 'Rúbricas y listas de cotejo', 'A partir de los criterios de evaluación', '#e9a800']]],
   ['🏫 En el aula', [
-    ['cuaderno', '📒', 'Cuaderno del profe', 'Notas, asistencia, competencias, observaciones y plano. Solo en este dispositivo', '#d35400'],
+    ['cuaderno', '📒', 'Cuaderno del profe', 'Notas, asistencia, diario, fichas, estadísticas, plano e informes. Solo en este dispositivo', '#d35400'],
     ['aula', '⏱️', 'Herramientas de clase', 'Temporizador, semáforo de ruido, ruleta, grupos, dados', '#9b5de5'],
     ['pizarra', '🖍️', 'Pizarra', 'Para escribir y proyectar', '#24553f']]],
   ['🤝 Coordinación', [
