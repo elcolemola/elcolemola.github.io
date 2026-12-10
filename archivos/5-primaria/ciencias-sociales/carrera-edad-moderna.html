@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La carrera de la Edad Moderna</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#23233A;--soft:#5B5E78;--line:#DDE2EE;--c1:#3E7CB1;--c2:#8A5BB8;--c3:#D9822B;--c4:#2E9A7A;--c5:#D14D7F;--c6:#B8921A;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:19px/1.45 Nunito,system-ui,sans-serif}
+h1,h2,h3{font-family:'Baloo 2',system-ui,sans-serif;margin:0;line-height:1.15}
+#app{max-width:1000px;margin:0 auto;padding:14px}
+.hero{border-radius:22px;padding:18px;color:#fff;background:linear-gradient(100deg,var(--c1),var(--c2),var(--c5),var(--c3));margin-bottom:14px}
+.hero h1{font-size:2.1rem}.hero p{margin:4px 0 0;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.btn{font:800 1.05rem Nunito,system-ui,sans-serif;background:var(--c2);color:#fff;border:0;border-radius:99px;padding:10px 20px;cursor:pointer}
+.btn.alt{background:#fff;color:var(--c2);border:3px solid var(--c2)}.btn.on{background:var(--c4)}
+.btn.big{font-size:1.3rem;padding:14px 32px;background:var(--c4);margin:10px 0}.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.sq:focus-visible,.chip:focus-visible,.opt:focus-visible,select:focus-visible,input:focus-visible{outline:4px solid #F2B705;outline-offset:2px}
+.nm{display:flex;align-items:center;gap:6px;border:3px solid var(--t);border-radius:14px;padding:4px 10px;font-size:1.4rem}
+.nm input{font:800 1.05rem Nunito,sans-serif;border:0;border-bottom:2px solid var(--t);width:9em;padding:4px}
+.rules{background:#F6F8FC;border:2px solid var(--line);border-radius:16px;padding:6px 16px 10px;margin-top:10px}.rules li{margin:4px 0}
+.sb{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.tm{flex:1;min-width:130px;border:4px solid var(--t);border-radius:16px;padding:6px 10px;text-align:center;background:#fff}
+.tm b{display:block;font-family:'Baloo 2',sans-serif}.tm span{font:800 1.9rem 'Baloo 2',sans-serif;color:var(--t)}
+.tm.cur{background:var(--t);color:#fff;transform:scale(1.04)}.tm.cur span{color:#fff}
+.turn{font:800 1.3rem 'Baloo 2',sans-serif;margin:6px 0 10px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sq{background:var(--c);color:#fff;border:0;border-radius:18px;min-height:96px;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Baloo 2',sans-serif}
+.sq b{font-size:2rem;line-height:1}.sq span{font-size:1.4rem}.sq small{font-size:.95rem;letter-spacing:1px}
+.sq.done{background:#E7E9F1;color:#9AA0B8;cursor:default}
+.leg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.9rem;color:var(--soft);margin-top:12px}.leg i{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--c);vertical-align:-2px}
+.ov{position:fixed;inset:0;background:rgba(20,20,45,.6);display:grid;place-items:center;padding:12px;z-index:10}
+.card{background:#fff;border:5px solid var(--c);border-radius:24px;max-width:780px;width:100%;max-height:96vh;overflow:auto}
+.mh{background:var(--c);color:#fff;font:800 1.05rem 'Baloo 2',sans-serif;padding:10px 18px}
+.mb{padding:14px 18px 18px}.mb h3{font-size:1.6rem;margin:10px 0}
+.who{display:inline-block;color:#fff;border-radius:99px;padding:3px 14px;font:800 1.1rem 'Baloo 2',sans-serif}
+.tb{height:12px;background:#E7E9F1;border-radius:9px;margin:10px 0 2px;overflow:hidden}.tb i{display:block;height:100%;width:100%;background:var(--c);transition:width 1s linear}
+.tl{font-weight:800;color:var(--soft);text-align:right}
+.opt{display:block;width:100%;text-align:left;font:800 1.15rem Nunito,sans-serif;background:#fff;border:3px solid var(--c);color:var(--ink);border-radius:14px;padding:12px 16px;margin:8px 0;cursor:pointer}
+.opt.ok{background:#CFF0DA;border-color:#2E9A5A}.opt.no{background:#FBD5D5;border-color:#C0392B}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{font:800 1.05rem Nunito,sans-serif;background:#fff;border:3px solid var(--c);color:var(--ink);border-radius:12px;padding:8px 12px;cursor:pointer}
+.chip.placed{background:color-mix(in srgb,var(--c) 18%,#fff)}.chip.sel{background:var(--c);color:#fff}
+.hint{color:var(--soft);margin:2px 0}
+.bks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.bk{border:3px dashed var(--c);border-radius:14px;padding:8px;min-height:84px;cursor:pointer;background:color-mix(in srgb,var(--c) 7%,#fff)}.bk b{display:block;color:var(--c);font-size:.98rem}
+select{font:800 1.05rem Nunito,sans-serif;border:3px solid var(--c);border-radius:10px;padding:4px;background:#fff;color:var(--ink);margin:0 3px}
+.ft{line-height:2.4}
+#fb{margin-top:10px;font-weight:800;font-size:1.15rem}.ans{background:#F1F5FB;border-left:6px solid var(--c);border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700;font-size:1rem}
+.podium{list-style:none;padding:0}.podium li{border:4px solid var(--t);border-radius:16px;padding:12px 18px;margin:10px 0;font:800 1.5rem 'Baloo 2',sans-serif}.podium b{float:right;color:var(--t)}
+@media(max-width:560px){body{font-size:17px}.board{gap:6px}.sq{min-height:78px}.hero h1{font-size:1.6rem}}
+</style></head>
+<body><div id="app"></div><div id="ov"></div>
+<script>
+(function(){
+var S=['','🧭','🔄','🏰','🌎','👑','🎨'],SN=['','Exploraciones','Cambios','Imperio español','Conquista de América','Siglo XVIII','Legado'];
+var TC=['#D64545','#2F7DD1','#2E9A5A','#C2307A'],TN=['Carabelas','Mayas','Incas','Borbones'],TE=['⛵','🗿','🦙','👑'];
+var ST={6:1,13:1},T=35;
+var CH=[
+{s:1,d:1,t:'q',q:'¿Qué instrumento señala siempre el norte?',o:['La brújula','El astrolabio','La carabela','La imprenta'],a:0},
+{s:1,d:1,t:'q',q:'¿Qué día llegó Colón a América?',o:['3 de agosto de 1492','12 de octubre de 1492','12 de octubre de 1592','1 de enero de 1500'],a:1},
+{s:1,d:2,t:'c',q:'Relaciona cada pueblo con su capital o ciudad',b:['Tenochtitlán','Cuzco','Chichén Itzá'],i:[['Aztecas',0],['Incas',1],['Mayas',2]]},
+{s:1,d:3,t:'f',q:'Completa la historia del primer viaje',x:'Colón salió de _ en 1492 y llegó a la isla de _. Creía estar en _.',a:['Palos de la Frontera','San Salvador','Japón'],e:['Lisboa']},
+{s:2,d:1,t:'q',q:'¿Qué invento permitió hacer muchos libros y difundir las ideas?',o:['La brújula','La imprenta','El telescopio','El microscopio'],a:1},
+{s:2,d:2,t:'c',q:'Clasifica cada grupo en su estamento',b:['Privilegiado','No privilegiado'],i:[['Nobleza',0],['Clero',0],['Campesinos',1],['Artesanos',1],['Comerciantes',1]]},
+{s:2,d:2,t:'q',q:'¿Quién demostró que la Tierra gira alrededor del Sol?',o:['Gutenberg','Miguel Servet','Copérnico','Colón'],a:2},
+{s:3,d:1,t:'q',q:'¿Qué rey fijó la capital en Madrid?',o:['Carlos I','Felipe II','Felipe V','Carlos III'],a:1},
+{s:3,d:3,t:'o',q:'Ordena de más antiguo a más reciente',i:['Unión de Castilla y Aragón','Colón llega a América','Carlos I, rey','Felipe II, rey','Batalla de Lepanto']},
+{s:4,d:1,t:'q',q:'¿Quién conquistó el Imperio azteca?',o:['Francisco Pizarro','Hernán Cortés','Cristóbal Colón','Américo Vespucio'],a:1},
+{s:4,d:2,t:'f',q:'Completa sobre el gobierno de América',x:'América se dividió en dos _: Nueva España y _. Al frente de cada uno había un _.',a:['virreinatos','Perú','virrey'],e:['corregidor']},
+{s:4,d:3,t:'c',q:'Relaciona cada población con su descripción',b:['Gobierno y grandes propiedades','Hijos de españoles e indígenas','Protegida por leyes, pero con abusos','Llevada como esclava desde África'],i:[['Española',0],['Mestiza',1],['Indígena',2],['Negra',3]]},
+{s:5,d:2,t:'q',q:'¿En qué año terminó la guerra de Sucesión?',o:['1700','1713','1746','1788'],a:1},
+{s:5,d:3,t:'c',q:'Clasifica las reformas de los Borbones',b:['Políticas','Económicas','Culturales'],i:[['Decretos de Nueva Planta',0],['Manufacturas reales',1],['Reales Academias',2],['Carreteras y canales',1],['Observatorios',2],['Estado centralizado',0]]},
+{s:6,d:1,t:'q',q:'¿Quién escribió «Don Quijote de la Mancha»?',o:['Velázquez','Cervantes','Murillo','Newton'],a:1},
+{s:6,d:2,t:'c',q:'¿Renacimiento o Barroco?',b:['Renacimiento','Barroco'],i:[['Equilibrio y simetría',0],['Mucho dramatismo',1],['Belleza ideal',0],['Mucha decoración',1]]}];
+var app=document.getElementById('app'),ov=document.getElementById('ov'),st={},cu=null,tm=null;
+function $(i){return document.getElementById(i)}
+function sh(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function setup(n){n=n||3;st.n=n;
+var h='<div class="hero"><h1>⛵ La carrera de la Edad Moderna</h1><p>Ciencias Sociales · 5.º de Primaria · 16 retos</p></div><h2>¿Cuántos equipos juegan?</h2><div class="row">';
+for(var k=1;k<=4;k++)h+='<button class="btn'+(k==n?' on':'')+'" data-a="n" data-n="'+k+'">'+(k==1?'1 grupo':k+' equipos')+'</button>';
+h+='</div><div class="row">';
+for(k=0;k<n;k++)h+='<label class="nm" style="--t:'+TC[k]+'">'+TE[k]+'<input id="tn'+k+'" value="'+TN[k]+'" maxlength="14" aria-label="Nombre del equipo '+(k+1)+'"></label>';
+h+='</div><label><input type="checkbox" id="nt"> Sin límite de tiempo</label><div><button class="btn big" data-a="go">¡A jugar!</button></div><div class="rules"><h3>Reglas</h3><ul><li>Por turnos, cada equipo elige una casilla. Las estrellas marcan la dificultad: ⭐ 10 puntos, ⭐⭐ 20, ⭐⭐⭐ 30.</li><li>Hay 35 segundos para responder.</li><li>🔁 <b>Rebote:</b> si un equipo falla, el siguiente puede ganar la mitad de los puntos.</li><li>🃏 <b>Comodín:</b> una vez por equipo. Si aciertas, ×2; si fallas, pierdes los puntos del reto.</li><li>⚡ <b>Casillas de robo:</b> si aciertas, robas 10 puntos al equipo que va primero.</li></ul></div>';
+app.innerHTML=h}
+function go(){var n=st.n,ts=[];for(var k=0;k<n;k++)ts.push({name:($('tn'+k).value||TN[k]).slice(0,14),score:0,joker:true});
+st={n:n,teams:ts,played:[],turn:0,nt:$('nt').checked};board()}
+function board(){var h='<div class="sb">'+st.teams.map(function(t,k){return '<div class="tm'+(k==st.turn?' cur':'')+'" style="--t:'+TC[k]+'"><b>'+TE[k]+' '+t.name+(t.joker?' 🃏':'')+'</b><span>'+t.score+'</span></div>'}).join('')+'</div><div class="turn" style="color:'+TC[st.turn]+'">Turno de '+TE[st.turn]+' '+st.teams[st.turn].name+': ¡elige una casilla!</div><div class="board">';
+CH.forEach(function(c,i){var d=st.played[i];h+='<button class="sq'+(d?' done':'')+'" style="--c:var(--c'+c.s+')" data-a="sq" data-i="'+i+'"'+(d?' disabled':'')+' aria-label="Reto '+(i+1)+', '+SN[c.s]+', '+c.d+' estrellas"><b>'+(i+1)+'</b><span>'+(d?'✔':S[c.s]+(ST[i]?'⚡':''))+'</span><small>'+'⭐'.repeat(c.d)+'</small></button>'});
+h+='</div><div class="leg">'+[1,2,3,4,5,6].map(function(s){return '<span><i style="--c:var(--c'+s+')"></i> '+S[s]+' '+SN[s]+'</span>'}).join('')+'</div>';
+app.innerHTML=h}
+function open(i,reb,who){var c=CH[i];cu={i:i,ch:c,reb:reb,who:who,joker:false,done:false,seq:[],asg:{},sel:null};
+if(c.t=='q')cu.o=sh(c.o.map(function(_,k){return k}));
+if(c.t=='o')cu.pool=sh(c.i.map(function(_,k){return k}));
+var tt=st.teams[who];
+ov.className='ov';ov.innerHTML='<div class="card" style="--c:var(--c'+c.s+')"><div class="mh">Reto '+(i+1)+' · '+S[c.s]+' '+SN[c.s]+' · '+'⭐'.repeat(c.d)+' · '+(c.d*10/(reb?2:1))+' puntos'+(ST[i]?' · ⚡ ROBO':'')+(reb?' · 🔁 REBOTE':'')+'</div><div class="mb"><span class="who" style="background:'+TC[who]+'">'+TE[who]+' '+tt.name+'</span><div class="tb" id="tb"><i id="tbar"></i></div><div class="tl" id="tl"></div><h3>'+c.q+'</h3><div id="body"></div><div class="row">'+(tt.joker&&!reb?'<button class="btn alt" id="jk" data-a="jk">🃏 Usar comodín ×2</button>':'')+'</div><div id="fb"></div></div></div>';
+render();timer()}
+function render(){var c=cu.ch,h='';
+if(c.t=='q')h=cu.o.map(function(k){return '<button class="opt" data-a="ans" data-k="'+k+'">'+c.o[k]+'</button>'}).join('');
+else if(c.t=='o')h='<p class="hint">Toca las tarjetas en orden, de la más antigua a la más reciente.</p><div class="chips">'+cu.seq.map(function(k,p){return '<button class="chip placed" data-a="unpick" data-k="'+k+'">'+(p+1)+'. '+c.i[k]+'</button>'}).join('')+'</div><div class="chips">'+cu.pool.filter(function(k){return cu.seq.indexOf(k)<0}).map(function(k){return '<button class="chip" data-a="pick" data-k="'+k+'">'+c.i[k]+'</button>'}).join('')+'</div><button class="btn" data-a="chk"'+(cu.seq.length<c.i.length?' disabled':'')+'>Comprobar</button>';
+else if(c.t=='c'){var n=Object.keys(cu.asg).length;
+h='<p class="hint">Toca una tarjeta y luego toca su casilla. Toca una tarjeta colocada para devolverla.</p><div class="chips">'+c.i.map(function(x,k){return cu.asg[k]===undefined?'<button class="chip'+(cu.sel===k?' sel':'')+'" data-a="sel" data-k="'+k+'">'+x[0]+'</button>':''}).join('')+'</div><div class="bks">'+c.b.map(function(b,j){return '<div class="bk" data-a="put" data-b="'+j+'"><b>'+b+'</b>'+c.i.map(function(x,k){return cu.asg[k]===j?'<button class="chip placed" data-a="unput" data-k="'+k+'">'+x[0]+'</button> ':''}).join('')+'</div>'}).join('')+'</div><button class="btn" data-a="chk"'+(n<c.i.length?' disabled':'')+'>Comprobar</button>'}
+else{var bank=c.a.concat(c.e).sort(function(a,b){return a.localeCompare(b,'es')}),k=0,o='<option value="">…</option>'+bank.map(function(w){return '<option>'+w+'</option>'}).join('');
+h='<div class="chips">'+bank.map(function(w){return '<span class="chip placed">'+w+'</span>'}).join('')+'</div><p class="ft">'+c.x.replace(/_/g,function(){k++;return '<select class="fs" aria-label="Hueco '+k+'">'+o+'</select>'})+'</p><button class="btn" data-a="chk">Comprobar</button>'}
+$('body').innerHTML=h}
+function timer(){clearInterval(tm);if(st.nt){$('tb').style.display='none';$('tl').textContent='';return}
+cu.left=T;upd();tm=setInterval(function(){cu.left--;upd();if(cu.left<=0)end(false,true)},1000)}
+function upd(){$('tl').textContent='⏱ '+cu.left+' s';$('tbar').style.width=(cu.left/T*100)+'%'}
+function ev(){var c=cu.ch;
+if(c.t=='o')return cu.seq.every(function(k,p){return k==p});
+if(c.t=='c')return c.i.every(function(x,k){return cu.asg[k]===x[1]});
+return [].every.call(document.querySelectorAll('.fs'),function(s,k){return s.value===c.a[k]})}
+function sol(c){return c.t=='q'?c.o[c.a]:c.t=='o'?c.i.join(' → '):c.t=='c'?c.i.map(function(x){return x[0]+' → '+c.b[x[1]]}).join('<br>'):c.a.join(', ')}
+function end(ok,to){if(cu.done)return;cu.done=true;clearInterval(tm);
+var t=st.teams[cu.who],c=cu.ch,base=c.d*10/(cu.reb?2:1),msg='';
+if(ok){var g=base*(cu.joker?2:1);t.score+=g;msg='✅ ¡Correcto! +'+g+' puntos';
+if(ST[cu.i]&&st.teams.length>1){var v=null;st.teams.forEach(function(x,k){if(k!=cu.who&&x.score>0&&(!v||x.score>v.score))v=x});if(v){var r=Math.min(10,v.score);v.score-=r;t.score+=r;msg+='<br>⚡ ¡Robas '+r+' puntos a '+v.name+'!'}}}
+else{msg=to?'⏰ ¡Se acabó el tiempo!':'❌ No es correcto.';if(cu.joker){t.score=Math.max(0,t.score-base);msg+='<br>🃏 Con el comodín pierdes '+base+' puntos.'}}
+if(cu.joker)t.joker=false;
+var reb=!ok&&!cu.reb&&st.teams.length>1,nx=st.teams[(cu.who+1)%st.teams.length];
+if(c.t=='q'){document.querySelectorAll('.opt').forEach(function(b){var k=+b.dataset.k;if(k==c.a)b.classList.add('ok');else if(b.classList.contains('pick'))b.classList.add('no')})}
+$('body').style.pointerEvents='none';if($('jk'))$('jk').style.display='none';
+cu.next=reb;
+$('fb').innerHTML=msg+(!ok&&!reb?'<div class="ans">Respuesta: '+sol(c)+'</div>':'')+'<div class="row"><button class="btn big" data-a="nxt">'+(reb?'🔁 ¡Rebote para '+nx.name+'!':'Continuar')+'</button></div>'}
+function nxt(){var n=st.teams.length,nw=(cu.who+1)%n;
+if(cu.next){open(cu.i,true,nw);return}
+st.played[cu.i]=true;st.turn=nw;ov.className='';ov.innerHTML='';
+if(st.played.filter(Boolean).length==CH.length)fin();else board()}
+function fin(){var r=st.teams.map(function(t,k){return{t:t,k:k}}).sort(function(a,b){return b.t.score-a.t.score});
+app.innerHTML='<div class="hero"><h1>🏆 ¡Fin de la carrera!</h1><p>Los 16 retos están completados</p></div><ol class="podium">'+r.map(function(x,p){return '<li style="--t:'+TC[x.k]+'">'+['🥇','🥈','🥉','4.º'][p]+' '+TE[x.k]+' '+x.t.name+'<b>'+x.t.score+' pts</b></li>'}).join('')+'</ol><button class="btn big" data-a="again">Jugar de nuevo</button>'}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b||b.disabled)return;var a=b.dataset.a,k=+b.dataset.k;
+if(a=='n')setup(+b.dataset.n);else if(a=='go')go();else if(a=='again')setup(st.n);
+else if(a=='sq')open(+b.dataset.i,false,st.turn);
+else if(a=='ans'){b.classList.add('pick');if(k!=cu.ch.a)b.classList.add('no');end(k==cu.ch.a)}
+else if(a=='jk'){cu.joker=!cu.joker;b.textContent=cu.joker?'🃏 ¡×2 activado! (toca para quitarlo)':'🃏 Usar comodín ×2'}
+else if(a=='pick'){cu.seq.push(k);render()}
+else if(a=='unpick'){cu.seq.splice(cu.seq.indexOf(k),1);render()}
+else if(a=='sel'){cu.sel=cu.sel===k?null:k;render()}
+else if(a=='put'){if(cu.sel!==null){cu.asg[cu.sel]=+b.dataset.b;cu.sel=null;render()}}
+else if(a=='unput'){delete cu.asg[k];render()}
+else if(a=='chk')end(ev());
+else if(a=='nxt')nxt()});
+setup(3);
+})();
+</script></body></html>
