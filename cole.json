@@ -128,5 +128,10 @@
       "icono": "🎒",
       "color": "#5c6b7a"
     }
-  ]
+  ],
+  "permisos": {
+    "7294b16a": [
+      "5-primaria/lengua-castellana-y-literatura"
+    ]
+  }
 }
