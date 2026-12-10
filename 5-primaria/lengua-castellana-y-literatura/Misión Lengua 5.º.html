@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misión Lengua 5.º · Hasta Navidad</title>
+<style>
+:root{--ink:#2b2a4c;--bg:#fff7ea;--card:#fff;--soft:#f1ecff;--ok:#1fa971;--bad:#e5484d;--r:22px}
+*{box-sizing:border-box}
+html{font-size:17px}
+body.big{font-size:21px;line-height:1.85;letter-spacing:.02em}
+body{margin:0;font-family:"Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;min-height:100vh;
+background-image:radial-gradient(circle at 8% 8%,#ffe3b8 0,transparent 38%),radial-gradient(circle at 92% 18%,#e0d7ff 0,transparent 38%),radial-gradient(circle at 50% 100%,#d4f1ff 0,transparent 45%);background-attachment:fixed}
+button{font:inherit;color:inherit;cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.top{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:3px solid #ffd166}
+.logo{font-weight:900;font-size:1.15rem;background:none;border:0;padding:4px 6px}
+.sp{flex:1}
+.chip{background:var(--soft);border-radius:99px;padding:5px 12px;font-weight:800;border:0;white-space:nowrap}
+.chip.on{background:#ffd166}
+.wrap{max-width:1040px;margin:0 auto;padding:18px 16px 70px}
+.hero{background:#fff;border-radius:28px;padding:22px 24px;box-shadow:0 8px 0 #ffd166,0 14px 30px rgba(43,42,76,.12);margin-bottom:26px;position:relative;overflow:hidden}
+.hero h1{margin:0 0 4px;font-size:clamp(1.7rem,4.5vw,2.6rem);line-height:1.1}
+.hero p{margin:6px 0}
+.hero .deco{position:absolute;right:14px;top:6px;font-size:3.6rem;opacity:.9;transform:rotate(8deg)}
+.nameRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+input[type=text],textarea,select{font:inherit;color:var(--ink);padding:10px 12px;border:3px solid #d9d2f3;border-radius:14px;background:#fff;width:100%}
+input[type=text]:focus,textarea:focus,select:focus{outline:none;border-color:#8b5cf6}
+.bar{height:16px;background:#ece7ff;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#ffb703,#ff6b6b);border-radius:99px;transition:width .6s}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.ucard{position:relative;text-align:left;border:0;border-radius:var(--r);padding:18px;color:#fff;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(0,0,0,.12)),var(--c);box-shadow:0 7px 0 rgba(0,0,0,.22);transition:transform .15s;min-height:210px;display:flex;flex-direction:column;gap:4px}
+.ucard:hover,.ucard:focus-visible{transform:translateY(-4px) rotate(-.6deg)}
+.ucard .em{font-size:3rem;line-height:1}
+.ucard h3{margin:2px 0;font-size:1.08rem;line-height:1.25}
+.ucard small{opacity:.95;font-weight:700}
+.ucard .bar{background:rgba(255,255,255,.3);margin-top:auto}
+.ucard .bar>i{background:#fff}
+.here{position:absolute;top:-10px;right:12px;background:#ffd166;color:#4a3300;font-weight:900;border-radius:99px;padding:3px 12px;font-size:.85rem;box-shadow:0 3px 0 rgba(0,0,0,.2);animation:bob 1.4s infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.btn{border:0;border-radius:16px;padding:10px 18px;font-weight:900;background:#ffd166;box-shadow:0 5px 0 #d9a82f;transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #d9a82f}
+.btn.ghost{background:#fff;box-shadow:0 4px 0 #d9d2f3;border:2px solid #d9d2f3}
+.btn.ok{background:var(--ok);color:#fff;box-shadow:0 5px 0 #13774f}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.uhead{color:#fff;border-radius:var(--r);padding:20px 22px;background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(0,0,0,.14)),var(--c);box-shadow:0 7px 0 rgba(0,0,0,.22);margin:14px 0 22px}
+.uhead h2{margin:0 0 4px;font-size:clamp(1.3rem,3.4vw,1.9rem);line-height:1.2}
+.uhead p{margin:4px 0}
+h3.sec{margin:22px 0 10px}
+.tgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.tile{position:relative;text-align:left;background:#fff;border:3px solid #e6e0fa;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:2px;box-shadow:0 5px 0 #e6e0fa;transition:transform .12s}
+.tile:hover,.tile:focus-visible{transform:translateY(-3px);border-color:var(--c)}
+.tile .em{font-size:2rem}
+.tile b{font-size:1.02rem}
+.tile span.d{font-size:.88rem;opacity:.8}
+.tile .st{margin-top:6px;letter-spacing:2px}
+.tile.tool{background:#fffbe8;border-color:#ffd166;box-shadow:0 5px 0 #ffd166}
+.tile .lab{position:absolute;top:10px;right:10px;background:#ffd166;border-radius:99px;font-size:.72rem;font-weight:900;padding:2px 8px}
+.gbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+.dots{display:flex;gap:5px;flex:1;min-width:120px}
+.dots i{flex:1;height:10px;border-radius:99px;background:#e3dcfa;max-width:40px}
+.dots i.done{background:var(--ok)}
+.dots i.now{background:#ffb703}
+.streak{font-weight:900;min-width:50px;text-align:right}
+.qtag{display:inline-block;background:var(--c,#8b5cf6);color:#fff;font-weight:900;border-radius:99px;padding:4px 14px;font-size:.9rem}
+.qcard{background:#fff;border-radius:26px;padding:22px;box-shadow:0 8px 0 var(--c,#8b5cf6),0 14px 28px rgba(43,42,76,.12)}
+.qcard h2.q{margin:12px 0 16px;font-size:clamp(1.15rem,3vw,1.55rem);line-height:1.35}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.opt{display:flex;gap:10px;align-items:center;text-align:left;background:#faf8ff;border:3px solid #d9d2f3;border-radius:18px;padding:12px 14px;font-weight:800;font-size:1.03rem;box-shadow:0 4px 0 #d9d2f3;transition:transform .1s}
+.opt b{background:#ece7ff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;flex:none}
+.opt:hover:not(:disabled){transform:translateY(-2px);border-color:var(--c,#8b5cf6)}
+.opt.ok{background:#d9f7e8;border-color:var(--ok);box-shadow:0 4px 0 #13774f}
+.opt.bad{background:#ffe3e3;border-color:var(--bad);box-shadow:0 4px 0 #b32b30;animation:shake .35s}
+.opt:disabled{cursor:default}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.shake{animation:shake .35s}
+.fb{margin-top:16px;min-height:10px}
+.good,.try{border-radius:16px;padding:12px 14px;font-weight:700;margin-bottom:10px}
+.good{background:#d9f7e8;border:2px solid var(--ok)}
+.try{background:#fff1d6;border:2px solid #ffb703}
+.zones{display:grid;grid-template-columns:.7fr 1fr 1fr 1fr;gap:6px;margin:6px 0 4px}
+.z{background:#f4f0ff;border-radius:14px;text-align:center;padding:8px 2px;min-height:96px;display:flex;flex-direction:column;justify-content:center;font-size:2.1rem;line-height:1.1}
+.z small{font-size:.72rem;font-weight:800;opacity:.7}
+.z.hit{background:#fff1d6;outline:3px dashed #ffb703}
+.z .em{animation:bob 1.1s infinite}
+.z .dots{font-size:1rem;opacity:.35}
+.z.me{background:#e0f2ff}
+.ord{display:grid;gap:8px;margin:12px 0}
+.slot{display:flex;gap:10px;align-items:center;border:3px dashed #d9d2f3;border-radius:16px;padding:10px 12px;min-height:50px;font-weight:800}
+.slot.full{border-style:solid;border-color:var(--ok);background:#e9fbf2}
+.slot .n{background:#ece7ff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;flex:none}
+.pool{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.pool .opt{flex:1 1 240px}
+.res{text-align:center;padding:10px}
+.res .big{font-size:3.4rem;letter-spacing:6px}
+.res h2{margin:6px 0}
+.badge{display:inline-block;background:#ffd166;border-radius:20px;padding:10px 18px;font-weight:900;margin:10px 0;animation:bob 1.2s infinite}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.tool .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:820px){.tool .tgrid{grid-template-columns:1fr}.zones{font-size:.9rem}}
+.fld{display:block;margin-bottom:12px}
+.fld>span{display:block;font-weight:900;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px;align-items:center}
+.chips b{font-size:.85rem;width:100%}
+.wchip{border:2px solid #d9d2f3;background:#faf8ff;border-radius:99px;padding:3px 11px;font-weight:700;font-size:.9rem}
+.wchip:hover{background:#ffd166;border-color:#ffd166}
+.paper{background:#fffdf6;border:2px solid #eadfba;border-radius:14px;padding:16px 18px;min-height:120px}
+.paper h3{margin-top:0}
+.paper.news{font-family:Georgia,"Times New Roman",serif}
+.paper.news h2{text-align:center;font-size:1.7rem;margin:0;border-bottom:4px double #2b2a4c;padding-bottom:4px;letter-spacing:.04em}
+.paper.news .cols{columns:2;column-gap:20px}
+@media(max-width:560px){.paper.news .cols{columns:1}}
+.chk{list-style:none;padding:0;margin:12px 0}
+.chk li{padding:4px 0;font-weight:700}
+.trow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.diplo{text-align:center;border:10px double #d4a017;background:#fffdf0;padding:30px 20px}
+.diplo h1{margin:0;font-size:2rem}
+.diplo .nm{font-size:2.2rem;font-weight:900;border-bottom:3px solid #d4a017;display:inline-block;min-width:60%;margin:14px 0}
+canvas#cv{width:100%;border-radius:14px;border:3px solid #d9d2f3;background:#fff}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2a4c;color:#fff;padding:10px 18px;border-radius:99px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .3s;z-index:60}
+#toast.show{opacity:1}
+#printArea{display:none}
+@media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block}body{background:#fff}.paper{border:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.mcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0}
+.mcols>div{display:grid;gap:10px;align-content:start}
+.opt.sel{background:#fff1d6;border-color:#ffb703;box-shadow:0 4px 0 #d9a82f}
+label.opt{cursor:pointer}
+.opt input[type=checkbox]{width:22px;height:22px;flex:none}
+.bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}
+.bin{display:block;text-align:left;background:#f4f0ff;border:3px dashed #b9a8f5;border-radius:18px;padding:10px 12px;min-height:110px}
+.bin:hover:not(:disabled){background:#ece7ff}
+.bin .bt{display:block;font-weight:900;margin-bottom:6px;font-size:1.05rem}
+.pill{display:inline-block;background:#fff;border:2px solid var(--ok);border-radius:99px;padding:2px 10px;margin:3px;font-size:.85rem;font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.tg{background:#faf8ff;border:3px solid #d9d2f3;border-radius:14px;padding:6px 8px;text-align:center}
+.tg.ok{border-color:var(--ok);background:#e9fbf2}
+.tg.bad{border-color:var(--bad);background:#ffe9e9}
+.tg .w{font-weight:900;margin-bottom:4px;font-size:1.05rem}
+.tg select{padding:4px 6px;border-width:2px;border-radius:10px;font-size:.88rem;width:auto}
+.txt{line-height:2.25;font-size:1.08rem}
+.tkn{border:2px solid transparent;background:none;border-radius:8px;padding:0 1px;margin:0;font:inherit;font-weight:700;color:inherit}
+button.tkn:hover:not(:disabled){background:#ffe9a8}
+.tkn.mk{background:#ffd166;border-color:#d9a82f}
+.tkn.hit{background:#d9f7e8;border-color:var(--ok)}
+.tkn.miss{background:#ffe3e3;border-color:var(--bad)}
+.corr{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.corr input{max-width:220px}
+select.gapsel{font:inherit;font-weight:800;padding:2px 6px;border:3px solid #d9d2f3;border-radius:10px;width:auto;margin:0 3px;background:#fff}
+select.gapsel.ok{border-color:var(--ok);background:#e9fbf2}
+select.gapsel.bad{border-color:var(--bad);background:#ffe9e9}
+.sylrow{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;margin:16px 0}
+.lt{font-size:2.1rem;font-weight:900}
+.gap{width:16px;height:48px;border:0;background:#ece7ff;border-radius:6px;margin:0 2px;padding:0}
+.gap:hover{background:#ffe9a8}
+.gap.cut{background:#ffb703}
+.big2{font-size:1.5rem}
+.hearts{font-size:1.4rem;letter-spacing:3px;min-width:80px;text-align:right}
+.paper.read{margin-bottom:14px;line-height:1.7}
+.tile:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:560px){.mcols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="logo" data-go="home">🚀 Misión Lengua 5.º</button>
+  <span class="sp"></span>
+  <span class="chip" id="tName"></span>
+  <span class="chip" id="tStars">⭐ 0</span>
+  <button class="chip" id="bSound" title="Sonido">🔇</button>
+  <button class="chip" id="bBig" title="Letra grande y más espacio">Aa</button>
+  <button class="chip" data-go="diploma" title="Diploma">🎓</button>
+</header>
+<main id="app"></main>
+<canvas id="confetti"></canvas>
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+"use strict";
+/* ============ utilidades ============ */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nl=s=>esc(s||"").replace(/\n/g,"<br>");
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const tokens=s=>(String(s).toLowerCase().match(/[\p{L}]+/gu)||[]);
+const KEY="mision-lengua-5-v1";
+let S={name:"",prog:{},sound:false,big:false,drafts:{}};
+function load(){try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const app=$("#app");
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2200);}
+
+/* sonido y confeti */
+let AC=null;
+function beep(fr,d=.12){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();let t=AC.currentTime;fr.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type="triangle";g.gain.setValueAtTime(.001,t+i*d);g.gain.exponentialRampToValueAtTime(.15,t+i*d+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*d+d);o.connect(g);g.connect(AC.destination);o.start(t+i*d);o.stop(t+i*d+d);});}catch(e){}}
+const sOk=()=>beep([660,880]),sBad=()=>beep([220]),sWin=()=>beep([523,659,784,1046]);
+function confetti(n=140){
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const c=$("#confetti"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const cols=["#ff6b6b","#ffd166","#2fbf71","#2f8cff","#8b5cf6","#ff9f43"];
+  const P=Array.from({length:n},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,r:4+Math.random()*6,vx:-2+Math.random()*4,vy:2+Math.random()*4,col:cols[Math.floor(Math.random()*cols.length)],rot:Math.random()*6,vr:-.2+Math.random()*.4}));
+  let f=0;(function loop(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.rot);x.fillStyle=p.col;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore();});f++;if(f<150)requestAnimationFrame(loop);else x.clearRect(0,0,c.width,c.height);})();
+}
+function speak(text,o={}){try{const s=window.speechSynthesis;if(!s)return false;s.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="es-ES";const v=s.getVoices().find(v=>/^es/i.test(v.lang));if(v)u.voice=v;u.rate=o.rate||1;u.pitch=o.pitch||1;u.volume=o.vol||1;s.speak(u);return true;}catch(e){return false;}}
+function printEl(html){const p=$("#printArea");p.innerHTML='<div class="paper">'+html+'</div>';document.body.classList.add("printing");setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove("printing");p.innerHTML="";},400);},60);}
+
+/* ============ detectores para las herramientas de escritura ============ */
+const ADJ_BASE="alto,bajo,moreno,rubio,rizado,liso,ancho,estrecho,brillante,oscuro,claro,grande,pequeño,delgado,fuerte,sonriente,alegre,simpático,valiente,generoso,amable,divertido,soñador,tímido,curioso,inteligente,creativo,sensible,cariñoso,educado,trabajador,travieso,tranquilo,nervioso,serio,elegante,joven,hermoso,bonito,expresivo,profundo,largo,corto,redondo,suave,dulce,dorado,azul,negro,verde,triste,hablador,agradable,culto,artista,famoso,antiguo,lejano,nuevo,cansado,enorme,salvaje,exótico,lejano,colorido,ruidoso,silencioso,fascinante,increíble,sorprendente,amistoso,cálido,frío,húmedo,mágico,impresionante".split(",");
+const ADJ=new Set();
+ADJ_BASE.forEach(w=>{ADJ.add(w);if(/o$/.test(w)){ADJ.add(w.slice(0,-1)+"a");ADJ.add(w+"s");ADJ.add(w.slice(0,-1)+"as");}else if(/(or)$/.test(w)){ADJ.add(w+"a");ADJ.add(w+"es");ADJ.add(w+"as");}else if(/[aeiou]$/.test(w)){ADJ.add(w+"s");}else{ADJ.add(w+"es");}});
+ADJ.add("jóvenes");
+const countAdj=s=>tokens(s).filter(t=>ADJ.has(t)).length;
+const DEM=new Set("este,esta,estos,estas,ese,esa,esos,esas,aquel,aquella,aquellos,aquellas".split(","));
+const POS=new Set("mi,mis,tu,tus,su,sus,nuestro,nuestra,nuestros,nuestras,vuestro,vuestra,vuestros,vuestras".split(","));
+const NUM=new Set("dos,tres,cuatro,cinco,seis,siete,ocho,nueve,diez,once,doce,veinte,cien,mil,primer,primera,segundo,segunda,tercer,tercera".split(","));
+const IND=new Set("algún,alguno,alguna,algunos,algunas,ningún,ninguno,ninguna,muchos,muchas,mucho,mucha,pocos,pocas,poco,poca,varios,varias,todo,toda,todos,todas,otro,otra,otros,otras,cada,bastantes,bastante,demasiados,demasiadas,cualquier".split(","));
+const hasAny=(s,set)=>tokens(s).some(t=>set.has(t));
+
+/* ============ constructores de preguntas ============ */
+const Q=(q,opts,why,hint)=>({q,opts,a:opts[0],why,hint});                 // la primera opción es la correcta (se barajan)
+const CL=(cats,rows,fmt)=>rows.map(([t,c,w])=>({q:fmt?fmt(t):t,opts:cats,a:cats[c],why:w||"",fixed:true}));
+const TF=rows=>rows.map(([t,v,w])=>({q:t,opts:["Verdadero ✅","Falso ❌"],a:v?"Verdadero ✅":"Falso ❌",why:w||"",fixed:true}));
+const zone=(e,r)=>`<div class="zones" aria-hidden="true"><div class="z me">🧍<small>yo</small></div>${["cerca","media distancia","lejos"].map((n,k)=>`<div class="z ${k===r?"hit":""}"><small>${n}</small>${k===r?`<span class="em">${e}</span>`:'<span class="dots">· · ·</span>'}</div>`).join("")}</div><span class="sr">El objeto está ${["cerca","a media distancia","lejos"][r]} de quien habla.</span>`;
+const DEMQ=(e,r,t,a,o)=>Object.assign(Q("Completa: «"+t+"»",o.includes(a)?[a,...o.filter(x=>x!==a)]:[a,...o],"Cerca → este/esta/estos/estas · Media distancia → ese/esa/esos/esas · Lejos → aquel/aquella/aquellos/aquellas.","Mira en qué zona está el objeto."),{v:zone(e,r)});
+
+/* ============ CONTENIDO ============ */
+const UNITS=[
+/* ---------- UP1 ---------- */
+{id:"u1",n:1,color:"#d94a4a",e:"📔",badge:"Guardián/a de la memoria 📔",
+ title:"El diálogo de los tiempos: Anne Frank y Janna Jihad",short:"Diarios, memoria y voces jóvenes",dates:"11 sep – 9 oct",range:["2026-09-11","2026-10-09"],
+ intro:"Ana Frank escribió un diario mientras se escondía en Ámsterdam durante la Segunda Guerra Mundial. Janna Jihad, una joven periodista palestina, empezó a grabar vídeos con su móvil siendo una niña. Dos épocas, dos formas de contar lo que ven.",
+ product:"Muros que Hablan: Arte, Tinta y Memoria",
+ games:[
+  {id:"u1-sin",t:"Gemelas y contrarias",e:"🔄",d:"Sinónimos y antónimos",qs:[
+   Q("Elige el SINÓNIMO de «alegre»",["contento","triste","cansado"],"Los sinónimos significan casi lo mismo: alegre = contento."),
+   Q("Elige el ANTÓNIMO de «esconder»",["mostrar","ocultar","guardar"],"Los antónimos significan lo contrario: esconder ↔ mostrar. Ocultar y guardar se parecen a esconder."),
+   Q("Elige el SINÓNIMO de «recuerdo»",["memoria","olvido","futuro"],"Recuerdo y memoria van de la mano."),
+   Q("Elige el ANTÓNIMO de «guerra»",["paz","batalla","ejército"],"guerra ↔ paz."),
+   Q("Elige el SINÓNIMO de «hablar»",["conversar","callar","escuchar"],"hablar = conversar."),
+   Q("Elige el ANTÓNIMO de «valiente»",["cobarde","audaz","fuerte"],"valiente ↔ cobarde. Audaz es sinónimo de valiente."),
+   Q("Elige el SINÓNIMO de «miedo»",["temor","valor","calma"],"miedo = temor."),
+   Q("Elige el ANTÓNIMO de «libertad»",["esclavitud","derecho","amistad"],"libertad ↔ esclavitud."),
+   Q("«Rápido» y «veloz» son...",["sinónimos","antónimos","palabras simples"],"Significan casi lo mismo: son sinónimos.")]},
+  {id:"u1-may",t:"Mayúsculas al rescate",e:"🔠",d:"Cuándo se escribe con mayúscula",qs:[
+   Q("¿Qué frase está bien escrita?",["Anne Frank escribió su diario en Ámsterdam.","anne frank escribió su diario en ámsterdam.","Anne frank escribió su diario en ámsterdam."],"Los nombres propios (personas y lugares) llevan mayúscula inicial."),
+   Q("¿Qué frase está bien escrita?",["Mi amiga Janna vive en Palestina.","Mi Amiga Janna vive en Palestina.","mi amiga Janna vive en palestina."],"Janna (persona) y Palestina (lugar) con mayúscula; «amiga» es un nombre común."),
+   Q("¿Qué frase está bien escrita?",["Hoy es lunes y estamos en noviembre.","Hoy es Lunes y estamos en Noviembre.","hoy es lunes y estamos en noviembre."],"Los días y los meses se escriben con minúscula. Solo la primera palabra de la frase lleva mayúscula."),
+   Q("¿Qué frase está bien escrita?",["Llegó tarde. Se fue enseguida.","Llegó tarde. se fue enseguida.","llegó tarde. Se fue enseguida."],"Después de un punto y aparte o seguido se escribe mayúscula."),
+   Q("¿Qué frase está bien escrita?",["Leí El diario de Ana Frank.","Leí El Diario De Ana Frank.","Leí el diario de ana frank."],"En un título solo lleva mayúscula la primera palabra y los nombres propios (Ana Frank)."),
+   Q("¿Qué frase está bien escrita?",["El río Nalón pasa por Asturias.","El Río Nalón pasa por Asturias.","el río nalón pasa por asturias."],"«río» es común (minúscula); Nalón y Asturias son nombres propios."),
+   Q("¿Cuál de estas palabras se escribe con mayúscula inicial?",["Ámsterdam","lunes","octubre"],"Ámsterdam es un nombre propio de ciudad.")]},
+  {id:"u1-gen",t:"Detectives de géneros",e:"📚",d:"Narrativo, lírico o dramático",qs:CL(["Narrativo","Lírico","Dramático"],[
+   ["Una novela de aventuras",0,"Cuenta una historia con narrador: género narrativo."],
+   ["Un poema con versos y rimas",1,"Expresa sentimientos en verso: género lírico."],
+   ["Una obra de teatro con actos y escenas",2,"Se escribe para ser representada: género dramático."],
+   ["Un cuento con inicio, nudo y desenlace",0,"Narra una historia: narrativo."],
+   ["Un soneto de amor",1,"Es un poema: lírico."],
+   ["Un texto con personajes que hablan y acotaciones",2,"Diálogos + acotaciones = teatro."]],t=>"¿De qué género es? "+t)},
+  {id:"u1-cla",t:"Clases de palabras",e:"🕵️",d:"Sustantivo, adjetivo, verbo, determinante",qs:(()=>{const C=["Sustantivo","Adjetivo","Verbo","Determinante"];return[
+   ["Ana escribe un diario secreto.","escribe",2,"Indica una acción: verbo."],
+   ["Ana escribe un diario secreto.","diario",0,"Nombra una cosa: sustantivo."],
+   ["Ana escribe un diario secreto.","secreto",1,"Dice cómo es el diario: adjetivo."],
+   ["Ana escribe un diario secreto.","un",3,"Acompaña al sustantivo: determinante (artículo)."],
+   ["Janna graba vídeos valientes.","valientes",1,"Dice cómo son los vídeos: adjetivo."],
+   ["Janna graba vídeos valientes.","graba",2,"Es una acción: verbo."],
+   ["Janna graba vídeos valientes.","Janna",0,"Es un nombre propio: sustantivo propio."],
+   ["Los vídeos de Janna son famosos.","Los",3,"Es un artículo, un tipo de determinante."]
+  ].map(([s,w,c,why])=>({q:"En «"+s+"», la palabra «"+w+"» es un...",opts:C,a:C[c],why,fixed:true}));})()},
+  {id:"u1-dia",t:"El diario de Kitty",e:"📔",d:"Ordena las partes de una página de diario",type:"order",
+   prompt:"Una página de diario tiene un orden. ¡Colócala bien!",
+   items:["Viernes, 12 de junio","Querida Kitty:","Hoy me han regalado un cuaderno y ya sé qué voy a hacer con él: ¡contarte mis secretos!","Estoy muy contenta, aunque también un poco nerviosa por lo que pasará mañana.","Hasta mañana, tu amiga Ana"],
+   why:"Un diario lleva fecha, saludo, lo que ha pasado, lo que sentimos y una despedida."},
+  {id:"u1-dig",t:"Reporteros digitales",e:"📱",d:"Plataformas digitales con cabeza",qs:[
+   Q("Antes de publicar algo en internet lo mejor es...",["comprobar que es verdad y pensar si puede hacer daño a alguien","publicarlo rápido para tener más «me gusta»","copiarlo de otra persona sin decirlo"],"Un buen reportero comprueba la información y respeta a las personas."),
+   Q("Una app te pide tu dirección y tu teléfono para jugar. ¿Qué haces?",["Preguntar a una persona adulta y no dar datos privados","Ponerlos enseguida","Dárselos a un amigo"],"Los datos privados no se dan a la ligera."),
+   Q("¿Qué es una plataforma digital?",["Un sitio de internet donde se ven, comparten o comentan vídeos, fotos o mensajes","Un suelo muy alto","Un aparato para cocinar"],"Plataformas: YouTube, redes, apps de mensajes..."),
+   Q("Ves un vídeo sin saber quién lo hizo ni cuándo. ¿Qué haces?",["Buscar la fuente y compararlo con otras webs","Reenviarlo a todos","Creerlo porque lo ha visto mucha gente"],"Que algo sea muy visto no lo hace verdadero."),
+   Q("Un diario de papel y un canal de vídeo se parecen en que...",["los dos sirven para contar lo que pasa y guardar la memoria","los dos solo funcionan con wifi","los dos son siempre secretos"],"Ana en papel y Janna en vídeo cuentan su realidad."),
+   Q("Alguien se burla de un compañero en un chat de clase. Lo mejor es...",["no reírle la gracia, apoyar al compañero y avisar a un adulto","reírte para no quedar mal","hacer una captura y compartirla"],"La palabra puede ayudar o hacer daño: elige ayudar.")]},
+  {id:"u1-par",t:"Parejas de palabras",e:"🧲",d:"Une sinónimos y antónimos",lvl:2,type:"match",rounds:[
+   {t:"Une los SINÓNIMOS",pairs:[["contar","relatar"],["esconder","ocultar"],["valiente","audaz"],["recuerdo","memoria"],["miedo","temor"],["conversar","dialogar"]]},
+   {t:"Une los ANTÓNIMOS",pairs:[["guerra","paz"],["libertad","cautiverio"],["silencio","bullicio"],["esperanza","desesperanza"],["recordar","olvidar"],["mostrar","ocultar"]]}]},
+  {id:"u1-cof",t:"Cofres de palabras",e:"🧰",d:"Sustantivo, adjetivo o verbo",lvl:2,type:"bins",bins:["Sustantivo","Adjetivo","Verbo"],items:[
+   ["memoria",0,"Nombra una cosa: sustantivo."],["valiente",1,"Dice cómo es alguien: adjetivo."],["escribir",2,"Indica una acción: verbo."],
+   ["escondite",0,"Es un lugar: sustantivo."],["silencioso",1,"Dice cómo es algo: adjetivo."],["grabar",2,"Indica una acción: verbo."],
+   ["libertad",0,"Nombra algo que no se toca, pero existe: sustantivo."],["oscuro",1,"Es una cualidad: adjetivo."],["recordar",2,"Indica una acción: verbo."],
+   ["periodista",0,"Nombra una profesión: sustantivo."],["temeroso",1,"Dice cómo es alguien: adjetivo."],["narrar",2,"Indica una acción: verbo."]]},
+  {id:"u1-gcof",t:"Cofres de géneros",e:"🗃️",d:"Narrativo, lírico y dramático",lvl:2,type:"bins",bins:["Narrativo","Lírico","Dramático"],prompt:"Lee cada fragmento y colócalo en el cofre de su género literario.",items:[
+   ["Aquella mañana, Janna cogió el móvil y empezó a grabar lo que veía en su calle.",0,"Un narrador cuenta lo que pasa: narrativo."],
+   ["Luna de plata, mar en calma, tu luz me abraza el alma.",1,"Versos que expresan un sentimiento: lírico."],
+   ["NIÑA.- (Mirando por la ventana.) ¿Has oído ese ruido?",2,"Nombre del personaje, acotación y diálogo: dramático."],
+   ["—¡Corre! —gritó Ana—. ¡Que no nos vean!",0,"Hay diálogo, pero también un narrador que dice «gritó Ana»: narrativo."],
+   ["Tengo el corazón lleno de preguntas y el cuaderno lleno de versos.",1,"Expresa emociones en primera persona: lírico."],
+   ["(Se apaga la luz. Entra el CRONISTA con un micrófono.)",2,"Es una acotación: dramático."],
+   ["Érase una vez una niña que escribía a escondidas en un cuaderno rojo.",0,"Cuenta una historia: narrativo."],
+   ["Escribir es mi manera de volar sin alas, de hablar con las estrellas.",1,"Imagen poética y sentimiento: lírico."],
+   ["ESCENA 2. Una habitación pequeña, con una mesa y un cuaderno.",2,"Indica la escena de una obra: dramático."]]},
+  {id:"u1-ana",t:"Radiografía de oraciones",e:"🩻",d:"Clasifica cada palabra de la oración",lvl:3,type:"tag",cats:["Sustantivo","Adjetivo","Verbo","Determinante","Preposición"],prompt:"Elige la clase de cada palabra de la oración.",items:[
+   {toks:[["Ana",0],["escribía",2],["cartas",0],["secretas",1],["a",4],["su",3],["amiga",0],["imaginaria",1]],note:"Ana es un nombre propio: sustantivo."},
+   {toks:[["Janna",0],["graba",2],["vídeos",0],["con",4],["el",3],["móvil",0],["de",4],["su",3],["madre",0]],note:"«el» es un artículo y «su» un posesivo: los dos son determinantes."},
+   {toks:[["Los",3],["jóvenes",1],["reporteros",0],["cuentan",2],["historias",0],["valientes",1]],note:"Aquí «jóvenes» dice cómo son los reporteros: adjetivo."},
+   {toks:[["Aquel",3],["diario",0],["viejo",1],["guarda",2],["muchos",3],["recuerdos",0],["de",4],["Ana",0]],note:"«Aquel» es demostrativo y «muchos» es indefinido: determinantes."}]},
+  {id:"u1-err",t:"Cazaerratas del diario",e:"🔎",d:"Mayúsculas mal puestas",lvl:2,type:"fix",text:"{querida>Querida} Kitty: {hoy>Hoy} es {Viernes>viernes} y en {ámsterdam>Ámsterdam} hace mucho calor. {mi>Mi} amiga Lies ha venido a casa. Hemos leído sobre {ana>Ana} {frank>Frank} y sobre Janna Jihad en {Octubre>octubre}."},
+  {id:"u1-hue",t:"Completa el diario",e:"✍️",d:"Elige la palabra que encaja en cada hueco",lvl:2,type:"cloze",text:"Querida Kitty:\nHoy me siento muy {*contenta|oscura|rápida} porque me han regalado un cuaderno {*nuevo|nuevos|nueva}. Voy a {*escribir|escritura|escritor} en él todas las noches, aunque en mi {*escondite|escondido|esconder} tengo que hablar en voz baja.\nAquí dentro todo es {*silencio|ruidoso|hablar}, justo lo contrario del {*bullicio|silencio|miedo} que había en la calle. A veces tengo {*miedo|alegría|calma}, pero intento ser {*valiente|cobarde|dormida}.\nSueño con un mundo de {*paz|guerra|silencio} en el que cada niña y cada niño pueda contar {*su|tu|mi} historia con {*libertad|cautiverio|olvido}.\nHasta mañana, Ana"},
+  {id:"u1-lec",t:"Comprensión: dos formas de contar",e:"📖",d:"Lee el texto y responde",lvl:2,
+   text:"Ana tenía trece años cuando le regalaron un diario por su cumpleaños, el 12 de junio de 1942. Poco después, su familia tuvo que esconderse en un anexo secreto de Ámsterdam para huir de la persecución de los nazis. Allí, entre paredes silenciosas, Ana escribía a su amiga imaginaria Kitty: le contaba sus miedos, sus sueños y lo que ocurría cada día.\n\nMuchos años después, en otro lugar del mundo, una niña llamada Janna Jihad empezó a grabar vídeos con un teléfono móvil de lo que veía a su alrededor. Quería que la gente conociera su realidad y la escuchara.\n\nAna usó un cuaderno de papel y Janna una pantalla; pero las dos hicieron lo mismo: contar la verdad con su propia voz.",
+   qs:[
+   Q("¿Qué le regalaron a Ana por su cumpleaños?",["Un diario","Un teléfono móvil","Una cámara de vídeo"],"Lo dice la primera frase del texto."),
+   Q("¿Dónde se escondió la familia de Ana?",["En un anexo secreto de Ámsterdam","En una cueva de montaña","En un barco"],"Está en el primer párrafo."),
+   Q("En el texto, «contaba» es un sinónimo de...",["relataba","olvidaba","escondía"],"Contar y relatar significan casi lo mismo."),
+   Q("¿Para qué grababa vídeos Janna?",["Para que la gente conociera su realidad","Para ganar dinero","Para jugar con sus amigos"],"Segundo párrafo: «Quería que la gente conociera su realidad»."),
+   Q("¿Qué tienen en común Ana y Janna?",["Las dos cuentan lo que viven con su propia voz","Las dos vivieron en la misma época","Las dos usaron un cuaderno de papel"],"El último párrafo lo resume: contar la verdad con su propia voz."),
+   Q("¿Qué quiere decir «entre paredes silenciosas»?",["Que debían hacer poco ruido para que nadie las descubriera","Que las paredes eran de cristal","Que Ana no podía escribir"],"Es una inferencia: se escondían y no podían hacer ruido."),
+   Q("La palabra «silenciosas» es un...",["adjetivo","sustantivo","verbo"],"Dice cómo son las paredes."),
+   Q("El texto pertenece al género...",["narrativo","lírico","dramático"],"Cuenta hechos con un narrador.")]},
+  {id:"u1-dic",t:"Dictado del diario",e:"🎧",d:"Escucha y escribe sin faltas",lvl:3,type:"dictado",items:[
+   {t:"Ana escribía en su diario todas las noches."},
+   {t:"Janna Jihad contó con su móvil lo que veía en su calle."},
+   {t:"En Ámsterdam hace frío en noviembre, pero la memoria es cálida."}]},
+  {id:"u1-mul",t:"Marca todas las correctas",e:"☑️",d:"A veces hay más de una respuesta",lvl:3,type:"multi",items:[
+   {q:"Marca TODOS los nombres propios",opts:[["Ámsterdam",true],["diario",false],["Kitty",true],["periodista",false],["Janna",true],["octubre",false]],why:"Los nombres de personas y lugares son propios y llevan mayúscula."},
+   {q:"Marca TODOS los sinónimos de «esconder»",opts:[["ocultar",true],["tapar",true],["mostrar",false],["enseñar",false],["encubrir",true]],why:"Mostrar y enseñar son antónimos."},
+   {q:"Marca TODAS las buenas prácticas en internet",opts:[["Comprobar la fuente antes de compartir",true],["Pedir permiso para publicar la foto de un compañero",true],["Compartir mi contraseña con mis amigos",false],["Contárselo a un adulto si algo me hace sentir mal",true],["Reenviar cadenas sin leerlas",false]],why:"Un buen reportero digital comprueba, respeta y pide ayuda."},
+   {q:"Marca TODAS las frases que contienen un verbo",opts:[["Ana escribe en su diario",true],["Un diario muy secreto",false],["Janna graba con su móvil",true],["Las valientes niñas",false]],why:"Solo «escribe» y «graba» indican una acción."}]},
+  {id:"u1-boss",t:"Jefe final: el Muro del Olvido",e:"👹",d:"10 preguntas mezcladas de toda la unidad · 3 vidas",lvl:3,boss:true,type:"boss"}
+ ],
+ tools:[{id:"u1-muro",t:"Muros que Hablan",e:"🧱",d:"Diseña tu mural con una frase y descárgalo",run:(u,t)=>muro(u,t)}]},
+
+/* ---------- UP2 ---------- */
+{id:"u2",n:2,color:"#178a57",e:"🐒",badge:"Voz de la biodiversidad 🐒",
+ title:"Jane Goodall: la mujer que escuchó a los chimpancés",short:"Mitos, fábulas y biodiversidad",dates:"13 oct – 6 nov",range:["2026-10-13","2026-11-06"],
+ intro:"Jane Goodall (1934–2025) pasó años observando a los chimpancés en Tanzania y cambió lo que sabíamos sobre ellos. Su mensaje: cuidar la naturaleza es cosa de todos.",
+ product:"Un pódcast por la biodiversidad: la voz de Jane Goodall en nuestro centro",
+ games:[
+  {id:"u2-myl",t:"Mito, leyenda o fábula",e:"📜",d:"Reconoce cada tipo de relato",qs:CL(["Mito","Leyenda","Fábula"],[
+   ["Un lobo y un cordero discuten junto a un río y al final hay una moraleja.",2,"Animales que hablan y una enseñanza final (moraleja): fábula."],
+   ["Cuenta cómo los dioses crearon el Sol y la Luna.",0,"Explica el origen del mundo con dioses: mito."],
+   ["Se cuenta que en la cueva de Covadonga un héroe resistió con pocos hombres y que ocurrieron cosas mágicas.",1,"Lugar real, personaje histórico y algo de magia: leyenda."],
+   ["La liebre y la tortuga hacen una carrera y aprendemos que la constancia vence a la prisa.",2,"Animales + moraleja: fábula."],
+   ["Un dios del trueno lanza rayos desde las nubes y así se explica por qué hay tormentas.",0,"Explica un fenómeno con dioses: mito."],
+   ["Un caballero que de verdad vivió es recordado porque dicen que tenía poderes extraordinarios.",1,"Parte real y parte inventada: leyenda."]],t=>"¿Qué es? "+t)},
+  {id:"u2-art",t:"Sustantivos y artículos",e:"🌿",d:"el, la, los, las, un, una...",qs:[
+   Q("Elige el artículo: «___ chimpancés viven en la selva.»",["Los","El","Las"],"Chimpancés es masculino plural → los."),
+   Q("«___ selva es enorme.»",["La","El","Los"],"Selva es femenino singular → la."),
+   Q("«Jane vio ___ chimpancé usando una ramita.»",["un","una","unos"],"Chimpancé es masculino singular → un."),
+   Q("«___ ojos del mono eran oscuros.»",["Los","Las","El"],"Ojos: masculino plural → los."),
+   Q("«Hay ___ hormigas en el palo.»",["unas","unos","un"],"Hormigas: femenino plural → unas."),
+   Q("¿Cuál es el sustantivo? «Jane observa la selva verde.»",["selva","verde","observa"],"Selva nombra una cosa; verde es adjetivo; observa es verbo."),
+   Q("«Gombe» (un lugar de Tanzania) es un sustantivo...",["propio","común","colectivo"],"Los nombres de lugares y personas son sustantivos propios."),
+   Q("¿Cuál es el plural de «chimpancé»?",["chimpancés","chimpancéses","chimpancees"],"Las palabras acabadas en vocal tónica añaden -s: chimpancés."),
+   Q("Reto extra: «___ águila vuela muy alto.»",["El","La","Las"],"Aunque «águila» es femenina, delante de «a» tónica usamos «el»: el águila (pero las águilas).")]},
+  {id:"u2-sig",t:"Siglas, acrónimos y abreviaturas",e:"🔤",d:"ONG, UNESCO, Dra.",qs:CL(["Sigla","Acrónimo","Abreviatura"],[
+   ["ONG",0,"Se lee letra a letra (o-ene-ge): sigla."],
+   ["UNESCO",1,"Se lee como una palabra: acrónimo."],
+   ["Sr.",2,"Acortamiento de «señor», con punto: abreviatura."],
+   ["OVNI",1,"Objeto Volador No Identificado se lee «ovni»: acrónimo."],
+   ["pág.",2,"Acortamiento de «página»: abreviatura."],
+   ["TVE",0,"Televisión Española, se lee t-ve-e: sigla."],
+   ["Dra.",2,"Acortamiento de «doctora»: abreviatura."],
+   ["ONU",1,"Se pronuncia «onu»: acrónimo."]],t=>"¿Qué es «"+t+"»?")},
+  {id:"u2-acu",t:"Agudas, llanas y esdrújulas",e:"✏️",d:"Normas generales de acentuación",qs:[...CL(["Aguda","Llana","Esdrújula"],[
+   ["chimpancé",0,"chim-pan-CÉ: la sílaba fuerte es la última. Acaba en vocal → lleva tilde."],
+   ["selva",1,"SEL-va: fuerte la penúltima. Acaba en vocal → sin tilde."],
+   ["fábula",2,"FÁ-bu-la: fuerte la antepenúltima. Las esdrújulas siempre llevan tilde."],
+   ["mamífero",2,"ma-MÍ-fe-ro: esdrújula, siempre lleva tilde."],
+   ["animal",0,"a-ni-MAL: aguda. Acaba en -l → sin tilde."],
+   ["pódcast",1,"PÓD-cast: llana acabada en consonante (no n ni s) → lleva tilde."],
+   ["corazón",0,"co-ra-ZÓN: aguda acabada en -n → lleva tilde."],
+   ["árbol",1,"ÁR-bol: llana acabada en -l → lleva tilde."]],t=>"¿Cómo es la palabra «"+t+"»?"),
+   Q("Las agudas llevan tilde cuando acaban en...",["vocal, -n o -s","consonante que no sea n ni s","nunca"],"canción, café, país."),
+   Q("Las llanas llevan tilde cuando acaban en...",["consonante que no sea n ni s","vocal, -n o -s","siempre"],"árbol, lápiz, cárcel."),
+   Q("Las esdrújulas llevan tilde...",["siempre","nunca","solo si acaban en n"],"pájaro, música, científico.")]},
+  {id:"u2-jan",t:"¿Verdad o mito? Jane Goodall",e:"🦍",d:"Datos sobre Jane y los chimpancés",qs:TF([
+   ["Jane Goodall estudió a los chimpancés en África, en Tanzania.",true,"Sí: en Gombe, desde 1960."],
+   ["Jane observó que los chimpancés fabrican y usan herramientas, como ramitas para sacar termitas.",true,"Fue un descubrimiento que sorprendió al mundo científico."],
+   ["Jane Goodall nació en Francia.",false,"Nació en Londres, Inglaterra, en 1934."],
+   ["Los chimpancés no sienten emociones.",false,"Sienten alegría, miedo y tristeza, como contó Jane."],
+   ["Jane puso nombres a los chimpancés en lugar de números.",true,"Así los trató como individuos con su propia personalidad."],
+   ["Jane Goodall fundó un instituto para proteger a los chimpancés y su hábitat.",true,"Es el Instituto Jane Goodall, creado en 1977."]])},
+  {id:"u2-sil",t:"Laboratorio de sílabas",e:"🧪",d:"Sílabas, tónica, clase y tilde, paso a paso",lvl:3,type:"syl",words:[
+   {w:"chimpancé",syl:["chim","pan","cé"],ton:2},
+   {w:"orangután",syl:["o","ran","gu","tán"],ton:3},
+   {w:"mamífero",syl:["ma","mí","fe","ro"],ton:1},
+   {w:"naturaleza",syl:["na","tu","ra","le","za"],ton:3},
+   {w:"árbol",syl:["ár","bol"],ton:0},
+   {w:"hábitat",syl:["há","bi","tat"],ton:0}]},
+  {id:"u2-sg2",t:"Siglas y abreviaturas",e:"🧲",d:"Une cada sigla o abreviatura con su significado",lvl:2,type:"match",rounds:[
+   {t:"Siglas",pairs:[["ONU","Organización de las Naciones Unidas"],["ONG","Organización No Gubernamental"],["OMS","Organización Mundial de la Salud"],["RAE","Real Academia Española"],["UE","Unión Europea"],["TVE","Televisión Española"]]},
+   {t:"Abreviaturas",pairs:[["Sr.","señor"],["Sra.","señora"],["Dra.","doctora"],["pág.","página"],["etc.","etcétera"],["aprox.","aproximadamente"]]}]},
+  {id:"u2-cof",t:"Cofres de relatos",e:"🗃️",d:"Mito, leyenda o fábula",lvl:2,type:"bins",bins:["Mito","Leyenda","Fábula"],prompt:"Lee cada pista y colócala en el cofre del relato al que pertenece.",items:[
+   ["Termina con una moraleja que da un consejo.",2,"La moraleja es propia de la fábula."],
+   ["Los protagonistas son animales que hablan y se comportan como personas.",2,"Es típico de la fábula."],
+   ["Explica el origen del mundo o de las estaciones con dioses y seres poderosos.",0,"Los dioses y los orígenes son el territorio del mito."],
+   ["Sucede en un lugar real, como una cueva o una montaña, y mezcla hechos reales con cosas increíbles.",1,"Lugar real + algo fantástico: leyenda."],
+   ["Cuenta por qué hay truenos y relámpagos: los lanza un dios enfadado.",0,"Explica un fenómeno natural con dioses: mito."],
+   ["Habla de un héroe, un tesoro o un fantasma que se recuerdan en un lugar concreto.",1,"Se ancla a un lugar y a personajes recordados: leyenda."],
+   ["Una zorra no alcanza unas uvas y dice que están verdes: no hay que despreciar lo que no se consigue.",2,"Animal que habla y enseñanza final: fábula."],
+   ["Pretende explicar cosas que los antiguos no entendían, como el día y la noche.",0,"Explicar el mundo con relatos sobre dioses: mito."],
+   ["Se cuenta que una hechicera vivía junto a un río asturiano y que su canto hacía bailar a los peces.",1,"Lugar real con un toque mágico: leyenda."]]},
+  {id:"u2-hue",t:"Completa: Jane en Gombe",e:"✍️",d:"Artículos, determinantes y tildes",lvl:2,type:"cloze",text:"Jane Goodall viajó a {*África|Africa|Áfrika} en 1960, a un lugar llamado Gombe. {*Los|Las|El} chimpancés vivían en {*la|el|los} selva y construían {*sus|su|mis} nidos en los árboles. Un día, Jane vio a {*un|una|unos} chimpancé usando una ramita para sacar termitas: ¡{*aquel|aquellas|esta} descubrimiento sorprendió al mundo! Años después fundó un {*instituto|instituta|institutos} para proteger a los chimpancés y su {*hábitat|habitat|hábitát}. Hoy, miles de jóvenes de {*todo|toda|todos} el mundo siguen su ejemplo."},
+  {id:"u2-err",t:"Cazaerratas con tildes",e:"🔎",d:"Tildes que faltan o que sobran",lvl:3,type:"fix",text:"Jane Goodall {nacio>nació} en {londres>Londres}, pero {viajo>viajó} a {Africa>África} para estudiar a los chimpancés. {Alli>Allí} observó que usaban herramientas, algo que los {cientificos>científicos} no imaginaban. Gracias a ella, {tambien>también} sabemos que sienten {alegria>alegría} y {tristéza>tristeza}. Su mensaje es claro: hay que cuidar la {sélva>selva}."},
+  {id:"u2-lec",t:"Comprensión: la paciencia de Jane",e:"📖",d:"Lee el texto y responde",lvl:2,
+   text:"En 1960, una joven inglesa llamada Jane Goodall llegó a la selva de Gombe, en Tanzania. No tenía título universitario, pero sí mucha paciencia: se sentaba durante horas, en silencio, para observar a los chimpancés.\n\nUn día vio algo que cambió la ciencia. Un chimpancé al que había llamado David Greybeard cogió una ramita, le quitó las hojas y la metió en un termitero para «pescar» termitas. ¡Estaba fabricando una herramienta! Hasta entonces se creía que solo los humanos hacían eso.\n\nJane no puso números a los animales, sino nombres, porque pensaba que cada chimpancé tenía su propia personalidad. Más tarde fundó el Instituto Jane Goodall para proteger a los chimpancés y a la naturaleza. Su mensaje era sencillo: cada persona, con lo que hace cada día, puede ayudar a proteger el planeta.",
+   qs:[
+   Q("¿Dónde observó Jane a los chimpancés?",["En Gombe, en Tanzania","En el Amazonas","En Asturias"],"Primer párrafo."),
+   Q("¿Qué descubrió con David Greybeard?",["Que fabricaba y usaba herramientas","Que sabía hablar","Que vivía solo"],"Segundo párrafo."),
+   Q("¿Por qué se sentaba en silencio durante horas?",["Para no asustar a los chimpancés y poder observarlos","Porque estaba cansada","Porque no le gustaba hablar"],"Es una inferencia: para observar sin molestar."),
+   Q("«Paciencia» significa...",["saber esperar con calma","tener mucha prisa","hacer mucho ruido"],"Esperar con calma, sin desesperarse."),
+   Q("¿Por qué ponía nombres a los chimpancés?",["Porque pensaba que cada uno tenía su propia personalidad","Porque no sabía contar","Porque eran sus mascotas"],"Tercer párrafo."),
+   Q("¿Qué tipo de texto es?",["Un texto biográfico","Una fábula","Un mito"],"Cuenta hechos de la vida de una persona real."),
+   Q("«Ramita» es una palabra...",["derivada (rama + -ita)","compuesta","simple"],"Lleva el sufijo -ita: es derivada de «rama»."),
+   Q("¿Cuál es el mensaje final?",["Cada persona puede ayudar a la naturaleza con lo que hace cada día","Solo los científicos pueden proteger la naturaleza","Los chimpancés no necesitan ayuda"],"Es lo último que dice el texto.")]},
+  {id:"u2-fab",t:"Ordena la fábula",e:"🦊",d:"Presentación, nudo, desenlace y moraleja",lvl:2,type:"order",prompt:"Coloca las frases de esta fábula en el orden correcto.",
+   items:["Había una vez un zorro presumido que quería ser el rey del bosque.","Cada mañana se subía a una roca y gritaba: «¡Yo soy el más listo de todos!».","Un día, una tormenta inundó el bosque y el zorro no supo cómo salvarse.","Una pequeña ardilla, a la que siempre había despreciado, le tendió una rama y lo sacó del agua.","Desde ese día, el zorro dejó de presumir y aprendió a dar las gracias.","Moraleja: nadie es tan fuerte que no necesite ayuda ni tan pequeño que no pueda darla."],
+   why:"Una fábula tiene presentación, nudo, desenlace y una moraleja final."},
+  {id:"u2-esc",t:"Escribe la respuesta",e:"⌨️",d:"Tildes, siglas y artículos sin opciones",lvl:3,type:"type",items:[
+   {q:"Escribe con tilde: «orangutan» (aguda acabada en -n).",a:["orangután"],strict:true,why:"Las agudas acabadas en -n, -s o vocal llevan tilde."},
+   {q:"Escribe con tilde: «mamifero» (esdrújula).",a:["mamífero"],strict:true,why:"Las esdrújulas siempre llevan tilde."},
+   {q:"Escribe con tilde: «arbol» (llana acabada en -l).",a:["árbol"],strict:true,why:"Las llanas que no acaban en vocal, -n ni -s llevan tilde."},
+   {q:"Escribe el plural de «águila».",a:["águilas"],strict:true,why:"Se añade -s: águilas."},
+   {q:"Escribe la sigla de «Organización No Gubernamental».",a:["ONG"],why:"ONG: se lee letra a letra, por eso es una sigla."},
+   {q:"Escribe la abreviatura de «doctora».",a:["dra.","dra"],why:"Dra. (con punto)."},
+   {q:"Completa con el artículo: «___ águila vuela muy alto».",a:["el"],why:"Delante de «a» tónica usamos «el»: el águila (pero las águilas)."},
+   {q:"Escribe un sinónimo de «selva» que empiece por j.",a:["jungla"],why:"Selva y jungla son sinónimos."},
+   {q:"¿Cuántas sílabas tiene «biodiversidad»? Escribe el número.",a:["5","cinco"],why:"bio-di-ver-si-dad."}]},
+  {id:"u2-dic",t:"Dictado de la selva",e:"🎧",d:"Escucha y escribe sin faltas",lvl:3,type:"dictado",items:[
+   {t:"Jane Goodall estudió a los chimpancés en Gombe, en África."},
+   {t:"El orangután es un mamífero que vive en los árboles."},
+   {t:"La ONU y la UNESCO ayudan a proteger la naturaleza."}]},
+  {id:"u2-mul",t:"Marca todas las correctas",e:"☑️",d:"A veces hay más de una respuesta",lvl:3,type:"multi",items:[
+   {q:"Marca TODAS las características de una fábula",opts:[["Tiene moraleja",true],["Los personajes suelen ser animales",true],["Explica el origen del universo con dioses",false],["Es un relato breve",true],["Nunca enseña nada",false]],why:"Breve, con animales y con moraleja."},
+   {q:"Marca TODAS las palabras llanas que llevan tilde",opts:[["árbol",true],["lápiz",true],["selva",false],["cárcel",true],["canción",false]],why:"Selva no lleva tilde (acaba en vocal) y canción es aguda."},
+   {q:"Marca TODAS las palabras esdrújulas",opts:[["pájaro",true],["fábula",true],["animal",false],["mamífero",true],["corazón",false]],why:"Animal y corazón son agudas."},
+   {q:"Marca TODAS las siglas o acrónimos",opts:[["ONU",true],["Dra.",false],["ONG",true],["pág.",false],["UNESCO",true]],why:"Dra. y pág. son abreviaturas."}]},
+  {id:"u2-boss",t:"Jefe final: el Zorro Presumido",e:"👹",d:"10 preguntas mezcladas de toda la unidad · 3 vidas",lvl:3,boss:true,type:"boss"}
+ ],
+ tools:[{id:"u2-pod",t:"Guion de pódcast",e:"🎙️",d:"Escribe, cronometra y lee tu episodio",run:(u,t)=>formTool(u,t)}]},
+
+/* ---------- UP3 ---------- */
+{id:"u3",n:3,color:"#7c4dde",e:"🧳",badge:"Actor/actriz de la palabra 🎭",
+ title:"La maleta de Federico G. Lorca: un recorrido por sus obras",short:"Retratos, teatro y tildes con Lorca",dates:"9 nov – 27 nov",range:["2026-11-09","2026-11-27"],
+ intro:"Federico García Lorca fue poeta, dramaturgo, músico y dibujante. Con su teatro ambulante La Barraca llevó obras a plazas de pueblos, también en Asturias. Abre su maleta: retratos, tildes, adjetivos, teatro y mucho respeto.",
+ product:"La gaceta literaria: edición especial Lorca",
+ games:[
+  {id:"u3-vf",t:"¿Verdad o mentira? Federico",e:"🎭",d:"Descubriendo a Federico",qs:TF([
+   ["Lorca escribía sus poemas en un ordenador portátil.",false,"Murió en 1936: escribía a mano o a máquina."],
+   ["Además de escribir, le encantaban la música, tocar el piano y dibujar.",true,"Era un artista completo."],
+   ["Con La Barraca llevó obras de teatro a los pueblos, a gente que no podía ir al teatro.",true,"Era un teatro ambulante para todos."],
+   ["En 1932 La Barraca estuvo en Asturias y actuó en el Fontán, en Oviedo.",true,"También pasó por Grado, Avilés, Gijón y Cangas de Onís."],
+   ["La Barraca solo actuó en Madrid y nunca viajó.",false,"Recorrió muchos pueblos y ciudades de España."],
+   ["Lorca nació en la provincia de Granada, tierra de olivos y de la Alhambra.",true,"Nació en Fuente Vaqueros, Granada."],
+   ["«La zapatera prodigiosa» es una obra de teatro de Lorca.",true,"Es una de sus obras más divertidas."],
+   ["Los poemas de Lorca no se pueden recitar ni cantar.",false,"Se han recitado y convertido en canciones, como hace Miguel Poveda."]])},
+  {id:"u3-cro",t:"La línea de la vida",e:"⏳",d:"Ordena la biografía de Lorca",type:"order",
+   prompt:"Coloca los momentos de la vida de Federico en orden cronológico.",
+   items:["1898: Nace en la provincia de Granada","1919: Llega a la Residencia de Estudiantes, en Madrid","1929: Viaja a Nueva York","1932: La Barraca recorre pueblos y llega a Asturias","1936: Muere a los 38 años"],
+   why:"Una biografía cuenta la vida de una persona en orden, de su nacimiento hasta el final."},
+  {id:"u3-bio",t:"La biografía en 5 preguntas",e:"📖",d:"Lo esencial de una biografía",qs:[
+   Q("Una biografía cuenta...",["la vida de una persona, en orden","una receta de cocina","un viaje por la selva"],"Bio = vida; grafía = escribir."),
+   Q("Una biografía de Lorca se escribe normalmente en...",["tercera persona: «Federico nació...»","primera persona: «Yo nací...»","segunda persona: «Tú naciste...»"],"El autor cuenta la vida de otra persona."),
+   Q("¿Qué NO puede faltar en una biografía?",["fechas y hechos importantes","un monstruo","una lista de la compra"],"Datos reales y ordenados."),
+   Q("Lorca escribió poesía y también...",["teatro","recetas","noticias deportivas"],"Poesía y teatro son sus grandes géneros."),
+   Q("Lorca era originario de...",["Granada, en Andalucía","Asturias","Galicia"],"Nació en Fuente Vaqueros (Granada).")]},
+  {id:"u3-pal",t:"Palabras simples, derivadas y compuestas",e:"🧩",d:"Como pasa + tiempo = pasatiempo",qs:CL(["Simple","Derivada","Compuesta"],[
+   ["pasatiempo",2,"pasa + tiempo: dos palabras unidas."],
+   ["zapatero",1,"zapat- + sufijo -ero: viene de «zapato»."],
+   ["girasol",2,"gira + sol."],
+   ["teatro",0,"No se puede dividir ni tiene prefijo o sufijo: simple."],
+   ["librería",1,"libro + sufijo -ería."],
+   ["parachoques",2,"para + choques."],
+   ["pluma",0,"Palabra simple."],
+   ["cantante",1,"cant- + sufijo -ante."]],t=>"La palabra «"+t+"» es...")},
+  {id:"u3-ret",t:"Retrato o caricatura",e:"🖼️",d:"Prosopografía, etopeya, retrato y caricatura",qs:CL(["Prosopografía","Etopeya","Retrato","Caricatura"],[
+   ["Federico tenía el pelo negro y rizado, la frente muy ancha y unos ojos oscuros muy brillantes.",0,"Solo describe el aspecto FÍSICO: prosopografía."],
+   ["Era alegre, generoso y siempre tenía una broma preparada para quien estaba triste.",1,"Solo describe el CARÁCTER: etopeya."],
+   ["Era un joven de ojos negros y gran sonrisa, y tan simpático que hacía amigos en cada pueblo.",2,"Mezcla físico y carácter: retrato."],
+   ["Tenía una nariz tan gigante como una patata y unas orejas como dos abanicos que se movían al hablar.",3,"Exagera rasgos para provocar risa: caricatura."],
+   ["La maestra llevaba el pelo gris recogido en un moño, gafas redondas y un vestido azul.",0,"Describe solo cómo es por fuera: prosopografía."],
+   ["Aquel muchacho era valiente, terco y soñador, y jamás dejaba un trabajo a medias.",1,"Describe cómo es por dentro: etopeya."],
+   ["Dibujó al capitán con una cabeza enorme y unos brazos larguísimos, exagerando todos sus rasgos para hacer reír.",3,"Exagera: caricatura."]],t=>"¿Qué tipo de descripción es? "+t)},
+  {id:"u3-hia",t:"El secreto de las tildes",e:"🔍",d:"Diptongos, triptongos e hiatos",qs:[...CL(["Diptongo","Triptongo","Hiato"],[
+   ["poesía",2,"po-e-sí-a: la «í» fuerte se separa de la «a» (hiato con tilde) y «o-e» son dos abiertas juntas (otro hiato)."],
+   ["canción",0,"can-ción: «io» (cerrada + abierta) en una sílaba. La tilde es porque es aguda acabada en -n."],
+   ["limpiáis",1,"lim-piáis: «iái» son tres vocales en una sílaba. La tilde va en la abierta (á)."],
+   ["teatro",2,"te-a-tro: dos vocales abiertas juntas siempre se separan."],
+   ["ruido",0,"rui-do: «u» e «i» (cerradas) en una sílaba."],
+   ["miau",1,"miau: «iau» tres vocales en una sílaba."],
+   ["García",2,"Gar-cí-a: la «í» es fuerte y se separa de la «a»; por eso lleva tilde."],
+   ["cuidado",0,"cui-da-do: «ui» en una sílaba."],
+   ["país",2,"pa-ís: la «í» fuerte se separa de la «a»."]],t=>"En «"+t+"» hay un..."),
+   Q("Dos vocales abiertas juntas (a, e, o), como en «héroe», forman...",["hiato","diptongo","triptongo"],"Dos abiertas nunca van en la misma sílaba."),
+   Q("¿Dónde va la tilde en «limpiáis» o «canción»?",["En la vocal abierta (a, e, o)","Siempre en la «i»","En la última letra"],"Si hay vocal abierta, la tilde va en ella."),
+   Q("En «río» la tilde sirve para...",["marcar que la «í» es fuerte y rompe el diptongo (hiato)","adornar la palabra","que sea esdrújula"],"Sin tilde sería «rio», con diptongo: ¡otra pronunciación!")]},
+  {id:"u3-adj",t:"El universo de los adjetivos",e:"🌈",d:"Concordancia y grados",qs:[
+   Q("«Federico era un poeta alegre.» ¿Cuál es el adjetivo?",["alegre","poeta","era"],"Alegre dice cómo es el poeta."),
+   Q("Completa: «Las canciones son ___.»",["bonitas","bonito","bonitos"],"El adjetivo concuerda con el sustantivo: canciones es femenino plural."),
+   Q("Completa: «El poema es ___.»",["largo","larga","largas"],"Poema es masculino singular → largo."),
+   Q("Los adjetivos acabados en -e, como «alegre», en femenino...",["no cambian: un niño alegre, una niña alegre","cambian a -a: alegra","cambian a -o"],"Solo cambian en número: alegres."),
+   ...CL(["Positivo","Comparativo","Superlativo"],[
+   ["alegre",0,"Dice la cualidad sin comparar: grado positivo."],
+   ["más alegre que su hermano",1,"Compara dos cosas: comparativo."],
+   ["alegrísimo",2,"Intensidad máxima: superlativo."],
+   ["tan fuerte como un roble",1,"Compara en igualdad: comparativo."],
+   ["el más valiente de la clase",2,"Destaca entre todos: superlativo."],
+   ["muy triste",2,"Intensidad muy alta: superlativo."]],t=>"¿En qué grado está «"+t+"»?")]},
+  {id:"u3-dem",t:"Cerca, lejos, muy lejos",e:"👉",d:"Determinantes demostrativos",qs:[
+   DEMQ("📖",0,"___ libro (cerca)","este",["ese","aquel"]),
+   DEMQ("🎸",1,"___ guitarra (a media distancia)","esa",["esta","aquella"]),
+   DEMQ("⛰️⛰️",2,"___ montañas (lejos)","aquellas",["estas","esas"]),
+   DEMQ("🐦🐦",0,"___ pájaros (cerca)","estos",["esos","aquellos"]),
+   DEMQ("🌸",2,"___ flor (lejos)","aquella",["esta","esa"]),
+   DEMQ("🖊️🖊️",1,"___ plumas (a media distancia)","esas",["estas","aquellas"]),
+   DEMQ("🎹",0,"___ piano (cerca)","este",["ese","aquel"])]},
+  {id:"u3-pos",t:"Mío, tuyo, nuestro",e:"🧺",d:"Determinantes posesivos",qs:[
+   Q("«Yo tengo un libro con poemas de Lorca. ___ libro es un tesoro.»",["Mi","Tu","Nuestro"],"Yo → mi."),
+   Q("«Nosotros limpiamos ___ clase.»",["nuestra","vuestra","mi"],"Nosotros → nuestra (clase es femenino)."),
+   Q("«Tú guardas ___ lápices en el estuche.»",["tus","mis","sus"],"Tú → tus (lápices es plural)."),
+   Q("«Vosotros preparáis ___ función de teatro.»",["vuestra","nuestra","tu"],"Vosotros → vuestra."),
+   Q("«Marta ensaya ___ papel todos los días.»",["su","mi","tu"],"El papel es de Marta (ella) → su."),
+   Q("«Los niños leen ___ poemas en voz alta.»",["sus","su","tus"],"Poemas es plural → sus."),
+   ...CL(["Un poseedor","Varios poseedores"],[
+   ["mi",0,"Una sola persona: yo."],["nuestro",1,"Varias personas: nosotros."],["tu",0,"Una persona: tú."],["vuestra",1,"Varias personas: vosotros."]],t=>"El posesivo «"+t+"» indica...")]},
+  {id:"u3-art",t:"¿Arte o burla?",e:"🤝",d:"La caricatura y el respeto",qs:[...CL(["Arte y cariño","Burla o prejuicio"],[
+   ["Dibujo a mi profe con la nariz enorme para que toda la clase se ría de ella.",1,"Se ríen DE una persona sin su permiso: es burla y puede hacer daño."],
+   ["Dibujo a mi abuelo con un bigote gigante en una tarjeta de cumpleaños. Él se ríe y la pega en la nevera.",0,"Hay cariño y la persona retratada también se divierte."],
+   ["Cada día llaman «gordito» a un compañero en el patio, aunque a él le duele.",1,"Un mote que hace daño es acoso, aunque se diga «de broma»."],
+   ["Dibujamos a nuestros amigos como superhéroes exagerando lo que mejor hacen, y les encanta.",0,"Exagerar cualidades con respeto es humor sano."],
+   ["Un niño imita cómo habla otro compañero para que todos se rían y el otro se pone triste.",1,"Si a la otra persona le duele, es burla."],
+   ["Hago una caricatura de mí mismo con orejas de elefante porque me hace gracia.",0,"Reírte de ti con tu permiso no hace daño a nadie."]],t=>"¿Arte o burla? "+t),
+   Q("Si ves que se burlan de alguien, ¿qué puedes hacer?",["decir «eso no tiene gracia», acompañar a esa persona y avisar a un adulto","reírte para no quedar mal","grabarlo y compartirlo"],"Tu palabra puede frenar una burla."),
+   Q("Lorca sufrió intolerancia por ser como era y pensar como pensaba. ¿Qué podemos aprender?",["que hay que respetar a todas las personas, aunque sean o piensen distinto","que hay que reírse de quien es diferente","que da igual cómo se trate a los demás"],"Las palabras pueden construir o destruir: usarlas con respeto es la mejor herramienta para convivir.")]},
+  {id:"u3-tea",t:"Actores de la palabra",e:"🎬",d:"Teatro, voz y cuerpo",qs:[
+   Q("Para mostrar MIEDO en el escenario usas...",["voz bajita y temblorosa, hombros encogidos","voz muy fuerte y brazos en jarras","voz lenta y sonrisa grande"],"El cuerpo y la voz cuentan la emoción."),
+   Q("Para mostrar ALEGRÍA usas...",["voz clara y rápida, gestos abiertos","voz muy lenta y cabeza baja","un susurro con el ceño fruncido"],"Alegría: energía y gestos abiertos."),
+   Q("Para mostrar TRISTEZA usas...",["voz suave y lenta, mirada baja","voz muy rápida y saltando","voz de trueno"],"Tristeza: ritmo lento y voz suave."),
+   Q("Para mostrar ENFADO sin hacer daño a nadie usas...",["voz firme y ceño fruncido, sin gritar a un compañero","voz dulce y sonrisa","voz bajita y manos en los bolsillos"],"En el teatro se finge: ¡nadie sale herido!"),
+   Q("Cuando otro actor habla, tú...",["escuchas con atención y esperas tu turno","hablas a la vez","miras al techo"],"La escucha activa es la mitad del teatro."),
+   Q("En un texto de teatro, lo que indica cómo moverse o hablar se llama...",["acotación","estrofa","moraleja"],"Suele ir entre paréntesis y en cursiva."),
+   Q("Una obra de teatro se divide en...",["actos y escenas","capítulos y párrafos","versos y estrofas"],"Teatro: actos y escenas.")]},
+  {id:"u3-fam",t:"Cofres de palabras",e:"🗃️",d:"Simples, derivadas y compuestas",lvl:2,type:"bins",bins:["Simple","Derivada","Compuesta"],items:[
+   ["teatro",0,"No se puede dividir en partes con significado: simple."],["luna",0,"Palabra simple."],["pluma",0,"Palabra simple."],["balcón",0,"Palabra simple."],
+   ["zapatero",1,"zapato + -ero: derivada."],["librería",1,"libro + -ería: derivada."],["guitarrista",1,"guitarra + -ista: derivada."],["ratoncito",1,"ratón + -cito: derivada."],
+   ["girasol",2,"gira + sol: compuesta."],["parabrisas",2,"para + brisas: compuesta."],["sacacorchos",2,"saca + corchos: compuesta."],["pasatiempo",2,"pasa + tiempo: compuesta."]]},
+  {id:"u3-pri",t:"La palabra primitiva",e:"🌱",d:"¿De qué palabra viene cada una?",lvl:2,type:"type",items:[
+   {q:"¿De qué palabra viene «librería»?",a:["libro"],why:"libro + -ería."},
+   {q:"¿De qué palabra viene «florista»?",a:["flor"],why:"flor + -ista."},
+   {q:"¿De qué palabra viene «zapatería»?",a:["zapato"],why:"zapato + -ería."},
+   {q:"¿De qué verbo viene «cantante»?",a:["cantar"],why:"cant- + -ante."},
+   {q:"¿De qué palabra viene «ratoncito»?",a:["ratón"],why:"ratón + -cito."},
+   {q:"¿De qué palabra viene «pastelero»?",a:["pastel"],why:"pastel + -ero."},
+   {q:"¿De qué palabra viene «teatral»?",a:["teatro"],why:"teatr- + -al."},
+   {q:"¿De qué palabra viene «musical»?",a:["música"],why:"music- + -al."},
+   {q:"¿De qué palabra viene «guitarrista»?",a:["guitarra"],why:"guitarr- + -ista."}]},
+  {id:"u3-hcf",t:"Cofres: diptongo, triptongo o hiato",e:"🗃️",d:"Clasifica palabras con vocales juntas",lvl:3,type:"bins",bins:["Diptongo","Triptongo","Hiato"],items:[
+   ["cielo",0,"cie-lo: «ie» (cerrada + abierta) en la misma sílaba."],["ruido",0,"rui-do: «ui» en la misma sílaba."],["peine",0,"pei-ne: «ei» en la misma sílaba."],["guion",0,"guion: «io» en una sola sílaba."],
+   ["buey",1,"buey: «uey» son tres vocales en una sílaba."],["estudiáis",1,"es-tu-diáis: «iái» en una sílaba."],
+   ["poeta",2,"po-e-ta: dos vocales abiertas siempre se separan."],["leer",2,"le-er: dos vocales iguales se separan."],["baúl",2,"ba-úl: la «ú» es fuerte y rompe el diptongo."],["maíz",2,"ma-íz: la «í» es fuerte y rompe el diptongo."],["oído",2,"o-í-do: la «í» es fuerte."],["reír",2,"re-ír: la «í» es fuerte."]]},
+  {id:"u3-err",t:"Cazaerratas con Lorca",e:"🔎",d:"Tildes de diptongos e hiatos",lvl:3,type:"fix",text:"Federico {Garcia>García} Lorca amaba la {musica>música} y la {poesia>poesía}. De niño jugaba con títeres y, ya de mayor, llevó el {teatró>teatro} a plazas y pueblos. Viajó a otro {pais>país} y volvió con un {baul>baúl} lleno de recuerdos. {Tambien>También} escribió sobre el {rio>río}, la luna y el viento."},
+  {id:"u3-mul",t:"Marca todas las correctas",e:"☑️",d:"Retratos, adjetivos y hiatos",lvl:3,type:"multi",items:[
+   {q:"Marca TODAS las frases que son ETOPEYA (describen el carácter)",opts:[["Era generoso y siempre ayudaba a quien lo necesitaba.",true],["Tenía el pelo negro y los ojos oscuros.",false],["Se mostraba tímido al principio, pero luego contagiaba su alegría.",true],["Llevaba una chaqueta azul y una corbata roja.",false],["Soñaba con llevar el teatro a todos los pueblos.",true]],why:"La etopeya describe cómo es una persona por dentro."},
+   {q:"Marca TODAS las frases que son PROSOPOGRAFÍA (describen el físico)",opts:[["Era bajo y fuerte, con las manos grandes.",true],["Siempre decía la verdad.",false],["Tenía la nariz fina y las cejas muy pobladas.",true],["Era muy valiente.",false]],why:"La prosopografía describe el aspecto físico."},
+   {q:"En «Aquella tarde luminosa, el joven poeta recitó versos hermosos», marca TODOS los adjetivos",opts:[["luminosa",true],["joven",true],["hermosos",true],["recitó",false],["tarde",false]],why:"Recitó es un verbo y tarde un sustantivo."},
+   {q:"Marca TODAS las palabras con hiato",opts:[["poeta",true],["cielo",false],["leer",true],["ruido",false],["baúl",true]],why:"Cielo y ruido tienen diptongo."}]},
+  {id:"u3-hue1",t:"Completa: adjetivos y grados",e:"✍️",d:"Concordancia, comparativos y superlativos",lvl:3,type:"cloze",text:"Federico era un poeta {*alegre|alegro|alegra} y muy {*simpático|simpática|simpáticos}. Sus obras eran {*más famosas que|tan famoso que|más famosas como} las de muchos autores de su época, y sus poemas, {*tan hermosos como|más hermosos como|tan hermosas que} el mar, hacían soñar a las personas. Fue el poeta {*más|tan|mucho} admirado de su generación. Con La Barraca viajó por {*muchos|muchas|mucho} pueblos {*pequeños|pequeñas|pequeño} y {*lejanos|lejana|lejano}."},
+  {id:"u3-hue2",t:"Completa: demostrativos y posesivos",e:"✍️",d:"Cerca, lejos y de quién es",lvl:3,type:"cloze",text:"Lucía y yo ensayamos una obra de teatro. Yo llevo {*mi|tu|sus} guion en la mano y le digo a Lucía: «Coge {*ese|este|aquel} libro que tienes a tu lado: {*tus|mis|su} frases están en la página 3». Ella señala un cartel colgado en la pared del fondo: «¿Ves {*aquel|este|esos} cartel de allí? Lo ha pintado {*nuestra|vuestro|mis} clase». Entonces llega el profe y pregunta: «¿Ya habéis aprendido {*vuestros|nuestros|sus} papeles?»"},
+  {id:"u3-lec",t:"Comprensión: La Barraca llega al pueblo",e:"📖",d:"Lee el texto y responde",lvl:2,
+   text:"Era una tarde de verano de 1932 y en la plaza de un pueblo asturiano no cabía ni un alfiler. Los vecinos, con sus sillas de casa, esperaban el espectáculo. De un camión bajaron unos jóvenes con maletas, telones y trajes de colores: eran los actores de La Barraca, el teatro ambulante que Federico García Lorca dirigía junto a Eduardo Ugarte.\n\nFederico, un hombre de pelo oscuro, frente ancha y sonrisa enorme, saludaba a todos. Tenía fama de ser alegre, generoso y muy trabajador, y siempre repetía que el teatro debía llegar a todas las personas, incluso a las que nunca habían entrado en un teatro.\n\nCuando se encendieron los faroles, el pueblo entero guardó silencio. Al terminar la función, el aplauso se oyó hasta en el pueblo vecino.",
+   qs:[
+   Q("¿Quiénes eran los jóvenes que bajaron del camión?",["Los actores de La Barraca","Los vecinos del pueblo","Unos periodistas"],"Lo dice el primer párrafo."),
+   Q("La expresión «no cabía ni un alfiler» significa...",["que había muchísima gente","que se habían perdido los alfileres","que la plaza era muy pequeña"],"Es una expresión figurada."),
+   Q("El segundo párrafo describe a Federico. Es...",["un retrato (físico y carácter)","solo una prosopografía","una caricatura"],"Cuenta cómo es por fuera y por dentro."),
+   Q("¿Qué quería Federico con su teatro?",["Que llegara a todas las personas","Ganar mucho dinero","Actuar solo en Madrid"],"Segundo párrafo."),
+   Q("«Ambulante» significa...",["que va de un lugar a otro","que está siempre quieto","que es muy antiguo"],"Un teatro ambulante viaja."),
+   Q("¿Qué valor transmite el texto?",["Que la cultura debe estar al alcance de todos","Que el teatro es solo para ricos","Que los pueblos no necesitan teatro"],"Es la idea central."),
+   Q("En «con sus sillas de casa», «sus» es un determinante...",["posesivo","demostrativo","indefinido"],"Indica a quién pertenecen las sillas."),
+   Q("El texto pertenece al género...",["narrativo","lírico","dramático"],"Un narrador cuenta una escena.")]},
+  {id:"u3-act",t:"Cofres del teatro",e:"🎭",d:"Las partes de un texto dramático",lvl:2,type:"bins",bins:["Acotación","Diálogo","Personaje","Acto o escena"],items:[
+   ["(Entra corriendo y mira a todos lados.)",0,"Está entre paréntesis y dice qué hace el actor: acotación."],
+   ["¡Pero qué me dices, niño! ¿Dónde has estado?",1,"Es lo que dice un personaje: diálogo."],
+   ["LUNA.-",2,"Indica quién habla: personaje."],
+   ["ACTO I",3,"Divide la obra en partes grandes: acto."],
+   ["(Se apaga la luz poco a poco.)",0,"Indica un efecto de luz: acotación."],
+   ["Mañana ensayaremos otra vez, ¿te parece?",1,"Habla un personaje: diálogo."],
+   ["ZAPATERA.-",2,"Nombre del personaje que va a hablar."],
+   ["ESCENA 2",3,"Divide el acto en partes más pequeñas: escena."],
+   ["(Suena una guitarra a lo lejos.)",0,"Describe un sonido de la escena: acotación."],
+   ["No te preocupes, yo me encargo de todo.",1,"Es una línea de diálogo."]]},
+  {id:"u3-dic",t:"Dictado de Lorca",e:"🎧",d:"Escucha y escribe sin faltas",lvl:3,type:"dictado",items:[
+   {t:"Federico García Lorca nació en un pueblo de Granada."},
+   {t:"La Barraca llevó el teatro a plazas y pueblos de toda España."},
+   {t:"Aquellos poetas jóvenes admiraban su música y su poesía."}]},
+  {id:"u3-boss",t:"Jefe final: el Telón Enigmático",e:"👹",d:"10 preguntas mezcladas de toda la unidad · 3 vidas",lvl:3,boss:true,type:"boss"}
+ ],
+ tools:[
+  {id:"u3-retr",t:"Retratista",e:"🎨",d:"Escribe un retrato con físico y carácter",run:(u,t)=>formTool(u,t)},
+  {id:"u3-voz",t:"Teatro de voces",e:"🗣️",d:"Dale voz a una frase con emociones",run:(u,t)=>voz(u,t)},
+  {id:"u3-gac",t:"La gaceta literaria",e:"📰",d:"Tu portada dedicada a Lorca",run:(u,t)=>formTool(u,t)}]},
+
+/* ---------- UP4 ---------- */
+{id:"u4",n:4,color:"#1f6fd6",e:"🌍",badge:"Corresponsal viajero/a 🌍",
+ title:"Viajar para contar: los destinos de Rosa María Calaf",short:"Noticias, bulos y crónicas",dates:"30 nov – 18 dic",range:["2026-11-30","2026-12-18"],
+ intro:"Rosa María Calaf es una periodista española que fue corresponsal de TVE en varios países: viajó para contar lo que pasaba en el mundo con curiosidad y respeto. ¿Te atreves a distinguir una noticia de un bulo y a escribir tu primera crónica?",
+ product:"¿En qué lugar del mundo nos vemos? Mi primera crónica viajera",
+ games:[
+  {id:"u4-bul",t:"¿Noticia o bulo?",e:"🔎",d:"Detective de la información",qs:[...CL(["Noticia fiable","Bulo"],[
+   ["¡URGENTE! Mañana no hay cole en toda España. Comparte este mensaje con 10 amigos o tendrás mala suerte.",1,"Alarma, pide compartir con miedo y no cita ninguna fuente."],
+   ["El colegio inaugura la nueva biblioteca el jueves a las 11:00. Lo explica la directora en un comunicado oficial del centro.",0,"Dice qué, cuándo y quién lo cuenta, y viene de una fuente oficial."],
+   ["Un científico que no dice su nombre asegura que comer chicle de fresa da superpoderes. No hay fecha ni foto.",1,"Fuente anónima, nada comprobable y un titular exagerado."],
+   ["Un periódico local informa de que el parque cerrará por obras del 1 al 15 de diciembre y cita al concejal responsable.",0,"Da fechas, nombra a la persona responsable y se puede comprobar."],
+   ["Mensaje reenviado mil veces: «Dicen que un famoso ha desaparecido, mi primo lo sabe».",1,"«Dicen que» y «mi primo lo sabe» no son fuentes."],
+   ["Un equipo de científicos publica un estudio sobre una nueva rana en la selva y varios medios lo confirman.",0,"Hay autores, un estudio y otros medios que lo confirman."]],t=>"¿Qué es esto? "+t),
+   Q("Antes de compartir una noticia, ¿qué debes comprobar?",["la fuente, la fecha y si otros medios lo cuentan","cuántos «me gusta» tiene","si lleva muchas mayúsculas y emojis"],"Un buen reportero comprueba antes de contar.")]},
+  {id:"u4-par",t:"Anatomía de una noticia",e:"🗞️",d:"Partes y las preguntas clave",qs:[...CL(["Titular","Entradilla","Cuerpo","Pie de foto"],[
+   ["Frase grande y llamativa que dice de qué va la noticia.",0,"Es el titular."],
+   ["Primer párrafo: resume lo más importante (qué, quién, cuándo, dónde).",1,"Es la entradilla."],
+   ["Explica los detalles, con datos y citas de personas.",2,"Es el cuerpo."],
+   ["Frase corta bajo la imagen que explica qué se ve.",3,"Es el pie de foto."]],t=>"¿Qué parte de la noticia es? "+t),
+   ...CL(["¿Qué pasó?","¿Quién?","¿Cuándo?","¿Dónde?"],[
+   ["El lunes",2,"Indica el tiempo: ¿cuándo?"],
+   ["los alumnos de 5.º",1,"Son los protagonistas: ¿quién?"],
+   ["visitaron el museo",0,"Es lo que ocurrió: ¿qué?"],
+   ["de Gijón",3,"Indica el lugar: ¿dónde?"]],t=>"En «El lunes, los alumnos de 5.º visitaron el museo de Gijón.», ¿a qué pregunta responde «"+t+"»?")]},
+  {id:"u4-gen",t:"Noticia, reportaje, opinión o crónica",e:"📰",d:"Géneros periodísticos",qs:CL(["Noticia","Reportaje","Artículo de opinión","Crónica"],[
+   ["Cuenta un hecho reciente de forma breve y objetiva: qué, quién, cuándo y dónde.",0,"Noticia."],
+   ["Investiga un tema a fondo con entrevistas, datos y fotografías.",1,"Reportaje."],
+   ["La autora da su opinión sobre un tema y explica sus razones.",2,"Artículo de opinión."],
+   ["La corresponsal cuenta lo que ve y vive en un viaje, en orden y en primera persona.",3,"Crónica: como las de Rosa María Calaf."],
+   ["«¿Por qué creo que hay que plantar más árboles en el patio?»",2,"Opinión: el título ya anuncia un punto de vista."],
+   ["«Mi viaje a Marrakech: lo que vi, olí y escuché»",3,"Crónica: cuenta una experiencia vivida."],
+   ["«El colegio gana el concurso de cuentos»",0,"Noticia: informa de un hecho."]],t=>"¿Qué tipo de texto es? "+t)},
+  {id:"u4-pre",t:"Prefijos y sufijos",e:"🧬",d:"Palabras que se construyen",qs:[
+   Q("¿Qué palabra tiene un PREFIJO?",["reescribir","escritor","escritura"],"re- va al principio. En escritor y escritura el añadido va al final (sufijo)."),
+   Q("El prefijo «pre-» significa «antes». ¿Qué es la «prehistoria»?",["Lo que pasó antes de la historia escrita","Una historia muy larga","La historia de los pájaros"],"pre- = antes."),
+   Q("¿Qué sufijo tiene «viajero»?",["-ero","vi-","-aj"],"viaje + -ero = el que viaja."),
+   Q("El prefijo «in-» en «inútil» indica...",["negación (no útil)","repetición","tamaño"],"in- = no."),
+   Q("El sufijo «-ito» en «ratoncito» forma un...",["diminutivo (más pequeño)","aumentativo (más grande)","verbo"],"ratón → ratoncito."),
+   Q("«Rehacer» significa...",["hacer otra vez","hacer antes","no hacer"],"re- = otra vez."),
+   Q("El prefijo «tele-» significa «lejos». ¿Qué es la «televisión»?",["ver cosas desde lejos","una visión muy pequeña","un tipo de ventana"],"tele (lejos) + visión."),
+   Q("El sufijo «-ista» en «periodista» indica...",["una persona que se dedica a algo","un lugar","una cantidad"],"periodista, artista, pianista...")]},
+  {id:"u4-sin",t:"Sintagma nominal y determinantes",e:"🧱",d:"Núcleo, numerales e indefinidos",qs:[
+   Q("En «los tres viajeros cansados», el núcleo es...",["viajeros","tres","cansados"],"El núcleo es el sustantivo; el resto lo acompaña."),
+   Q("En «muchas ciudades lejanas», el núcleo es...",["ciudades","muchas","lejanas"],"Ciudades es el sustantivo."),
+   Q("En «un mapa antiguo», el núcleo es...",["mapa","un","antiguo"],"Mapa es el sustantivo."),
+   Q("En «tres maletas azules», «tres» es un determinante...",["numeral","indefinido","posesivo"],"Indica una cantidad exacta."),
+   Q("En «algunos periodistas viajan mucho», «algunos» es un determinante...",["indefinido","numeral","demostrativo"],"Indica una cantidad no exacta."),
+   Q("En «mis dos amigas», «dos» es un determinante...",["numeral","posesivo","indefinido"],"Dos es una cantidad exacta (mis es el posesivo)."),
+   Q("En «varios países», «varios» es un determinante...",["indefinido","numeral","demostrativo"],"Cantidad no exacta."),
+   Q("En «ningún bulo», «ningún» es un determinante...",["indefinido","numeral","posesivo"],"Indica cantidad nula, no exacta."),
+   Q("El núcleo de un sintagma nominal es siempre un...",["sustantivo","verbo","adverbio"],"Núcleo = sustantivo (o pronombre).")]},
+  {id:"u4-til",t:"Tildes en los titulares",e:"📰",d:"Normas generales de acentuación",qs:[
+   ["camión","camion","Aguda acabada en -n: lleva tilde."],
+   ["lápiz","lapiz","Llana acabada en consonante que no es n ni s: lleva tilde."],
+   ["árbol","arbol","Llana acabada en -l: lleva tilde."],
+   ["también","tambien","Aguda acabada en -n: lleva tilde."],
+   ["fácil","facil","Llana acabada en -l: lleva tilde."],
+   ["móvil","movil","Llana acabada en -l: lleva tilde."],
+   ["mesa","mésa","Llana acabada en vocal: NO lleva tilde."],
+   ["pájaro","pajaro","Esdrújula: siempre lleva tilde."],
+   ["último","ultimo","Esdrújula: siempre lleva tilde."]].map(([c,w,why])=>Q("Titular de hoy: ¿qué palabra está bien escrita?",[c,w],why))},
+  {id:"u4-snt",t:"Anatomía del sintagma nominal",e:"🧬",d:"Determinante, núcleo y adjetivo",lvl:3,type:"tag",cats:["Determinante","Núcleo (sustantivo)","Adjetivo"],prompt:"Analiza cada sintagma nominal: ¿qué papel hace cada palabra?",items:[
+   {toks:[["Los",0],["tres",0],["corresponsales",1],["cansados",2]],note:"«Los» es artículo y «tres» numeral: los dos son determinantes."},
+   {toks:[["Algunas",0],["ciudades",1],["lejanas",2]],note:"«Algunas» es un determinante indefinido."},
+   {toks:[["Aquel",0],["periodista",1],["famoso",2]],note:"«Aquel» es un determinante demostrativo."},
+   {toks:[["Mis",0],["dos",0],["viejas",2],["maletas",1]],note:"Mis (posesivo) y dos (numeral) son determinantes; el adjetivo puede ir antes del núcleo."},
+   {toks:[["Muchos",0],["mapas",1],["antiguos",2]],note:"«Muchos» es un determinante indefinido."},
+   {toks:[["El",0],["pequeño",2],["avión",1],["rojo",2]],note:"Un sintagma nominal puede tener varios adjetivos."}]},
+  {id:"u4-sen",t:"Marca todas las correctas",e:"☑️",d:"Bulos y partes de una noticia",lvl:3,type:"multi",items:[
+   {q:"Marca TODAS las señales de que un mensaje puede ser un bulo",opts:[["Pide que lo reenvíes a todos tus contactos",true],["No dice quién lo escribe ni cuándo",true],["Usa MAYÚSCULAS y muchos signos de exclamación para asustarte",true],["Cita una fuente oficial y se puede comprobar",false],["Otros medios fiables cuentan lo mismo",false]],why:"Presión, anonimato y alarma son señales de bulo."},
+   {q:"Antes de compartir una noticia, marca TODO lo que debes hacer",opts:[["Buscar la fuente original",true],["Mirar la fecha",true],["Comparar con otros medios fiables",true],["Fijarme solo en los «me gusta»",false]],why:"Que algo tenga muchos «me gusta» no lo hace verdadero."},
+   {q:"Marca TODAS las partes de una noticia",opts:[["Titular",true],["Entradilla",true],["Moraleja",false],["Pie de foto",true],["Acotación",false]],why:"La moraleja es de la fábula y la acotación del teatro."},
+   {q:"Marca TODO lo que debe responder la entradilla",opts:[["¿Qué ha pasado?",true],["¿Quién ha sido?",true],["¿Cuándo y dónde?",true],["¿Cuánto cuesta el periódico?",false]],why:"La entradilla resume lo esencial: qué, quién, cuándo y dónde."}]},
+  {id:"u4-pcf",t:"Cofres: prefijo o sufijo",e:"🗃️",d:"¿Va al principio o al final de la palabra?",lvl:2,type:"bins",bins:["Prefijo (al principio)","Sufijo (al final)"],prompt:"Estos elementos se añaden a una palabra. ¿Van al principio (prefijo) o al final (sufijo)?",items:[
+   ["re (otra vez)",0,"Rehacer: va delante."],["des (lo contrario)",0,"Deshacer: va delante."],["in (no)",0,"Inútil: va delante."],["pre (antes)",0,"Prehistoria: va delante."],["tele (lejos)",0,"Televisión: va delante."],["bi (dos)",0,"Bicolor: va delante."],
+   ["ero (el que trabaja con algo)",1,"Viajero: va detrás."],["ista (persona que se dedica a algo)",1,"Pianista: va detrás."],["ito (pequeño)",1,"Ratoncito: va detrás."],["dad (cualidad)",1,"Bondad: va detrás."],["ción (acción)",1,"Narración: va detrás."],["ería (lugar donde se vende)",1,"Librería: va detrás."]]},
+  {id:"u4-for",t:"Forma la palabra",e:"🧬",d:"Añade el prefijo o el sufijo",lvl:3,type:"type",items:[
+   {q:"Añade el prefijo «re-» a «hacer».",a:["rehacer"],why:"re- = otra vez."},
+   {q:"Añade el prefijo «des-» a «hacer».",a:["deshacer"],why:"des- = lo contrario."},
+   {q:"Añade el prefijo «in-» a «útil».",a:["inútil"],why:"in- = no."},
+   {q:"Añade el prefijo «pre-» a «historia».",a:["prehistoria"],why:"pre- = antes."},
+   {q:"Añade el prefijo «tele-» a «visión».",a:["televisión"],why:"tele- = lejos."},
+   {q:"Añade el prefijo «bi-» a «color».",a:["bicolor"],why:"bi- = dos."},
+   {q:"Añade el sufijo «-ero» a «viaje».",a:["viajero"],why:"Se pierde la -e: viaj- + -ero."},
+   {q:"Añade el sufijo «-ista» a «piano».",a:["pianista"],why:"Se pierde la -o: pian- + -ista."},
+   {q:"Añade el sufijo «-ería» a «libro».",a:["librería"],why:"libr- + -ería."},
+   {q:"Forma el diminutivo de «ratón» con el sufijo «-cito».",a:["ratoncito"],why:"raton- + -cito."}]},
+  {id:"u4-err",t:"Cazaerratas de la noticia",e:"🔎",d:"Mayúsculas y tildes en una noticia",lvl:3,type:"fix",text:"{el>El} {Lunes>lunes}, los alumnos de quinto visitaron el {Museo>museo} de {gijón>Gijón}. {la>La} profesora {marta>Marta} {lopez>López} explicó que quieren {tambien>también} escribir una {cronica>crónica}. Un alumno dijo: «Ha sido un día {increible>increíble}»."},
+  {id:"u4-ord",t:"Ordena la crónica",e:"✈️",d:"Las partes de una crónica viajera",lvl:2,type:"order",prompt:"Coloca las partes de esta crónica en el orden correcto.",
+   items:["Titular: Un día entre colores y olores en Marrakech","Lugar y fecha: Marrakech, 12 de diciembre","Entradilla: Hoy he llegado a la plaza Yemaa el Fna, donde mil colores y olores me han recibido.","Relato: Primero probé té con menta; después escuché a los cuentacuentos; por último compré una lámpara.","Opinión: Lo que más me ha sorprendido es la amabilidad de la gente.","Despedida: Desde Marrakech, para el cole, me despido hasta la próxima."],
+   why:"Una crónica lleva titular, lugar y fecha, entradilla, relato en orden, opinión personal y despedida."},
+  {id:"u4-lec",t:"Comprensión: carta desde Nueva Delhi",e:"📖",d:"Lee la crónica y responde",lvl:2,
+   text:"Nueva Delhi, 3 de diciembre. Cuando bajé del avión, lo primero que noté fue el olor: una mezcla de especias, humo y flores. En las calles había tantos tuk-tuks de colores que parecía un mar amarillo y verde. Un niño me ofreció una flor y me preguntó, sonriendo, de dónde venía. «De España», le dije. «¡Ah, el país del fútbol!», contestó.\n\nDurante mi viaje como corresponsal he aprendido algo importante: para contar bien un lugar hay que escuchar a quienes viven en él. Por eso hoy he preguntado a cinco personas qué es lo que más les gusta de su ciudad. Tres hablaron de la comida, una del río y otra de su familia.\n\nDesde Nueva Delhi, para el cole, os saluda vuestra corresponsal.",
+   qs:[
+   Q("¿Desde qué ciudad escribe la corresponsal?",["Nueva Delhi","Madrid","Marrakech"],"Aparece al principio del texto."),
+   Q("¿Qué género periodístico es este texto?",["Una crónica","Una noticia","Un artículo de opinión"],"Cuenta en primera persona y en orden lo que vive en un viaje."),
+   Q("¿Qué sentido usa en «lo primero que noté fue el olor»?",["El olfato","El gusto","El oído"],"Olor → olfato."),
+   Q("¿A cuántas personas preguntó y cuántas hablaron de la comida?",["Preguntó a cinco; tres hablaron de la comida","Preguntó a tres; cinco hablaron de la comida","Preguntó a cinco; una habló de la comida"],"Tres de cinco personas."),
+   Q("¿Qué aprendió la corresponsal?",["Que para contar bien un lugar hay que escuchar a quienes viven en él","Que hay que viajar con mucha prisa","Que nadie quiere hablar con los periodistas"],"Segundo párrafo."),
+   Q("Un corresponsal es...",["un periodista que cuenta lo que pasa desde otro lugar","un tipo de avión","una persona que reparte cartas"],"Corresponsal: informa desde fuera de su sede."),
+   Q("En «tantos tuk-tuks de colores», «tantos» es un determinante...",["indefinido","numeral","posesivo"],"Indica una cantidad no exacta."),
+   Q("«Nueva Delhi, 3 de diciembre» sirve para indicar...",["el lugar y la fecha desde donde se escribe","el título de la crónica","la despedida"],"Es la línea de lugar y fecha.")]},
+  {id:"u4-hue",t:"Completa la noticia",e:"✍️",d:"Prefijos, sufijos, numerales y demostrativos",lvl:3,type:"cloze",text:"El colegio celebró ayer la Semana del Periodismo. {*Los|Las|El} alumnos de quinto {*re|pre|in}escribieron sus borradores hasta mejorarlos. Entrevistaron a {*dos|ningún|ninguna} vecinos: la panadera y el cartero. Una {*periodista|periodismo|periodístico} de verdad visitó el cole y les dio consejos. «{*Este|Ese|Aquel} es el mejor día de mi vida», dijo un alumno, señalando el mural que tenía a su lado. Fue un día {*inolvidable|inolvidáble|inólvidable}. {*También|Tambien|Tambíen} hubo un taller de radio y el público quedó {*asombrado|aburrido|dormido} por lo bien que lo hicieron."},
+  {id:"u4-5w",t:"Parejas de la noticia",e:"🧲",d:"Las preguntas clave y los prefijos",lvl:2,type:"match",rounds:[
+   {t:"Une cada pregunta con su respuesta: «El lunes, los alumnos de 5.º visitaron el museo de Gijón para preparar su crónica»",pairs:[["¿Qué?","Visitaron el museo"],["¿Quién?","Los alumnos de 5.º"],["¿Cuándo?","El lunes"],["¿Dónde?","En Gijón"],["¿Para qué?","Para preparar su crónica"]]},
+   {t:"Une cada prefijo con su significado",pairs:[["pre-","antes"],["re-","otra vez"],["in-","no"],["tele-","lejos"],["bi-","dos"],["des-","lo contrario"]]}]},
+  {id:"u4-dic",t:"Dictado del corresponsal",e:"🎧",d:"Escucha y escribe sin faltas",lvl:3,type:"dictado",items:[
+   {t:"Rosa María Calaf fue corresponsal de TVE en varios países."},
+   {t:"Una buena periodista comprueba la información antes de publicarla."},
+   {t:"Los bulos se extienden rápidamente por internet."}]},
+  {id:"u4-sil",t:"Laboratorio de sílabas",e:"🧪",d:"Sílabas, tónica, clase y tilde, paso a paso",lvl:3,type:"syl",words:[
+   {w:"corresponsal",syl:["co","rres","pon","sal"],ton:3},
+   {w:"periódico",syl:["pe","rió","di","co"],ton:1},
+   {w:"crónica",syl:["cró","ni","ca"],ton:0},
+   {w:"reportaje",syl:["re","por","ta","je"],ton:2},
+   {w:"información",syl:["in","for","ma","ción"],ton:3},
+   {w:"móvil",syl:["mó","vil"],ton:0}]},
+  {id:"u4-boss",t:"Jefe final: el Rey de los Bulos",e:"👹",d:"10 preguntas mezcladas de toda la unidad · 3 vidas",lvl:3,boss:true,type:"boss"}
+ ],
+ tools:[{id:"u4-cro",t:"Mi crónica viajera",e:"✈️",d:"Escribe tu primera crónica desde cualquier lugar",run:(u,t)=>formTool(u,t)}]}
+];
+
+/* ============ configuración de las herramientas de escritura ============ */
+const sec=(h,t)=>t?`<p><b>${h}</b> ${nl(t)}</p>`:"";
+const CFG={
+"u2-pod":{
+ intro:"Escribe el guion de tu episodio. Pista: leído en voz alta debe durar entre 30 segundos y 2 minutos.",
+ fields:[
+  {id:"name",l:"🎙️ Nombre de tu pódcast",ph:"Ej.: Voces de la selva",def:""},
+  {id:"ep",l:"📻 Título del episodio",ph:"Ej.: Jane y los chimpancés"},
+  {id:"intro",l:"👋 Presentación",type:"area",ph:"¡Hola, bienvenidos a..."},
+  {id:"fact",l:"🦍 Dato curioso sobre Jane Goodall o los chimpancés",type:"area"},
+  {id:"q",l:"❓ Pregunta para los oyentes",type:"area"},
+  {id:"msg",l:"🌳 Mensaje por la biodiversidad",type:"area",ph:"Podemos ayudar a la naturaleza si..."},
+  {id:"bye",l:"👋 Despedida",type:"area"}],
+ preview:v=>`<h3>🎙️ ${nl(v.name)||"Mi pódcast"}</h3><p><i>Episodio: ${nl(v.ep)||"…"}</i></p>${sec("🎵 Entrada:",v.intro)}${sec("🦍 Dato curioso:",v.fact)}${sec("❓ Pregunta:",v.q)}${sec("🌳 Mensaje:",v.msg)}${sec("👋 Despedida:",v.bye)}`,
+ checks:v=>{const all=[v.intro,v.fact,v.q,v.msg,v.bye].join(" ");const w=tokens(all).length;const s=Math.round(w/2.3);
+  return[{ok:[v.intro,v.fact,v.q,v.msg,v.bye].every(x=>x.length>=15),t:"Tienes las 5 partes (presentación, dato, pregunta, mensaje y despedida)"},
+   {ok:s>=30&&s<=120,t:`Dura entre 30 s y 2 min (ahora, unos ${s} s)`},
+   {ok:/\b[A-ZÁÉÍÓÚÑ]{3,}\b/.test(all),t:"Incluyes una sigla o acrónimo (ONU, ONG, UNESCO…)"}];},
+ text:v=>[v.name,v.ep,v.intro,v.fact,v.q,v.msg,v.bye].filter(Boolean).join(". "),
+ extraBtns:`<button class="btn" id="bSpeak" type="button">🔊 Leer en voz alta</button><button class="btn" id="bSw" type="button">⏱️ Cronómetro</button><span class="chip" id="swOut">0:00</span>`,
+ extra:(root,get,cfg)=>{let tm=null,t0=0;
+  $("#bSpeak",root).onclick=()=>{if(!speak(cfg.text(get())))toast("Tu navegador no tiene voz: ¡léelo tú!");};
+  $("#bSw",root).onclick=function(){if(tm){clearInterval(tm);tm=null;this.textContent="⏱️ Cronómetro";}else{t0=Date.now();this.textContent="⏹️ Parar";tm=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$("#swOut",root).textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");},250);}};}},
+"u3-retr":{
+ intro:"Escribe un retrato: primero cómo es por fuera (prosopografía) y luego cómo es por dentro (etopeya). Pulsa las palabras mágicas para añadirlas.",
+ fields:[
+  {id:"who",l:"👤 ¿A quién retratas?",def:"Federico García Lorca"},
+  {id:"fis",l:"👀 Prosopografía: ¿cómo es por fuera?",type:"area",rows:4,ph:"Tenía el pelo... Sus ojos eran... Esta frente..."},
+  {id:"car",l:"💛 Etopeya: ¿cómo es por dentro?",type:"area",rows:4,ph:"Era muy... Siempre... Su sonrisa..."}],
+ chips:[{l:"Para lo físico",to:"fis",w:["moreno","rizado","ancho","brillante","oscuro","alto","sonriente","delgado","expresivo"]},{l:"Para el carácter",to:"car",w:["alegre","generoso","simpático","soñador","creativo","sensible","valiente","cariñoso","curioso"]},{l:"Determinantes",to:"car",w:["este","esa","aquel","su","sus","mi","nuestro"]}],
+ preview:v=>`<h3>🎨 Retrato de ${nl(v.who)||"…"}</h3><p>${nl(v.fis)}</p><p>${nl(v.car)}</p>`,
+ checks:v=>{const all=v.fis+" "+v.car;const n=countAdj(all);return[
+  {ok:v.fis.length>=30,t:"Describes su aspecto físico (prosopografía)"},
+  {ok:v.car.length>=30,t:"Describes su carácter (etopeya)"},
+  {ok:n>=5,t:`Usas al menos 5 adjetivos (llevas ${n})`},
+  {ok:hasAny(all,DEM)||hasAny(all,POS),t:"Usas un demostrativo (este, esa, aquel…) o un posesivo (su, mi…)"}];}},
+"u3-gac":{
+ intro:"Monta tu portada de periódico dedicada a Lorca. Rellena cada sección con tus ideas.",
+ fields:[
+  {id:"paper",l:"📰 Nombre del periódico",def:"La Gaceta Literaria"},
+  {id:"head",l:"🔥 Titular principal",ph:"Ej.: Lorca lleva el teatro a la plaza"},
+  {id:"qq",l:"🎤 Entrevista imaginaria: pregunta a Lorca",ph:"¿Por qué llevas el teatro a los pueblos?"},
+  {id:"aa",l:"🗣️ Respuesta de Lorca",type:"area"},
+  {id:"play",l:"🎭 Reseña: obra de teatro",ph:"Ej.: La zapatera prodigiosa"},
+  {id:"stars",l:"⭐ Puntuación",type:"select",opts:["⭐⭐⭐⭐⭐","⭐⭐⭐⭐","⭐⭐⭐","⭐⭐","⭐"]},
+  {id:"rev",l:"✍️ Tu reseña",type:"area"},
+  {id:"chron",l:"🚚 Crónica: La Barraca en Asturias (Grado, Avilés, Oviedo, Gijón, Cangas de Onís)",type:"area"},
+  {id:"op",l:"💬 Opinión: ¿por qué el teatro y la poesía son para todos?",type:"area"}],
+ chips:[{l:"Para escribir mejor",to:"rev",w:["emocionante","divertida","mágica","sorprendente","inolvidable","este","aquella","sus"]}],
+ preview:v=>`<div class="news"><h2>${nl(v.paper)||"La Gaceta"}</h2><p style="text-align:center;margin:4px 0"><i>Edición especial Lorca · ${new Date().toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"})}</i></p><h3 style="font-size:1.4rem;margin:8px 0">${nl(v.head)||"Titular…"}</h3><div class="cols">${v.qq||v.aa?`<p><b>🎤 Entrevista:</b><br>— ${nl(v.qq)}<br>— ${nl(v.aa)}</p>`:""}${v.play||v.rev?`<p><b>🎭 ${nl(v.play)||"Reseña"}</b> ${esc(v.stars)}<br>${nl(v.rev)}</p>`:""}${sec("🚚 Crónica:",v.chron)}${sec("💬 Opinión:",v.op)}</div></div>`,
+ checks:v=>[
+  {ok:v.head.length>=10,t:"Tienes un titular llamativo"},
+  {ok:v.qq.length>=10&&v.aa.length>=20,t:"La entrevista tiene pregunta y respuesta"},
+  {ok:v.play.length>=3&&v.rev.length>=40,t:"La reseña nombra la obra y la valora"},
+  {ok:v.chron.length>=40,t:"Has escrito la crónica de La Barraca"},
+  {ok:v.op.length>=40,t:"Has escrito tu opinión con razones"},
+  {ok:countAdj(Object.values(v).join(" "))>=3,t:"Usas al menos 3 adjetivos"}]},
+"u4-cro":{
+ intro:"Eres corresponsal. ¿Desde qué lugar del mundo escribes? ¡Usa los sentidos y cuenta lo que ves, oyes y aprendes!",
+ fields:[
+  {id:"rep",l:"🧑‍💼 Tu nombre de corresponsal"},
+  {id:"place",l:"📍 Lugar desde el que escribes",ph:"Ej.: Marrakech, Marruecos"},
+  {id:"head",l:"🔥 Titular de tu crónica"},
+  {id:"lead",l:"📌 Entradilla (¿qué, quién, cuándo y dónde?)",type:"area"},
+  {id:"see",l:"👀 Lo que veo",type:"area"},
+  {id:"hear",l:"👂 Lo que oigo y huelo",type:"area"},
+  {id:"per",l:"🗣️ Una persona que conozco",type:"area"},
+  {id:"lea",l:"💡 Lo que he aprendido",type:"area"},
+  {id:"bye",l:"👋 Despedida",ph:"Desde aquí, para el colegio, me despido..."}],
+ chips:[{l:"Palabras con cantidad",to:"see",w:["dos","tres","cinco","muchos","algunos","varios","todos","ningún"]},{l:"Adjetivos viajeros",to:"see",w:["lejano","colorido","ruidoso","fascinante","increíble","sorprendente","amistoso","enorme"]}],
+ preview:v=>`<h3>✈️ ${nl(v.head)||"Titular…"}</h3><p><i>DESDE ${nl((v.place||"…").toUpperCase())} · ${new Date().toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"})} · ${nl(v.rep)||"Tu nombre"}</i></p><p><b>${nl(v.lead)}</b></p>${sec("👀",v.see)}${sec("👂",v.hear)}${sec("🗣️",v.per)}${sec("💡",v.lea)}<p><i>${nl(v.bye)}</i></p>`,
+ checks:v=>{const all=Object.values(v).join(" ");return[
+  {ok:v.head.length>=8&&v.lead.length>=30,t:"Tienes titular y entradilla"},
+  {ok:v.see.length>=25&&v.hear.length>=25,t:"Cuentas con los sentidos (ver, oír y oler)"},
+  {ok:/\d/.test(all)||hasAny(all,NUM),t:"Usas un numeral (dos, tres, 5…)"},
+  {ok:hasAny(all,IND),t:"Usas un indefinido (algunos, muchos, varios, todos…)"},
+  {ok:countAdj(all)>=3,t:"Usas al menos 3 adjetivos"}];}}
+};
+
+/* ============ progreso ============ */
+const items=u=>[...u.games,...u.tools];
+const allItems=()=>UNITS.flatMap(items);
+const stars=id=>S.prog[id]||0;
+const total=()=>Object.values(S.prog).reduce((a,b)=>a+b,0);
+const maxTotal=()=>allItems().length*3;
+const unitDone=u=>items(u).every(g=>stars(g.id)>0);
+const unitCount=u=>items(u).filter(g=>stars(g.id)>0).length;
+function setStars(id,n){const u=UNITS.find(u=>items(u).some(g=>g.id===id));const was=unitDone(u);if(n>stars(id))S.prog[id]=n;save();updateTop();return !was&&unitDone(u);}
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const currentUnit=()=>{const t=todayStr();return UNITS.find(u=>u.range[1]>=t)||null;};
+function level(){const p=total()/maxTotal();return p<.1?"Aprendiz de palabras 🌱":p<.35?"Explorador/a de letras 🧭":p<.65?"Cronista junior 📰":p<.9?"Maestro/a de la palabra 🎭":"Leyenda de la lengua 👑";}
+function updateTop(){$("#tName").textContent=S.name?"👋 "+S.name:"👋 ¡Hola!";$("#tStars").textContent="⭐ "+total();$("#bSound").textContent=S.sound?"🔊":"🔇";$("#bSound").classList.toggle("on",S.sound);$("#bBig").classList.toggle("on",S.big);document.body.classList.toggle("big",S.big);}
+const starStr=n=>"⭐".repeat(n)+"☆".repeat(3-n);
+
+/* ============ vistas ============ */
+function home(){
+  const cur=currentUnit();const pct=Math.round(total()/maxTotal()*100);
+  app.innerHTML=`<div class="wrap">
+  <section class="hero"><span class="deco">🚀</span>
+   <h1>¡Misión Lengua!</h1>
+   <p><b>5.º de Primaria · Lengua Castellana y Literatura</b><br>Retos por proyectos del primer trimestre, hasta el 18 de diciembre.</p>
+   <div class="nameRow"><label for="nm"><b>Tu nombre de explorador/a:</b></label><input id="nm" type="text" maxlength="30" value="${esc(S.name)}" placeholder="Escribe tu nombre" style="max-width:260px"></div>
+   <p>Nivel: <b>${level()}</b> · ${total()} de ${maxTotal()} estrellas</p>
+   <div class="bar"><i style="width:${pct}%"></i></div>
+  </section>
+  <div class="ugrid">${UNITS.map(u=>`<button class="ucard" style="--c:${u.color}" data-go="unit:${u.id}">
+    ${cur&&cur.id===u.id?'<span class="here">📍 ¡Estamos aquí!</span>':""}
+    <span class="em">${u.e}</span><small>UNIDAD ${u.n} · ${u.dates}</small><h3>${esc(u.title)}</h3>
+    <small>${unitCount(u)}/${items(u).length} retos ${unitDone(u)?"· 🏅 ¡Insignia!":""}</small>
+    <div class="bar"><i style="width:${unitCount(u)/items(u).length*100}%"></i></div></button>`).join("")}</div>
+  <p style="text-align:center;margin-top:26px;opacity:.75;font-size:.9rem">Tu progreso se guarda en este ordenador. Usa <b>Aa</b> para letra grande y más espacio, y 🔇 para el sonido.</p></div>`;
+  $("#nm").oninput=e=>{S.name=e.target.value;save();updateTop();};
+  scrollTo(0,0);
+}
+function unitView(id){
+  const u=UNITS.find(x=>x.id===id);
+  app.innerHTML=`<div class="wrap"><button class="btn ghost" data-go="home">⬅ Todas las unidades</button>
+  <section class="uhead" style="--c:${u.color}"><small>UNIDAD ${u.n} · ${u.dates}</small><h2>${u.e} ${esc(u.title)}</h2><p>${esc(u.intro)}</p><p><b>🎯 Producto final:</b> ${esc(u.product)}</p>${unitDone(u)?`<p><span class="badge">🏅 ${u.badge}</span></p>`:""}</section>
+  <h3 class="sec">🎮 Retos básicos</h3>
+  <div class="tgrid2">${u.games.filter(g=>!g.lvl).map(g=>tile(u,g,false)).join("")}</div>
+  <h3 class="sec">🔥 Retos avanzados</h3>
+  <div class="tgrid2">${u.games.filter(g=>g.lvl&&!g.boss).map(g=>tile(u,g,false)).join("")}</div>
+  <h3 class="sec">👹 Jefe final</h3>
+  <div class="tgrid2">${u.games.filter(g=>g.boss).map(g=>tile(u,g,false)).join("")}</div>
+  <h3 class="sec">🛠️ Taller del producto final</h3>
+  <div class="tgrid2">${u.tools.map(g=>tile(u,g,true)).join("")}</div></div>`;
+  scrollTo(0,0);
+}
+const tile=(u,g,tool)=>{const rest=u.games.filter(x=>!x.boss),lock=g.boss&&rest.filter(x=>stars(x.id)>0).length<Math.ceil(rest.length/2);
+ return `<button class="tile ${tool?"tool":""}" style="--c:${u.color}" ${lock?"disabled":`data-play="${u.id}|${g.id}"`}>${tool?'<span class="lab">TALLER</span>':g.boss?'<span class="lab">JEFE</span>':g.lvl?`<span class="lab">NIVEL ${g.lvl}</span>`:""}<span class="em">${g.e}</span><b>${esc(g.t)}</b><span class="d">${lock?"🔒 Supera la mitad de los retos para desbloquearlo":esc(g.d)}</span><span class="st">${stars(g.id)?starStr(stars(g.id)):"☆☆☆"}</span></button>`;};
+
+/* ---- juego de preguntas ---- */
+let G=null;
+function play(uid,gid){
+  const u=UNITS.find(x=>x.id===uid),g=items(u).find(x=>x.id===gid);
+  if(g.run)return g.run(u,g);
+  if(g.type==="order")return playOrder(u,g);
+  const T={match:playMatch,bins:playBins,tag:playTag,fix:playFix,cloze:playCloze,type:playType,multi:playMulti,dictado:playDict,syl:playSyl,boss:playBoss};
+  if(T[g.type])return T[g.type](u,g);
+  G={u,g,i:0,first:0,streak:0,wrong:false,qs:shuffle(g.qs)};showQ();
+}
+function showQ(){
+  const {u,g,i,qs}=G,q=qs[i];G.wrong=false;
+  const opts=q.fixed?q.opts:shuffle(q.opts);
+  app.innerHTML=`<div class="wrap"><div class="gbar"><button class="btn ghost" data-go="unit:${u.id}">⬅ Salir</button>
+   <div class="dots">${qs.map((_,k)=>`<i class="${k<i?"done":k===i?"now":""}"></i>`).join("")}</div><div class="streak">${G.streak>1?"🔥 "+G.streak:""}</div></div>
+   <div class="qcard" style="--c:${u.color}"><span class="qtag">${g.e} ${esc(g.t)} · ${i+1}/${qs.length}</span>${g.text?`<div class="paper read">${nl(g.text)}<div style="margin-top:8px"><button class="chip" id="rd" type="button">🔊 Leer en voz alta</button></div></div>`:""}${q.v||""}
+   <h2 class="q">${esc(q.q)}</h2><div class="opts">${opts.map((o,k)=>`<button class="opt" data-k="${k}"><b>${"ABCD"[k]}</b><span>${esc(o)}</span></button>`).join("")}</div><div class="fb" aria-live="polite"></div></div></div>`;
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(b,q,opts[+b.dataset.k]));
+  const rd=$("#rd");if(rd)rd.onclick=()=>{if(!speak(g.text,{rate:.9}))toast("Tu navegador no tiene voz");};
+  scrollTo(0,0);
+}
+function answer(b,q,o){
+  const fb=$(".fb");
+  if(o===q.a){
+    if(!G.wrong){G.first++;G.streak++;}
+    app.querySelectorAll(".opt").forEach(x=>x.disabled=true);b.classList.add("ok");sOk();
+    const last=G.i===G.qs.length-1;
+    fb.innerHTML=`<div class="good">¡Muy bien! ✅ ${esc(q.why)}</div><button class="btn" id="nx">${last?"Ver resultado 🏁":"Siguiente ➜"}</button>`;
+    const nx=$("#nx");nx.focus();nx.onclick=()=>{if(last)finishQuiz();else{G.i++;showQ();}};
+  }else{
+    G.wrong=true;G.streak=0;b.classList.add("bad");b.disabled=true;sBad();
+    fb.innerHTML=`<div class="try">Casi 🙂 Inténtalo otra vez.${q.hint?" Pista: "+esc(q.hint):""}</div>`;
+  }
+}
+function finishQuiz(){const pct=G.first/G.qs.length;const s=pct>=.9?3:pct>=.7?2:1;result(G.u,G.g,s,`${G.first} de ${G.qs.length} a la primera`);}
+function result(u,g,s,line){
+  const got=setStars(g.id,s);if(s>=2||got){confetti(got?260:120);sWin();}
+  const msg=s===3?"¡Perfecto! 🏆":s===2?"¡Muy bien! 🎉":"¡Buen trabajo, sigue practicando! 💪";
+  app.innerHTML=`<div class="wrap"><div class="qcard res" style="--c:${u.color}"><div class="big">${starStr(s)}</div><h2>${msg}</h2><p>${esc(line)}</p>${got?`<div class="badge">🏅 ¡Insignia conseguida: ${u.badge}!</div>`:""}
+  <div class="row"><button class="btn" data-play="${u.id}|${g.id}">🔁 Repetir</button><button class="btn ok" data-go="unit:${u.id}">Más retos ➜</button></div></div></div>`;
+  scrollTo(0,0);
+}
+
+/* ---- juego de ordenar ---- */
+function playOrder(u,g){
+  const n=g.items.length,st={next:0,mist:0,chips:shuffle(g.items.map((t,i)=>({t,i})))};
+  const draw=(shakeId)=>{
+    const done=st.next===n;
+    app.innerHTML=`<div class="wrap"><div class="gbar"><button class="btn ghost" data-go="unit:${u.id}">⬅ Salir</button><span class="qtag" style="--c:${u.color}">${g.e} ${esc(g.t)}</span></div>
+    <div class="qcard" style="--c:${u.color}"><h2 class="q">${esc(g.prompt)}</h2><p>Pulsa las tarjetas en el orden correcto.</p>
+    <div class="ord">${g.items.map((t,k)=>`<div class="slot ${k<st.next?"full":""}"><span class="n">${k+1}</span><span>${k<st.next?esc(t):""}</span></div>`).join("")}</div>
+    <div class="pool">${st.chips.filter(c=>c.i>=st.next).map(c=>`<button class="opt ${c.i===shakeId?"bad":""}" data-i="${c.i}"><span>${esc(c.t)}</span></button>`).join("")}</div>
+    <div class="fb">${done?`<div class="good">¡Orden correcto! ✅ ${esc(g.why)}</div><button class="btn" id="nx">Ver resultado 🏁</button>`:st.mist?`<div class="try">Ese todavía no. Fallos: ${st.mist}</div>`:""}</div></div></div>`;
+    app.querySelectorAll(".pool .opt").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;const chip=st.chips.find(c=>c.i===i);if(chip.i===st.next){st.next++;sOk();draw();}else{st.mist++;sBad();draw(i);}});
+    const nx=$("#nx");if(nx){nx.focus();nx.onclick=()=>result(u,g,st.mist===0?3:st.mist<=2?2:1,st.mist===0?"Sin ningún fallo":"Con "+st.mist+" fallo"+(st.mist>1?"s":""));}
+  };draw();scrollTo(0,0);
+}
+
+/* ============ NUEVOS TIPOS DE ACTIVIDAD ============ */
+const starsFor=(e,n)=>e===0?3:e<=Math.max(1,Math.round(n*.2))?2:1;
+const shell=(u,g,inner,top="")=>`<div class="wrap"><div class="gbar"><button class="btn ghost" data-go="unit:${u.id}">⬅ Salir</button><span class="qtag" style="--c:${u.color}">${g.e} ${esc(g.t)}</span>${top}</div><div class="qcard" style="--c:${u.color}">${inner}</div></div>`;
+const nextBtn=(last,id="nx")=>`<button class="btn" id="${id}">${last?"Ver resultado 🏁":"Siguiente ➜"}</button>`;
+const clean2=s=>String(s).replace(/[^\p{L}\p{N}]/gu,"");
+const plural=(n,a,b)=>n+" "+(n===1?a:b);
+
+/* ---- unir parejas ---- */
+function playMatch(u,g){
+  let r=0,mist=0,sel=null,shk=null,done=new Set(),R=[];
+  const tot=g.rounds.reduce((a,x)=>a+x.pairs.length,0);
+  const init=()=>{done=new Set();sel=null;shk=null;R=shuffle(g.rounds[r].pairs.map((p,i)=>({i,t:p[1]})));};
+  const draw=()=>{
+    const rd=g.rounds[r],fin=done.size===rd.pairs.length,lastR=r===g.rounds.length-1;
+    app.innerHTML=shell(u,g,`<p><b>${esc(rd.t)}</b> · Ronda ${r+1}/${g.rounds.length}<br>Pulsa un elemento de la izquierda y luego su pareja de la derecha.</p>
+    <div class="mcols"><div>${rd.pairs.map((p,i)=>`<button class="opt ${done.has(i)?"ok":sel===i?"sel":""}" data-l="${i}" ${done.has(i)?"disabled":""}><span>${esc(p[0])}</span></button>`).join("")}</div>
+    <div>${R.map(x=>`<button class="opt ${done.has(x.i)?"ok":shk===x.i?"bad":""}" data-r="${x.i}" ${done.has(x.i)?"disabled":""}><span>${esc(x.t)}</span></button>`).join("")}</div></div>
+    <div class="fb">${fin?`<div class="good">¡Ronda completada! ✅</div><button class="btn" id="nx">${lastR?"Ver resultado 🏁":"Siguiente ronda ➜"}</button>`:`<small>Fallos: ${mist}</small>`}</div>`);
+    app.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{sel=+b.dataset.l;shk=null;draw();});
+    app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{
+      if(sel===null){toast("Primero elige uno de la izquierda 👈");return;}
+      const k=+b.dataset.r;
+      if(k===sel){done.add(k);sel=null;shk=null;sOk();}else{mist++;shk=k;sBad();}
+      draw();});
+    const nx=$("#nx");
+    if(nx){nx.focus();nx.onclick=()=>{if(lastR)result(u,g,starsFor(mist,tot),mist?plural(mist,"fallo","fallos"):"Sin ningún fallo");else{r++;init();draw();scrollTo(0,0);}};}
+  };
+  init();draw();scrollTo(0,0);
+}
+
+/* ---- cofres: clasificar tarjetas ---- */
+function playBins(u,g){
+  let pool=shuffle(g.items.map((_,i)=>i)),sel=null,mist=0,msg="";
+  const placed=g.bins.map(()=>[]);
+  const draw=()=>{
+    const fin=pool.length===0;
+    app.innerHTML=shell(u,g,`<p><b>${esc(g.prompt||"Pulsa una tarjeta y después el cofre al que pertenece.")}</b></p>
+    <div class="pool">${pool.map(i=>`<button class="opt ${sel===i?"sel":""}" data-i="${i}"><span>${esc(g.items[i][0])}</span></button>`).join("")}</div>
+    <div class="bins">${g.bins.map((b,k)=>`<button class="bin" data-b="${k}" ${fin?"disabled":""}><b class="bt">${esc(b)}</b><span class="pills">${placed[k].map(i=>`<span class="pill">${esc(g.items[i][0])}</span>`).join("")}</span></button>`).join("")}</div>
+    <div class="fb">${msg}${fin?`<button class="btn" id="nx">Ver resultado 🏁</button>`:`<small>Fallos: ${mist} · Quedan ${pool.length}</small>`}</div>`);
+    app.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{sel=+b.dataset.i;msg="";draw();});
+    app.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{
+      if(sel===null){toast("Primero elige una tarjeta 👆");return;}
+      const k=+b.dataset.b,it=g.items[sel];
+      if(it[1]===k){placed[k].push(sel);pool=pool.filter(x=>x!==sel);msg=`<div class="good">¡Bien! ✅ ${esc(it[2]||"")}</div>`;sel=null;sOk();}
+      else{mist++;msg=`<div class="try">Ahí no va. Piensa otra vez 🤔</div>`;sBad();}
+      draw();});
+    const nx=$("#nx");if(nx){nx.focus();nx.onclick=()=>result(u,g,starsFor(mist,g.items.length),mist?plural(mist,"fallo","fallos"):"Sin ningún fallo");}
+  };
+  draw();scrollTo(0,0);
+}
+
+/* ---- radiografía: clasificar cada palabra de una oración ---- */
+function playTag(u,g){
+  let i=0,mist=0,vals,locked,bad,fin;
+  const tot=g.items.reduce((a,x)=>a+x.toks.length,0);
+  const init=()=>{const n=g.items[i].toks.length;vals=Array(n).fill(-1);locked=Array(n).fill(false);bad=Array(n).fill(false);fin=false;};
+  const draw=(msg="")=>{
+    const it=g.items[i];
+    app.innerHTML=shell(u,g,`<p><b>${esc(g.prompt||"Elige la clase de cada palabra.")}</b> · ${i+1}/${g.items.length}</p>
+    <div class="tags">${it.toks.map(([w],k)=>`<div class="tg ${locked[k]?"ok":bad[k]?"bad":""}"><div class="w">${esc(w)}</div><select data-k="${k}" ${locked[k]?"disabled":""} aria-label="Clase de ${esc(w)}"><option value="-1">¿?</option>${g.cats.map((c,j)=>`<option value="${j}" ${vals[k]===j?"selected":""}>${esc(c)}</option>`).join("")}</select></div>`).join("")}</div>
+    <div class="fb">${msg}${fin?`<div class="good">¡Todas bien! ✅ ${esc(it.note||"")}</div>${nextBtn(i===g.items.length-1)}`:`<button class="btn" id="ck">Comprobar ✔️</button>`}</div>`);
+    app.querySelectorAll("select[data-k]").forEach(s=>s.onchange=()=>{vals[+s.dataset.k]=+s.value;});
+    const ck=$("#ck");
+    if(ck)ck.onclick=()=>{
+      if(it.toks.some((t,k)=>!locked[k]&&vals[k]<0)){toast("Elige la clase de todas las palabras 🙂");return;}
+      let wrong=0;
+      it.toks.forEach(([w,c],k)=>{if(locked[k])return;if(vals[k]===c){locked[k]=true;bad[k]=false;}else{bad[k]=true;wrong++;mist++;vals[k]=-1;}});
+      if(wrong===0){fin=true;sOk();draw();}else{sBad();draw(`<div class="try">${plural(wrong,"palabra por revisar","palabras por revisar")} (en rojo). ¡Tú puedes!</div>`);}
+    };
+    const nx=$("#nx");
+    if(nx){nx.focus();nx.onclick=()=>{if(i===g.items.length-1)result(u,g,starsFor(mist,tot),mist?plural(mist,"fallo","fallos"):"Sin ningún fallo");else{i++;init();draw();scrollTo(0,0);}};}
+  };
+  init();draw();scrollTo(0,0);
+}
+
+/* ---- texto con huecos ---- */
+function playCloze(u,g){
+  const gaps=[];
+  const parts=g.text.split(/(\{[^}]+\})/).filter(p=>p!=="").map(p=>{
+    if(p[0]==="{"&&p[p.length-1]==="}"){
+      const o=p.slice(1,-1).split("|");
+      const ok=o.find(x=>x[0]==="*").slice(1);
+      gaps.push({ok,opts:shuffle(o.map(x=>x[0]==="*"?x.slice(1):x))});
+      return {gap:gaps.length-1};
+    }
+    return p;
+  });
+  const vals=gaps.map(()=>""),locked=gaps.map(()=>false),bad=gaps.map(()=>false);
+  let mist=0,fin=false;
+  const sel=k=>`<select class="gapsel ${locked[k]?"ok":bad[k]?"bad":""}" data-k="${k}" ${locked[k]?"disabled":""} aria-label="Hueco ${k+1}"><option value="">…</option>${gaps[k].opts.map(o=>`<option value="${esc(o)}" ${vals[k]===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+  const draw=(msg="")=>{
+    app.innerHTML=shell(u,g,`<p><b>${esc(g.prompt||"Completa el texto eligiendo la opción correcta en cada hueco.")}</b></p>
+    <div class="paper txt">${parts.map(p=>typeof p==="string"?nl(p):sel(p.gap)).join("")}</div>
+    <div class="fb">${msg}${fin?`<div class="good">¡Texto perfecto! ✅</div><button class="btn" id="nx">Ver resultado 🏁</button>`:`<button class="btn" id="ck">Comprobar ✔️</button>`}</div>`);
+    app.querySelectorAll("select[data-k]").forEach(s=>s.onchange=()=>{vals[+s.dataset.k]=s.value;});
+    const ck=$("#ck");
+    if(ck)ck.onclick=()=>{
+      if(gaps.some((x,k)=>!locked[k]&&!vals[k])){toast("Rellena todos los huecos 🙂");return;}
+      let wrong=0;
+      gaps.forEach((x,k)=>{if(locked[k])return;if(vals[k]===x.ok){locked[k]=true;bad[k]=false;}else{bad[k]=true;wrong++;mist++;vals[k]="";}});
+      if(wrong===0){fin=true;sOk();draw();}else{sBad();draw(`<div class="try">${plural(wrong,"hueco por revisar","huecos por revisar")} (en rojo). Lee la frase entera otra vez.</div>`);}
+    };
+    const nx=$("#nx");if(nx){nx.focus();nx.onclick=()=>result(u,g,starsFor(mist,gaps.length),mist?plural(mist,"fallo","fallos"):"Sin ningún fallo");}
+  };
+  draw();scrollTo(0,0);
+}
+
+/* ---- cazaerratas ---- */
+function playFix(u,g){
+  const toks=g.text.split(/\s+/).map(w=>{
+    const m=w.match(/^(.*?)\{([^>}]+)>([^}]+)\}(.*)$/);
+    return m?{err:true,pre:m[1],wrong:m[2],right:m[3],post:m[4]}:{err:false,txt:w};
+  });
+  const shown=t=>t.err?t.pre+t.wrong+t.post:t.txt;
+  const nErr=toks.filter(t=>t.err).length;
+  const marked=new Set(),corr={};
+  let checked=false,mist=0,rep="";
+  const draw=()=>{
+    app.innerHTML=shell(u,g,`<p><b>${esc(g.prompt||"Hay errores escondidos. Pulsa las palabras mal escritas y escribe cómo se escriben bien.")}</b></p>
+    <p>🔎 Errores escondidos: <b>${nErr}</b> · Marcadas: <b>${marked.size}</b></p>
+    <div class="paper txt">${toks.map((t,k)=>{
+      let cl="tkn";if(marked.has(k))cl+=" mk";
+      if(checked){if(t.err&&marked.has(k))cl+=" hit";else if(t.err||marked.has(k))cl+=" miss";}
+      return `<button class="${cl}" data-k="${k}" ${checked?"disabled":""}>${esc(shown(t))}</button>`;}).join(" ")}</div>
+    <div>${[...marked].sort((a,b)=>a-b).map(k=>`<div class="corr"><b>${esc(shown(toks[k]))}</b> → <input type="text" data-c="${k}" value="${esc(corr[k]||"")}" ${checked?"disabled":""} placeholder="Escríbela bien" autocomplete="off" spellcheck="false"></div>`).join("")}</div>
+    <div class="fb">${checked?rep:`<button class="btn" id="ck">Comprobar ✔️</button>`}</div>`);
+    app.querySelectorAll("button.tkn").forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(marked.has(k))marked.delete(k);else marked.add(k);draw();});
+    app.querySelectorAll("input[data-c]").forEach(inp=>inp.oninput=()=>{corr[+inp.dataset.c]=inp.value;});
+    const ck=$("#ck");
+    if(ck)ck.onclick=()=>{
+      let hits=0,miss=0,fp=0,bw=0;
+      toks.forEach((t,k)=>{const m=marked.has(k);
+        if(t.err){if(!m)miss++;else if(clean2(corr[k]||"")===clean2(t.right)&&(corr[k]||"").trim()!=="")hits++;else bw++;}
+        else if(m)fp++;});
+      mist=miss+fp+bw;checked=true;
+      const sol=toks.filter(t=>t.err).map(t=>`<span class="pill">${esc(t.wrong)} → <b>${esc(t.right)}</b></span>`).join("");
+      rep=`<div class="${mist===0?"good":"try"}">${mist===0?"¡Cazaste todos los errores y los corregiste bien! 🎯":"Resultado:"}<br>✅ Bien corregidos: ${hits} · 👀 Sin encontrar: ${miss} · ❌ Marcadas de más: ${fp} · ✍️ Mal corregidas: ${bw}</div><p><b>Las soluciones:</b></p><div>${sol}</div><div style="margin-top:12px"><button class="btn" id="nx">Ver resultado 🏁</button></div>`;
+      mist===0?sOk():sBad();draw();
+      $("#nx").onclick=()=>result(u,g,starsFor(mist,nErr),mist?plural(mist,"fallo","fallos"):"Sin ningún fallo");
+    };
+  };
+  draw();scrollTo(0,0);
+}
+
+/* ---- escribir la respuesta ---- */
+function playType(u,g){
+  const N=g.items.length;
+  let i=0,mist=0,tries=0;
+  const norm=(s,st)=>{s=String(s).trim().toLowerCase().replace(/\s+/g," ");if(st)return s;return s.replace(/ñ/g,"\u0001").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\u0001/g,"ñ");};
+  const show=(msg="")=>{
+    const it=g.items[i],st=!!(it.strict||g.strict);
+    app.innerHTML=shell(u,g,`<p>${i+1}/${N}</p><h2 class="q">${esc(it.q)}</h2>
+    <input id="ans" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe aquí tu respuesta">
+    ${st?"<p><small>✏️ ¡Cuidado con las tildes!</small></p>":""}
+    <div class="fb">${msg}<button class="btn" id="ck">Comprobar ✔️</button></div>`);
+    const inp=$("#ans");inp.focus();
+    inp.onkeydown=e=>{if(e.key==="Enter")$("#ck").click();};
+    const finish=ok=>{
+      $(".fb").innerHTML=`<div class="${ok?"good":"try"}">${ok?"¡Correcto! ✅":"La respuesta era: <b>"+esc(it.a[0])+"</b>."} ${esc(it.why||"")}</div>${nextBtn(i===N-1)}`;
+      inp.disabled=true;
+      const nx=$("#nx");nx.focus();
+      nx.onclick=()=>{tries=0;if(i===N-1)result(u,g,starsFor(mist,N),mist?plural(mist,"fallo","fallos"):"Sin ningún fallo");else{i++;show();}};
+    };
+    $("#ck").onclick=()=>{
+      const v=inp.value;if(!v.trim()){toast("Escribe una respuesta ✍️");return;}
+      const ok=it.a.some(a=>norm(a,st)===norm(v,st));
+      if(ok){sOk();finish(true);}
+      else{mist++;tries++;sBad();if(tries>=3)finish(false);else show(`<div class="try">Casi 🙂 Inténtalo otra vez.${tries>=2?" Pista: empieza por «"+esc(it.a[0][0])+"».":""}</div>`);}
+    };
+  };
+  show();scrollTo(0,0);
+}
+
+/* ---- marcar todas las correctas ---- */
+function playMulti(u,g){
+  const items=g.items.map(it=>({q:it.q,why:it.why,o:shuffle(it.opts)}));
+  const N=items.length;
+  let i=0,mist=0,tries=0;
+  const show=(msg="",reveal=false,chosen=null)=>{
+    const it=items[i];
+    app.innerHTML=shell(u,g,`<p>${i+1}/${N}</p><h2 class="q">${esc(it.q)}</h2>
+    <div class="opts">${it.o.map(([t,ok],k)=>`<label class="opt ${reveal&&ok?"ok":""}"><input type="checkbox" data-k="${k}" ${chosen&&chosen.has(k)?"checked":""} ${reveal?"disabled":""}><span>${esc(t)}</span></label>`).join("")}</div>
+    <div class="fb">${msg}${reveal?nextBtn(i===N-1):`<button class="btn" id="ck">Comprobar ✔️</button>`}</div>`);
+    const ck=$("#ck");
+    if(ck)ck.onclick=()=>{
+      const ch=new Set([...app.querySelectorAll("input[type=checkbox]")].filter(x=>x.checked).map(x=>+x.dataset.k));
+      const right=it.o.every(([t,ok],k)=>ok===ch.has(k));
+      if(right){sOk();show(`<div class="good">¡Perfecto! ✅ ${esc(it.why||"")}</div>`,true,ch);}
+      else{mist++;tries++;sBad();
+        if(tries>=2)show(`<div class="try">Las correctas son las verdes. ${esc(it.why||"")}</div>`,true,ch);
+        else show(`<div class="try">Revisa otra vez: alguna sobra o alguna falta 🤔</div>`,false,ch);}
+    };
+    const nx=$("#nx");
+    if(nx){nx.focus();nx.onclick=()=>{tries=0;if(i===N-1)result(u,g,starsFor(mist,N),mist?plural(mist,"fallo","fallos"):"Sin ningún fallo");else{i++;show();scrollTo(0,0);}};}
+  };
+  show();scrollTo(0,0);
+}
+
+/* ---- dictado ---- */
+function playDict(u,g){
+  const N=g.items.length;
+  let i=0,err=0,toks=0;
+  const strip=s=>s.replace(/[.,;:¡!¿?«»"“”()—-]/g,"");
+  const lcs=(a,b)=>{
+    const n=a.length,m=b.length,L=Array.from({length:n+1},()=>Array(m+1).fill(0));
+    for(let x=n-1;x>=0;x--)for(let y=m-1;y>=0;y--)L[x][y]=a[x]===b[y]?L[x+1][y+1]+1:Math.max(L[x+1][y],L[x][y+1]);
+    const mk=Array(n).fill(false);let x=0,y=0;
+    while(x<n&&y<m){if(a[x]===b[y]){mk[x]=true;x++;y++;}else if(L[x+1][y]>=L[x][y+1])x++;else y++;}
+    return mk;
+  };
+  const show=()=>{
+    const it=g.items[i];
+    app.innerHTML=shell(u,g,`<p><b>Dictado ${i+1}/${N}.</b> Escucha, escribe lo que oyes y pulsa comprobar. Se corrigen letras, tildes y mayúsculas (la puntuación no).</p>
+    <div class="row" style="justify-content:flex-start"><button class="btn" id="s1">🔊 Escuchar</button><button class="btn ghost" id="s2">🐢 Más despacio</button><button class="btn ghost" id="s3">👩‍🏫 Texto para el profe</button></div>
+    <div id="tx" class="try" style="display:none;margin-top:10px">${esc(it.t)}</div>
+    <textarea id="dt" rows="3" placeholder="Escribe aquí lo que oyes..." style="margin-top:12px"></textarea>
+    <div class="fb"><button class="btn ok" id="ck">Comprobar ✔️</button></div>`);
+    $("#s1").onclick=()=>{if(!speak(it.t,{rate:.85}))toast("Tu navegador no tiene voz: ¡que te lo dicte tu profe!");};
+    $("#s2").onclick=()=>{if(!speak(it.t,{rate:.55}))toast("Tu navegador no tiene voz: ¡que te lo dicte tu profe!");};
+    $("#s3").onclick=()=>{const t=$("#tx");t.style.display=t.style.display==="none"?"block":"none";};
+    $("#ck").onclick=()=>{
+      const v=$("#dt").value.trim();if(!v){toast("Escribe el dictado ✍️");return;}
+      const a=it.t.split(/\s+/).map(strip),b=v.split(/\s+/).map(strip).filter(Boolean);
+      const mk=lcs(a,b),lc=mk.filter(Boolean).length;
+      const e=Math.max(a.length-lc,b.length-lc);
+      err+=e;toks+=a.length;
+      $(".fb").innerHTML=`<div class="paper txt">${it.t.split(/\s+/).map((w,k)=>`<span class="tkn ${mk[k]?"hit":"miss"}">${esc(w)}</span>`).join(" ")}</div>
+      <p>${e===0?"¡Dictado perfecto! 🎉":"Palabras por revisar (en rojo): "+e+". Mira bien las tildes y las mayúsculas."}</p>${nextBtn(i===N-1)}`;
+      e===0?sOk():sBad();
+      $("#dt").disabled=true;
+      const nx=$("#nx");nx.focus();
+      nx.onclick=()=>{if(i===N-1){const rate=err/toks;result(u,g,err===0?3:rate<=.1?2:1,err?plural(err,"palabra por revisar","palabras por revisar"):"Dictado sin ningún error");}else{i++;show();scrollTo(0,0);}};
+    };
+  };
+  show();scrollTo(0,0);
+}
+
+/* ---- sílabas, tónica, clase y tilde ---- */
+function playSyl(u,g){
+  const N=g.words.length,names=["Aguda","Llana","Esdrújula"];
+  const rules=["Aguda: la sílaba fuerte es la última. Lleva tilde si acaba en vocal, -n o -s.","Llana: la sílaba fuerte es la penúltima. Lleva tilde si NO acaba en vocal, -n ni -s.","Esdrújula: la sílaba fuerte es la antepenúltima. ¡Siempre lleva tilde!"];
+  let i=0,step=0,mist=0,cuts=new Set(),msg="";
+  const exp=w=>{const s=new Set();let p=0;w.syl.slice(0,-1).forEach(x=>{p+=Array.from(x).length;s.add(p);});return s;};
+  const cls=w=>Math.min(2,w.syl.length-1-w.ton);
+  const hasTilde=w=>/[áéíóú]/i.test(w.w);
+  const sameSet=(a,b)=>a.size===b.size&&[...a].every(x=>b.has(x));
+  const draw=()=>{
+    const w=g.words[i];
+    let body="";
+    if(step===0){
+      const L=Array.from(w.w);
+      body=`<p><b>1. Separa las sílabas:</b> pulsa entre las letras donde cortarías la palabra.</p>
+      <div class="sylrow">${L.map((c,k)=>`<span class="lt">${esc(c)}</span>${k<L.length-1?`<button class="gap ${cuts.has(k+1)?"cut":""}" data-g="${k+1}" aria-label="Cortar después de ${esc(c)}"></button>`:""}`).join("")}</div>
+      <button class="btn" id="ck">Comprobar sílabas</button>`;
+    }else{
+      const line=w.syl.map((s,k)=>`<span class="lt" style="${step>=2&&k===w.ton?"color:#e5484d;text-decoration:underline":""}">${esc(s)}</span>`).join('<span class="lt" style="opacity:.4">·</span>');
+      body=`<div class="sylrow">${line}</div>`;
+      if(step===1)body+=`<p><b>2. ¿Cuál es la sílaba tónica?</b> (la que suena más fuerte)</p><div class="row">${w.syl.map((s,k)=>`<button class="btn" data-s="${k}">${esc(s)}</button>`).join("")}</div>`;
+      else if(step===2)body+=`<p><b>3. Por su sílaba tónica, la palabra es...</b></p><div class="row">${names.map((n,k)=>`<button class="btn" data-c="${k}">${n}</button>`).join("")}</div>`;
+      else if(step===3)body+=`<p><b>4. ¿Lleva tilde?</b> (según las normas, no por cómo está escrita)</p><div class="row"><button class="btn" data-t="1">Sí, lleva tilde</button><button class="btn" data-t="0">No lleva tilde</button></div>`;
+      else body+=`<div class="good">✅ <b>${esc(w.w)}</b> es ${names[cls(w)].toLowerCase()}. ${esc(rules[cls(w)])}</div>${nextBtn(i===N-1)}`;
+    }
+    app.innerHTML=shell(u,g,`<p>Palabra ${i+1}/${N}: <b class="big2">${esc(w.w)}</b></p>${body}<div class="fb" aria-live="polite">${msg}</div>`);
+    app.querySelectorAll(".gap").forEach(b=>b.onclick=()=>{const p=+b.dataset.g;if(cuts.has(p))cuts.delete(p);else cuts.add(p);msg="";draw();});
+    const ck=$("#ck");
+    if(ck)ck.onclick=()=>{if(sameSet(cuts,exp(w))){step=1;msg=`<div class="good">¡Bien! ${esc(w.syl.join("-"))} ✅</div>`;sOk();}else{mist++;msg=`<div class="try">Mmm, esas sílabas no son. Cuenta los golpes de voz al decirla despacio 🤔</div>`;sBad();}draw();};
+    app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{if(+b.dataset.s===w.ton){step=2;msg=`<div class="good">¡Esa suena más fuerte! ✅</div>`;sOk();}else{mist++;msg=`<div class="try">No es esa. Di la palabra en voz alta y fíjate en cuál suena más fuerte.</div>`;sBad();}draw();});
+    app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{if(+b.dataset.c===cls(w)){step=3;msg=`<div class="good">¡Correcto! ✅ ${esc(rules[cls(w)])}</div>`;sOk();}else{mist++;msg=`<div class="try">Cuenta desde el final: última = aguda, penúltima = llana, antepenúltima = esdrújula.</div>`;sBad();}draw();});
+    app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{if((+b.dataset.t===1)===hasTilde(w)){step=4;msg="";sOk();}else{mist++;msg=`<div class="try">Repasa la regla: ${esc(rules[cls(w)])}</div>`;sBad();}draw();});
+    const nx=$("#nx");
+    if(nx){nx.focus();nx.onclick=()=>{if(i===N-1)result(u,g,starsFor(mist,N*4),mist?plural(mist,"fallo","fallos"):"Sin ningún fallo");else{i++;step=0;cuts=new Set();msg="";draw();scrollTo(0,0);}};}
+  };
+  draw();scrollTo(0,0);
+}
+
+/* ---- jefe final ---- */
+function playBoss(u,g){
+  const pool=u.games.filter(x=>x.qs&&!x.text&&!x.boss).flatMap(x=>x.qs.map(q=>Object.assign({},q,{_g:x.t})));
+  const qs=shuffle(pool).slice(0,Math.min(10,pool.length));
+  let i=0,lives=3;
+  const hearts=()=>"❤️".repeat(lives)+"🖤".repeat(3-lives);
+  const lose=()=>{
+    sBad();
+    app.innerHTML=`<div class="wrap"><div class="qcard res" style="--c:${u.color}"><div class="big">💥</div><h2>¡El jefe ha ganado esta vez!</h2><p>Llegaste a la pregunta ${i+1} de ${qs.length}. Repasa los retos y vuelve a intentarlo: las preguntas cambian cada vez.</p>
+    <div class="row"><button class="btn" id="rt">🔁 Reintentar</button><button class="btn ghost" data-go="unit:${u.id}">⬅ Volver</button></div></div></div>`;
+    $("#rt").onclick=()=>playBoss(u,g);scrollTo(0,0);
+  };
+  const win=()=>result(u,g,Math.max(1,lives),"¡Derrotaste al jefe con "+plural(lives,"vida","vidas")+" de sobra!");
+  const show=()=>{
+    const q=qs[i],opts=q.fixed?q.opts:shuffle(q.opts);
+    app.innerHTML=`<div class="wrap"><div class="gbar"><button class="btn ghost" data-go="unit:${u.id}">⬅ Salir</button>
+    <div class="dots">${qs.map((_,k)=>`<i class="${k<i?"done":k===i?"now":""}"></i>`).join("")}</div><div class="hearts">${hearts()}</div></div>
+    <div class="qcard" style="--c:${u.color}"><span class="qtag">${g.e} ${esc(g.t)} · ${i+1}/${qs.length} · ${esc(q._g)}</span>${q.v||""}
+    <h2 class="q">${esc(q.q)}</h2><div class="opts">${opts.map((o,k)=>`<button class="opt" data-k="${k}"><b>${"ABCD"[k]}</b><span>${esc(o)}</span></button>`).join("")}</div><div class="fb" aria-live="polite"></div></div></div>`;
+    app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      const o=opts[+b.dataset.k],fb=$(".fb");
+      if(o===q.a){
+        app.querySelectorAll(".opt").forEach(x=>x.disabled=true);b.classList.add("ok");sOk();
+        const last=i===qs.length-1;
+        fb.innerHTML=`<div class="good">¡Golpe certero! ✅ ${esc(q.why||"")}</div><button class="btn" id="nx">${last?"¡Derrotar al jefe! 🏆":"Siguiente ➜"}</button>`;
+        const nx=$("#nx");nx.focus();nx.onclick=()=>{if(last)win();else{i++;show();}};
+      }else{
+        lives--;b.classList.add("bad");b.disabled=true;
+        if(lives<=0){lose();return;}
+        sBad();$(".hearts").textContent=hearts();
+        fb.innerHTML=`<div class="try">¡Ay! Pierdes una vida. Te quedan ${lives}.${q.hint?" Pista: "+esc(q.hint):""}</div>`;
+      }
+    });
+    scrollTo(0,0);
+  };
+  show();
+}
+
+/* ---- herramienta de formulario ---- */
+function formTool(u,t){
+  const cfg=CFG[t.id];S.drafts=S.drafts||{};const d=S.drafts[t.id]=S.drafts[t.id]||{};
+  const fh=f=>{const v=d[f.id]!==undefined?d[f.id]:(f.def||"");const id="f_"+f.id;let inp;
+   if(f.type==="area")inp=`<textarea id="${id}" rows="${f.rows||3}" placeholder="${esc(f.ph||"")}">${esc(v)}</textarea>`;
+   else if(f.type==="select")inp=`<select id="${id}">${f.opts.map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+   else inp=`<input id="${id}" type="text" value="${esc(v)}" placeholder="${esc(f.ph||"")}">`;
+   return `<label class="fld"><span>${f.l}</span>${inp}</label>`;};
+  const chips=(cfg.chips||[]).map(c=>`<div class="chips"><b>${c.l}</b>${c.w.map(w=>`<button type="button" class="wchip" data-to="${c.to}">${w}</button>`).join("")}</div>`).join("");
+  app.innerHTML=`<div class="wrap"><div class="gbar"><button class="btn ghost" data-go="unit:${u.id}">⬅ ${esc(u.short)}</button><span class="qtag" style="--c:${u.color}">${t.e} ${esc(t.t)}</span></div>
+  <div class="qcard tool" style="--c:${u.color}"><p><b>${esc(cfg.intro)}</b></p><div class="tgrid"><div>${cfg.fields.map(fh).join("")}${chips}</div>
+  <div><div id="prev" class="paper ${t.id==="u3-gac"?"news":""}"></div><ul class="chk" id="chk"></ul><div class="trow"><button class="btn" id="bPrint" type="button">🖨️ Imprimir</button>${cfg.extraBtns||""}<button class="btn ok" id="bDone" type="button" disabled>🏁 ¡Terminado!</button></div></div></div></div></div>`;
+  const root=app;
+  const get=()=>{const v={};cfg.fields.forEach(f=>{const raw=$("#f_"+f.id,root).value;d[f.id]=raw;v[f.id]=raw.trim();});return v;};
+  const upd=()=>{const v=get();save();$("#prev").innerHTML=cfg.preview(v);const c=cfg.checks(v);$("#chk").innerHTML=c.map(x=>`<li>${x.ok?"✅":"⬜"} ${esc(x.t)}</li>`).join("");$("#bDone").disabled=!c.every(x=>x.ok);};
+  cfg.fields.forEach(f=>$("#f_"+f.id,root).addEventListener("input",upd));
+  root.querySelectorAll(".wchip").forEach(b=>b.onclick=()=>{const e=$("#f_"+b.dataset.to,root);e.value=(e.value&&!/\s$/.test(e.value)?e.value+" ":e.value)+b.textContent+" ";upd();e.focus();});
+  $("#bPrint").onclick=()=>printEl($("#prev").innerHTML);
+  $("#bDone").onclick=()=>{const got=setStars(t.id,3);confetti(got?260:160);sWin();toast("¡Producto terminado! 🎉"+(got?" Insignia de unidad 🏅":""));};
+  if(cfg.extra)cfg.extra(root,get,cfg);
+  upd();scrollTo(0,0);
+}
+
+/* ---- Muros que Hablan (lienzo) ---- */
+function muro(u,t){
+  const PAL=[{n:"Ladrillo",bg:"#c8553d",ink:"#fff7e6",brick:true,pn:"rgba(0,0,0,.28)"},{n:"Pizarra",bg:"#2f4858",ink:"#f6f1d1",pn:"rgba(255,255,255,.08)"},{n:"Papel",bg:"#fff3cf",ink:"#3a2e5a",pn:"rgba(0,0,0,.05)"},{n:"Cielo",bg:"#7ec8ff",ink:"#17325c",pn:"rgba(255,255,255,.35)"},{n:"Menta",bg:"#8fe3b0",ink:"#0f3d2e",pn:"rgba(255,255,255,.35)"}];
+  const EM=["✍️","🕊️","🌍","📔","🎨","🧱","🌟"];
+  app.innerHTML=`<div class="wrap"><div class="gbar"><button class="btn ghost" data-go="unit:${u.id}">⬅ ${esc(u.short)}</button><span class="qtag" style="--c:${u.color}">${t.e} ${esc(t.t)}</span></div>
+  <div class="qcard tool" style="--c:${u.color}"><p><b>Escribe una frase para que la lea todo el cole: sobre la memoria, la paz, la libertad o tu voz.</b></p><div class="tgrid"><div>
+  <label class="fld"><span>✍️ Tu frase</span><textarea id="mf" rows="3" maxlength="140">La memoria también se pinta.</textarea></label>
+  <label class="fld"><span>🖋️ Firma</span><input id="ma" type="text" maxlength="30" value="${esc(S.name)}"></label>
+  <label class="fld"><span>🎨 Pared</span><select id="mp">${PAL.map((p,i)=>`<option value="${i}">${p.n}</option>`).join("")}</select></label>
+  <label class="fld"><span>⭐ Dibujo</span><select id="me">${EM.map(e=>`<option>${e}</option>`).join("")}</select></label>
+  <div class="trow"><button class="btn ok" id="md" type="button">⬇️ Descargar mi muro</button></div></div>
+  <div><canvas id="cv" width="800" height="560"></canvas></div></div></div></div>`;
+  const cv=$("#cv"),x=cv.getContext("2d");
+  const draw=()=>{const P=PAL[+$("#mp").value],W=800,H=560;x.clearRect(0,0,W,H);x.fillStyle=P.bg;x.fillRect(0,0,W,H);
+   if(P.brick){x.strokeStyle="#9c3b28";x.lineWidth=3;for(let r=0;r*50<H;r++){const off=r%2?0:60;for(let c=-120+off;c<W;c+=120)x.strokeRect(c,r*50,120,50);}}
+   x.fillStyle=P.pn;x.beginPath();x.roundRect?x.roundRect(40,40,W-80,H-80,28):x.rect(40,40,W-80,H-80);x.fill();
+   x.textAlign="center";x.fillStyle=P.ink;x.font="90px serif";x.fillText($("#me").value,W/2,150);
+   x.font="bold 44px 'Trebuchet MS',sans-serif";const words=$("#mf").value.trim().split(/\s+/),lines=[];let cur="";
+   words.forEach(w=>{const tt=cur?cur+" "+w:w;if(x.measureText(tt).width>W-170&&cur){lines.push(cur);cur=w;}else cur=tt;});if(cur)lines.push(cur);
+   const y0=280-(lines.length-1)*28;lines.forEach((l,k)=>x.fillText(l,W/2,y0+k*58));
+   x.font="italic 28px 'Trebuchet MS',sans-serif";x.textAlign="right";const a=$("#ma").value.trim();if(a)x.fillText("— "+a,W-70,H-62);};
+  ["mf","ma","mp","me"].forEach(id=>$("#"+id).addEventListener("input",draw));draw();
+  $("#md").onclick=()=>{if(tokens($("#mf").value).length<4){toast("Escribe una frase de al menos 4 palabras ✍️");return;}
+   const got=setStars(t.id,3);confetti(got?260:140);sWin();toast("¡Tu muro está listo! 🧱");
+   cv.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="mi-muro-que-habla.png";a.click();});};
+  scrollTo(0,0);
+}
+
+/* ---- Teatro de voces ---- */
+function voz(u,t){
+  const LINES=["¡Hoy es el día más bonito del año!","Esta casa es mía y nadie me la quitará.","Te echo mucho de menos desde que te fuiste.","¿Has oído ese ruido en el patio?","¡No me lo puedo creer, has venido!","Me da miedo quedarme solo en la oscuridad."];
+  const EMO=[{k:"Alegría",e:"😄",rate:1.15,pitch:1.5,vol:1,tip:"Voz clara y rápida, sonrisa grande y gestos abiertos."},{k:"Tristeza",e:"😢",rate:.7,pitch:.75,vol:.7,tip:"Voz suave y lenta, mirada baja y hombros caídos."},{k:"Enfado",e:"😠",rate:1.05,pitch:.6,vol:1,tip:"Voz firme y fuerte (¡sin gritar a nadie!), ceño fruncido y puños cerrados."},{k:"Miedo",e:"😨",rate:1.25,pitch:1.6,vol:.6,tip:"Voz bajita y temblorosa, ojos muy abiertos y hombros encogidos."},{k:"Sorpresa",e:"😲",rate:.95,pitch:1.7,vol:1,tip:"La voz sube de golpe, boca abierta y manos a la cara."}];
+  let li=0,used=new Set();
+  const draw=()=>{app.innerHTML=`<div class="wrap"><div class="gbar"><button class="btn ghost" data-go="unit:${u.id}">⬅ ${esc(u.short)}</button><span class="qtag" style="--c:${u.color}">${t.e} ${esc(t.t)}</span></div>
+  <div class="qcard tool" style="--c:${u.color}"><p><b>Elige una frase y una emoción. Escucha cómo suena y luego repítela tú con la voz y el cuerpo. ¡Prueba al menos 3 emociones!</b></p>
+  <h3>1. Elige tu frase</h3><div class="chips">${LINES.map((l,k)=>`<button class="wchip" data-l="${k}" style="${k===li?"background:#ffd166":""}">${esc(l)}</button>`).join("")}</div>
+  <h2 class="q" style="text-align:center">«${esc(LINES[li])}»</h2>
+  <h3>2. Elige la emoción</h3><div class="row" style="justify-content:flex-start">${EMO.map((m,k)=>`<button class="btn" data-e="${k}">${m.e} ${m.k}</button>`).join("")}</div>
+  <div class="fb"><div id="tip" class="try" style="display:none"></div></div>
+  <p>Emociones probadas: <b>${used.size}/3</b> ${[...used].map(k=>EMO[k].e).join(" ")}</p>
+  <div class="row" style="justify-content:flex-start"><button class="btn ghost" id="mt">⏱️ ¡Mi turno! (10 s)</button><span class="chip" id="mo"></span></div>
+  ${used.size>=3?`<div class="row"><button class="btn ok" id="vd">🏁 ¡Terminado!</button></div>`:""}</div></div>`;
+   app.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{li=+b.dataset.l;draw();});
+   app.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const m=EMO[+b.dataset.e];used.add(+b.dataset.e);const ok=speak(LINES[li],{rate:m.rate,pitch:m.pitch,vol:m.vol});sOk();const tp=$("#tip");tp.style.display="block";tp.innerHTML=`<b>${m.e} ${m.k}:</b> ${m.tip}${ok?"":" (Tu navegador no tiene voz: ¡hazlo tú!)"}`;
+     const cnt=[...app.querySelectorAll(".qcard p")].find(p=>/Emociones probadas/.test(p.textContent));if(cnt)cnt.innerHTML=`Emociones probadas: <b>${used.size}/3</b> ${[...used].map(k=>EMO[k].e).join(" ")}`;
+     if(used.size>=3&&!$("#vd")){const r=document.createElement("div");r.className="row";r.innerHTML='<button class="btn ok" id="vd">🏁 ¡Terminado!</button>';app.querySelector(".qcard").appendChild(r);$("#vd").onclick=fin;}});
+   $("#mt").onclick=()=>{let s=10;const o=$("#mo");o.textContent="🎬 "+s;const iv=setInterval(()=>{s--;o.textContent=s>0?"🎬 "+s:"👏 ¡Aplausos!";if(s<=0)clearInterval(iv);},1000);};
+   const v=$("#vd");if(v)v.onclick=fin;scrollTo(0,0);};
+  const fin=()=>{const got=setStars(t.id,3);confetti(got?260:160);sWin();toast("¡Gran actuación! 🎭"+(got?" Insignia de unidad 🏅":""));};
+  draw();
+}
+
+/* ---- diploma ---- */
+function diploma(){
+  const fill=()=>`<div class="diplo"><div style="font-size:3rem">🏅</div><h1>DIPLOMA DE EXPLORADOR/A DE LA LENGUA</h1><p>Se concede a</p><div class="nm">${esc(S.name)||"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"}</div>
+  <p>por completar ${allItems().filter(g=>stars(g.id)>0).length} de ${allItems().length} retos de Lengua Castellana y Literatura de 5.º de Primaria<br>y conseguir <b>${total()} ⭐</b> · Nivel: <b>${level()}</b></p>
+  <p style="text-align:left;display:inline-block">${UNITS.map(u=>`${unitDone(u)?"✅":"⬜"} ${u.badge}`).join("<br>")}</p><p>${new Date().toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"})}</p></div>`;
+  app.innerHTML=`<div class="wrap"><div class="gbar"><button class="btn ghost" data-go="home">⬅ Inicio</button></div>
+  <div class="nameRow"><label for="dn"><b>Tu nombre:</b></label><input id="dn" type="text" maxlength="30" value="${esc(S.name)}" style="max-width:260px"><button class="btn" id="dp">🖨️ Imprimir</button></div><div id="dw">${fill()}</div></div>`;
+  $("#dn").oninput=e=>{S.name=e.target.value;save();updateTop();$("#dw").innerHTML=fill();};
+  $("#dp").onclick=()=>printEl($("#dw").innerHTML);
+  scrollTo(0,0);
+}
+
+/* ============ arranque ============ */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-go],[data-play]");if(!b)return;
+  if(b.dataset.go){const [v,a]=b.dataset.go.split(":");if(v==="home")home();else if(v==="unit")unitView(a);else if(v==="diploma")diploma();}
+  else{const [uid,gid]=b.dataset.play.split("|");play(uid,gid);}
+});
+$("#bSound").onclick=()=>{S.sound=!S.sound;save();updateTop();if(S.sound)sOk();};
+$("#bBig").onclick=()=>{S.big=!S.big;save();updateTop();};
+load();updateTop();home();
+</script>
+</body>
+</html>

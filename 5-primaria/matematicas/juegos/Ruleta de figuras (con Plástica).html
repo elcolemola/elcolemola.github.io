@@ -1,0 +1,266 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ruleta de figuras</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&display=swap">
+<style>
+/* Layout: cabecera, y debajo ruleta a la izquierda + resultado a la derecha (en móvil, apilados). Misma paleta y cuadrícula que el Tema 4. */
+:root{
+  --bg:#f6fbff;--grid:#d4e6f5;--card:#ffffff;--ink:#23284a;--mut:#4d5478;--line:#cfe0f0;
+  --a:#ff5d73;--b:#3a86ff;--c:#14b8a6;--d:#f5a300;--p:#9b5de5;--ok:#1f9d55;
+  --font:'Baloo 2','Trebuchet MS',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14182e;--grid:#222a4a;--card:#1d2342;--ink:#f1f3ff;--mut:#b4bbe0;--line:#38406a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14182e;--grid:#222a4a;--card:#1d2342;--ink:#f1f3ff;--mut:#b4bbe0;--line:#38406a;color-scheme:dark}
+*{box-sizing:border-box}
+body{
+  background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.35;
+  padding-block:20px 36px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:clamp(1.9rem,5vw,2.8rem);font-weight:800;margin:0;line-height:1.05;text-wrap:balance}
+.sub{margin:4px 0 0;color:var(--mut);font-size:1.05rem;max-width:60ch}
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.wheelbox{display:flex;flex-direction:column;align-items:center;gap:12px}
+.wheelsvg{width:100%;max-width:720px;height:auto;display:block;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#wheel{transform-origin:300px 320px;transform:rotate(0deg)}
+.wedge{stroke:var(--card);stroke-width:3}
+.ring{fill:none;stroke:var(--ink);stroke-width:10}
+.hub{fill:var(--card);stroke:var(--ink);stroke-width:5}
+.hubt{font-family:var(--font);font-weight:800;font-size:26px;fill:var(--ink);text-anchor:middle}
+.q{font-family:var(--font);font-weight:800;font-size:54px;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.pointer{fill:var(--ink);stroke:var(--card);stroke-width:3;stroke-linejoin:round}
+/* figuras */
+.p{fill:var(--f);stroke:var(--s);stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+.n{fill:none;stroke:var(--s);stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+.d{fill:none;stroke:var(--s);stroke-width:3;stroke-dasharray:5 5;opacity:.7}
+.k{fill:#000;fill-opacity:.16;stroke:none}
+.w{fill:#fff;fill-opacity:.38;stroke:none}
+.o{fill:var(--s);stroke:none}
+button{
+  font:inherit;font-weight:800;font-size:1.5rem;color:#fff;background:var(--b);border:0;border-radius:14px;
+  padding:14px 44px;cursor:pointer;box-shadow:0 4px 0 #2563c9;
+}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #2563c9}
+button:disabled{opacity:.6;cursor:default}
+button:focus-visible,.wheelsvg:focus-visible{outline:3px solid var(--d);outline-offset:3px}
+.result{background:var(--card);border:2px solid var(--line);border-left:8px solid var(--rc,var(--b));border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.rhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.rtitle{font-size:1.5rem;font-weight:800;line-height:1.1}
+.tag{font-size:.8rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);border:1.5px solid var(--line);border-radius:99px;padding:1px 10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.fig{border:2px solid var(--line);border-radius:12px;padding:8px 6px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.fig svg{width:88px;height:88px}
+.fig span{font-weight:600;font-size:.95rem;line-height:1.1;overflow-wrap:anywhere}
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 16px}
+.opts .grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.opts label,.opts .lab{font-weight:600}
+.pill{font:inherit;font-weight:800;font-size:1.05rem;color:var(--ink);background:transparent;border:2px solid var(--line);border-radius:99px;padding:0 16px;min-width:44px;height:40px;box-shadow:none}
+.pill[aria-pressed="true"]{background:var(--b);border-color:var(--b);color:#fff}
+.pill:active{transform:none;box-shadow:none}
+.opts input[type=checkbox]{width:22px;height:22px;accent-color:var(--b)}
+.opts label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.sec{font:inherit;font-weight:600;font-size:1rem;color:var(--ink);background:transparent;border:2px solid var(--line);border-radius:12px;padding:6px 14px;box-shadow:none;align-self:flex-start}
+.sec:active{transform:none;box-shadow:none}
+.nonames .fig span{display:none}
+.reto{background:color-mix(in srgb,var(--d) 16%,var(--card));border:2px dashed var(--d);border-radius:12px;padding:10px 14px;font-size:1.08rem}
+.reto b{font-weight:800}
+.reto small{display:block;color:var(--mut);font-size:.92rem;margin-top:2px}
+.spin .figs,.spin .reto{opacity:.25}
+.fig,.reto{transition:opacity .2s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(20,24,46,.74);display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow:auto}
+.ovc{background:var(--card);border:3px solid var(--line);border-top:14px solid var(--rc,var(--b));border-radius:22px;width:min(1120px,100%);max-height:100%;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:18px;animation:pop .4s cubic-bezier(.2,1.2,.4,1)}
+@keyframes pop{from{transform:scale(.55);opacity:0}to{transform:none;opacity:1}}
+.ovc .rtitle{font-size:clamp(1.9rem,5vw,3.2rem)}
+.ovc .figs{grid-template-columns:repeat(auto-fit,minmax(clamp(130px,22vw,220px),1fr));gap:14px}
+.ovc .fig{padding:12px 8px 10px}
+.ovc .fig svg{width:100%;max-width:200px;height:auto;aspect-ratio:1}
+.ovc .fig span{font-size:clamp(1.05rem,2.4vw,1.5rem)}
+.ovc .reto{font-size:clamp(1.15rem,2.8vw,1.6rem)}
+.ovc .reto small{font-size:clamp(.95rem,2vw,1.15rem)}
+.ov[hidden]{display:none}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.acts .sec{align-self:auto;font-size:1.15rem;padding:10px 22px}
+@media (prefers-reduced-motion:reduce){.ovc{animation:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Ruleta de figuras</h1>
+    <p class="sub">Tema 4 de 5.º de primaria. Gira la ruleta: 12 casillas con figuras para dibujar y colorear en plástica. Tú eliges cuántas figuras toca a cada niño.</p>
+  </header>
+  <div class="opts">
+    <div class="grp"><span class="lab">Figuras por niño:</span>
+      <button type="button" class="pill" data-n="3" aria-pressed="false">3</button>
+      <button type="button" class="pill" data-n="5" aria-pressed="true">5</button>
+      <button type="button" class="pill" data-n="7" aria-pressed="false">7</button>
+    </div>
+    <label for="nm"><input type="checkbox" id="nm" checked> Mostrar nombres</label>
+  </div>
+  <div class="main">
+    <div class="wheelbox">
+      <svg class="wheelsvg" id="wsvg" viewBox="0 0 600 620" role="img" aria-label="Ruleta con doce casillas de figuras geométricas" tabindex="0">
+        <g id="wheel"></g>
+        <circle class="ring" cx="300" cy="320" r="290"/>
+        <circle class="hub" cx="300" cy="320" r="52"/>
+        <text class="hubt" x="300" y="330">GIRA</text>
+        <polygon class="pointer" points="274,2 326,2 300,52"/>
+      </svg>
+      <button id="go" type="button">¡Girar!</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;min-width:0"><section class="result" id="res" aria-live="polite"></section></div>
+  </div>
+</div>
+
+<div class="ov" id="ov" hidden><div class="ovc" id="ovc" role="dialog" aria-modal="true" aria-label="Figuras que te han tocado"></div></div>
+<script>
+(function(){
+  var COL={tri_equi:'#ff5d73',tri_isos:'#f5a300',tri_esc:'#14b8a6',tri_rect:'#3a86ff',tri_obt:'#9b5de5',tri_acu:'#e5383b',
+    cuadrado:'#3a86ff',rectangulo:'#14b8a6',rombo:'#9b5de5',romboide:'#ff5d73',trapecio:'#f5a300',trapezoide:'#e5383b',
+    pentagono:'#1f9d55',hexagono:'#e83e8c',
+    circulo:'#3a86ff',semicirculo:'#ff8a3d',circunferencia:'#14b8a6',radio:'#ff5d73',diametro:'#9b5de5',cuerda:'#f5a300',arco:'#e5383b',
+    tangente:'#14b8a6',secante:'#9b5de5',exterior:'#f5a300'};
+  var NAME={tri_equi:'Triángulo equilátero',tri_isos:'Triángulo isósceles',tri_esc:'Triángulo escaleno',tri_rect:'Triángulo rectángulo',tri_obt:'Triángulo obtusángulo',tri_acu:'Triángulo acutángulo',
+    cuadrado:'Cuadrado',rectangulo:'Rectángulo',rombo:'Rombo',romboide:'Romboide',trapecio:'Trapecio',trapezoide:'Trapezoide',
+    pentagono:'Pentágono',hexagono:'Hexágono',
+    circulo:'Círculo',semicirculo:'Semicírculo',circunferencia:'Circunferencia',radio:'Radio',diametro:'Diámetro',cuerda:'Cuerda',arco:'Arco',
+    tangente:'Recta tangente',secante:'Recta secante',exterior:'Recta exterior'};
+  var P=function(pts,c){return '<polygon class="'+(c||'p')+'" points="'+pts+'"/>';};
+  var F={
+    tri_equi:function(){return P('50,15 90,84 10,84');},
+    tri_isos:function(){return P('50,8 82,90 18,90');},
+    tri_esc:function(){return P('10,85 90,70 35,12');},
+    tri_rect:function(){return P('18,86 18,14 88,86')+'<path class="n" d="M18 70H34V86"/>';},
+    tri_obt:function(){return P('6,82 94,82 20,52');},
+    tri_acu:function(){return P('12,86 88,86 58,14');},
+    cuadrado:function(){return '<rect class="p" x="22" y="22" width="56" height="56"/>';},
+    rectangulo:function(){return '<rect class="p" x="8" y="28" width="84" height="44"/>';},
+    rombo:function(){return P('50,6 88,50 50,94 12,50');},
+    romboide:function(){return P('30,26 94,26 70,74 6,74');},
+    trapecio:function(){return P('30,24 70,24 94,76 6,76');},
+    trapezoide:function(){return P('14,30 66,12 90,62 30,88');},
+    pentagono:function(){return P('50,10 90,40 75,86 25,86 10,40');},
+    hexagono:function(){return P('28,14 72,14 94,50 72,86 28,86 6,50');},
+    circulo:function(){return '<circle class="p" cx="50" cy="50" r="38"/>';},
+    semicirculo:function(){return '<path class="p" d="M10 66A40 40 0 0 1 90 66Z"/>';},
+    circunferencia:function(){return '<circle class="n" style="stroke:var(--f);stroke-width:9" cx="50" cy="50" r="38"/>';},
+    radio:function(){return '<circle class="p" cx="50" cy="50" r="38"/><path class="n" d="M50 50H88"/><circle class="o" cx="50" cy="50" r="4.5"/>';},
+    diametro:function(){return '<circle class="p" cx="50" cy="50" r="38"/><path class="n" d="M12 50H88"/><circle class="o" cx="50" cy="50" r="4.5"/>';},
+    cuerda:function(){return '<circle class="p" cx="50" cy="50" r="38"/><path class="n" d="M17 31H83"/>';},
+    arco:function(){return '<path class="n" style="stroke:var(--f);stroke-width:9" d="M12 72A42 42 0 0 1 88 72"/>';},
+    tangente:function(){return '<circle class="p" cx="50" cy="58" r="30"/><path class="n" d="M6 28H94"/><circle class="o" cx="50" cy="28" r="4.5"/>';},
+    secante:function(){return '<circle class="p" cx="50" cy="50" r="30"/><path class="n" d="M6 30L94 70"/>';},
+    exterior:function(){return '<circle class="p" cx="50" cy="68" r="26"/><path class="n" d="M6 18H94"/>';}
+  };
+  function fig(k,f,s){return '<g style="--f:'+f+';--s:'+s+'">'+F[k]()+'</g>';}
+
+  var SEG=[
+    {n:'Triángulos',c:'#ff5d73',f:['tri_equi','tri_isos','tri_esc','tri_rect','tri_obt','tri_acu','rombo']},
+    {n:'Cuadriláteros',c:'#3a86ff',f:['cuadrado','rectangulo','rombo','romboide','trapecio','trapezoide','tri_rect']},
+    {n:'Polígonos',c:'#f5a300',f:['pentagono','hexagono','cuadrado','rectangulo','tri_equi','trapecio','rombo']},
+    {n:'Circunferencia',c:'#14b8a6',f:['circulo','circunferencia','radio','diametro','cuerda','arco','semicirculo']},
+    {n:'Rectas y círculo',c:'#9b5de5',f:['tangente','secante','exterior','circulo','circunferencia','radio','cuerda']},
+    {n:'Con puntas',c:'#1f9d55',f:['tri_equi','tri_isos','tri_acu','rombo','trapecio','pentagono','tri_esc']},
+    {n:'Redondas y rectas',c:'#e83e8c',f:['circulo','semicirculo','cuadrado','rectangulo','tri_equi','arco','rombo']},
+    {n:'Cuadrados y círculos',c:'#2a9fd6',f:['cuadrado','circulo','rectangulo','circunferencia','diametro','tri_rect','trapecio']},
+    {n:'Torcidas',c:'#ff8a3d',f:['trapezoide','tri_esc','tri_obt','romboide','pentagono','arco','cuerda']},
+    {n:'Simétricas',c:'#6c7ae0',f:['tri_equi','tri_isos','cuadrado','rectangulo','rombo','trapecio','circulo']},
+    {n:'Ángulos',c:'#7cb518',f:['tri_rect','tri_obt','tri_acu','cuadrado','rectangulo','rombo','romboide']},
+    {n:'Sorpresa',c:'#5b4b8a',f:null}
+  ];
+  var N=SEG.length,STEP=360/N,HALF=STEP/2,CX=300,CY=320,R=290;
+  var RETOS=['un animal','una ciudad','un robot','un barco','un paisaje','un monstruo simpático','una casa','un vehículo','un castillo','un dibujo abstracto','un cohete','un payaso','una fiesta','un instrumento musical'];
+  var ALL=Object.keys(NAME);
+  var reduce=false;try{reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+  var count=5;
+  try{var sc=parseInt(localStorage.getItem('ruleta_n'),10);if(sc===3||sc===5||sc===7)count=sc;}catch(e){}
+
+  function pt(r,deg){var a=deg*Math.PI/180;return [CX+r*Math.sin(a),CY-r*Math.cos(a)];}
+  var wheel=document.getElementById('wheel'),h='';
+  SEG.forEach(function(s,i){
+    var th=i*STEP,a=pt(R,th-HALF),b=pt(R,th+HALF);
+    h+='<path class="wedge" fill="'+s.c+'" d="M'+CX+' '+CY+'L'+a[0].toFixed(2)+' '+a[1].toFixed(2)+'A'+R+' '+R+' 0 0 1 '+b[0].toFixed(2)+' '+b[1].toFixed(2)+'Z"/>';
+    [128,194,254].forEach(function(r,j){
+      var p=pt(r,th),sz=54;
+      h+='<g transform="translate('+p[0].toFixed(2)+' '+p[1].toFixed(2)+') rotate('+th+')">';
+      if(s.f){h+='<g transform="translate('+(-sz/2)+' '+(-sz/2)+') scale('+(sz/100)+')">'+fig(s.f[j],'#ffffff','#23284a')+'</g>';}
+      else{h+='<text class="q">?</text>';}
+      h+='</g>';
+    });
+  });
+  wheel.innerHTML=h;
+
+  var res=document.getElementById('res'),btn=document.getElementById('go'),nm=document.getElementById('nm')
+  var state={idx:0,list:[],example:true};
+  function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  var ov=document.getElementById('ov'),ovc=document.getElementById('ovc');
+  function closeOv(){ov.hidden=true;btn.focus({preventScroll:true});}
+  function draw(big){
+    var s=SEG[state.idx];
+    if(!state.reto||!state.keep)state.reto=RETOS[Math.floor(Math.random()*RETOS.length)];
+    state.keep=false;
+    res.style.setProperty('--rc',s.c);ovc.style.setProperty('--rc',s.c);
+    res.classList.toggle('nonames',!nm.checked);ovc.classList.toggle('nonames',!nm.checked);
+    var head='<div class="rhead"><div class="rtitle">'+(state.example?'Ejemplo: ':'Te ha tocado: ')+s.n+'</div>'+(state.example?'<span class="tag">Pulsa «Girar»</span>':'')+'</div>';
+    var body='<div class="figs">'+state.list.map(function(k){return '<div class="fig"><svg viewBox="0 0 100 100" aria-hidden="true">'+fig(k,COL[k],'var(--ink)')+'</svg><span>'+NAME[k]+'</span></div>';}).join('')+'</div>'+'';
+    res.innerHTML=head+body;
+    if(!state.example){
+      ovc.innerHTML=head+body+'<div class="acts"><button type="button" class="sec" id="ovg">Girar otra vez</button><button type="button" class="sec" id="ovx">Cerrar</button></div>';
+      document.getElementById('ovx').onclick=closeOv;
+      
+      document.getElementById('ovg').onclick=function(){closeOv();spin();};
+      if(big){ov.hidden=false;document.getElementById('ovx').focus({preventScroll:true});}
+    }
+  }
+  function pickList(idx){
+    var pool=SEG[idx].f||ALL;
+    return shuffle(pool).slice(0,count);
+  }
+  var cur=0,busy=false,last=-1;
+  function spin(){
+    if(busy)return;
+    busy=true;btn.disabled=true;res.classList.add('spin');
+    var idx;do{idx=Math.floor(Math.random()*N);}while(idx===last);
+    last=idx;
+    var jitter=(Math.random()-.5)*(STEP*.7),theta=idx*STEP;
+    var delta=((-theta-jitter-cur)%360+360)%360;
+    cur+=360*(5+Math.floor(Math.random()*3))+delta;
+    var dur=reduce?0.01:5;
+    wheel.style.transition='transform '+dur+'s cubic-bezier(.12,.6,.1,1)';
+    wheel.style.transform='rotate('+cur+'deg)';
+    setTimeout(function(){
+      state={idx:idx,list:pickList(idx),example:false};draw(true);
+      res.classList.remove('spin');busy=false;btn.disabled=false;
+    },reduce?60:dur*1000+120);
+  }
+  btn.addEventListener('click',spin);
+  var ws=document.getElementById('wsvg');
+  ws.addEventListener('click',spin);
+  ws.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();spin();}});
+  
+  ov.addEventListener('click',function(e){if(e.target===ov)closeOv();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!ov.hidden)closeOv();});
+  nm.addEventListener('change',function(){res.classList.toggle('nonames',!nm.checked);ovc.classList.toggle('nonames',!nm.checked);});
+  var pills=document.querySelectorAll('.pill');
+  function setCount(n){
+    count=n;
+    pills.forEach(function(p){p.setAttribute('aria-pressed',String(parseInt(p.dataset.n,10)===n));});
+    try{localStorage.setItem('ruleta_n',String(n));}catch(e){}
+    if(!busy){state.list=pickList(state.idx);if(state.example)state.list=SEG[0].f.slice(0,n);state.keep=true;draw();}
+  }
+  pills.forEach(function(p){p.addEventListener('click',function(){setCount(parseInt(p.dataset.n,10));});});
+  state={idx:0,list:SEG[0].f.slice(0,count),example:true};
+  pills.forEach(function(p){p.setAttribute('aria-pressed',String(parseInt(p.dataset.n,10)===count));});
+  draw();
+})();
+</script>
+
+</body></html>

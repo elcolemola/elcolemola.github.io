@@ -1,0 +1,473 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Duelo de Geometría</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700&display=swap">
+<style>
+/* Layout: tablero tipo concurso, una fila por tema con 3 casillas (100/200/300). Papel cuadriculado como el laboratorio de Tema 4. */
+:root{
+  --bg:#f4f7fc; --card:#ffffff; --ink:#1b2540; --muted:#56637f; --line:#d5ddef; --grid:rgba(60,90,160,.09);
+  --tint:#e6eefc; --ok:#15803d; --okbg:#dcf5e5; --bad:#c62828; --badbg:#fde3e3; --gold:#f5b50a;
+  --t0:#e5484d; --t1:#2f6fed; --t2:#0f9d8b; --t3:#b86e00; --t4:#8e4ec6; --t5:#d6409f;
+  --display:'Baloo 2','Trebuchet MS',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10152b; --card:#1a2142; --ink:#eef1fb; --muted:#a4aecb; --line:#2c3764; --grid:rgba(140,170,255,.07);
+  --tint:#24305e; --ok:#4ade80; --okbg:#173a28; --bad:#ff8a8a; --badbg:#432027; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10152b; --card:#1a2142; --ink:#eef1fb; --muted:#a4aecb; --line:#2c3764; --grid:rgba(140,170,255,.07);
+  --tint:#24305e; --ok:#4ade80; --okbg:#173a28; --bad:#ff8a8a; --badbg:#432027; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;
+  padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,3.2rem);font-weight:800}
+h2{font-size:1.6rem;font-weight:800}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--t1);outline-offset:2px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:20px}
+.lead{color:var(--muted);max-width:60ch}
+.eyebrow{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:.8rem;color:var(--muted)}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:12px;padding:12px 22px;font-family:var(--display);font-weight:800;font-size:1.15rem}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.big{font-size:1.4rem;padding:14px 30px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* setup */
+.counts button{width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-family:var(--display);font-weight:800;font-size:1.3rem}
+.counts button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.nm{display:flex;gap:10px;align-items:center;min-width:0}
+.nm input{flex:1;min-width:0;font:inherit;font-weight:700;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.shape{width:40px;height:40px;flex:none}
+.shape polygon,.shape rect,.shape circle{stroke:var(--ink);stroke-width:5;stroke-linejoin:round}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.rules li{background:var(--tint);border-radius:12px;padding:12px 14px;font-weight:700}
+.rules b{font-family:var(--display);font-size:1.1rem;display:block}
+/* scoreboard */
+.score{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;padding:8px 0;background:linear-gradient(var(--bg) 75%,transparent)}
+.chip{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:var(--card);border:3px solid var(--line);min-width:0}
+.chip .shape{width:28px;height:28px}
+.chip b{font-family:var(--display);font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:11ch}
+.chip .pt{font-family:var(--display);font-weight:800;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.chip.on{border-color:var(--ink);box-shadow:0 4px 0 var(--ink);transform:translateY(-2px)}
+/* board */
+.turn{font-family:var(--display);font-weight:800;font-size:1.4rem}
+.board{display:flex;flex-direction:column;gap:10px}
+.cat{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 12px}
+.cat .ct{flex:1 1 200px;min-width:0;display:flex;gap:10px;align-items:center}
+.cat .ct svg{width:38px;height:38px;flex:none}
+.cat .ct svg *{stroke:var(--ink);stroke-width:4;fill:var(--tint);stroke-linejoin:round;stroke-linecap:round}
+.cat .ct div{min-width:0}
+.cat h3{font-size:1.2rem;font-weight:800}
+.cat small{color:var(--muted);font-weight:700}
+.cells{display:flex;gap:8px;flex:1 1 280px}
+.cell{flex:1;min-width:0;height:62px;border-radius:12px;border:2px solid var(--ink);background:var(--tint);font-family:var(--display);font-weight:800;font-size:1.6rem;box-shadow:0 4px 0 var(--ink);display:grid;place-items:center}
+.cell:hover:not(:disabled){transform:translateY(-2px)}
+.cell:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.cell:disabled{cursor:default;box-shadow:none;background:transparent;border-style:dashed;border-color:var(--line);color:var(--muted)}
+.cell .shape{width:34px;height:34px}
+/* question */
+.qhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.who{display:flex;gap:10px;align-items:center;font-family:var(--display);font-weight:800;font-size:1.4rem}
+.val{font-family:var(--display);font-weight:800;font-size:1.4rem;background:var(--gold);color:#2a1f00;border-radius:10px;padding:2px 14px}
+.timer{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--t1);transform-origin:left;transition:transform 1s linear}
+.timer.low i{background:var(--bad)}
+.qtext{font-family:var(--display);font-weight:600;font-size:clamp(1.3rem,3.6vw,1.8rem);line-height:1.25;text-wrap:balance}
+.qbody{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+.qbody>div{flex:1 1 260px;min-width:0}
+.qfig{display:grid;place-items:center}
+.sv{width:100%;max-width:280px;height:auto}
+.sv .l{stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.sv .f{fill:var(--tint)}
+.sv .h{stroke:var(--t0);stroke-width:4.5;stroke-linecap:round;fill:none}
+.sv .d{stroke:var(--muted);stroke-width:2;stroke-dasharray:5 4;fill:none}
+.sv .dot{fill:var(--ink)}
+.sv text{fill:var(--ink);font:800 14px var(--display)}
+.sv .big{font-size:56px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:1.1rem;min-width:0}
+.opt i{flex:none;width:32px;height:32px;border-radius:9px;background:var(--tint);display:grid;place-items:center;font:800 1rem var(--display);font-style:normal}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt:disabled{cursor:default}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.bad{background:var(--badbg);border-color:var(--bad);opacity:.8;text-decoration:line-through}
+.hint{background:var(--tint);border-radius:12px;padding:10px 14px;font-weight:700}
+.fb{border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-weight:700}
+.fb.ok{background:var(--okbg);border:2px solid var(--ok)}
+.fb.bad{background:var(--badbg);border:2px solid var(--bad)}
+.fb.steal{background:var(--tint);border:2px solid var(--line)}
+.fb .big{font-family:var(--display);font-size:1.5rem;font-weight:800}
+/* end */
+.podium{display:flex;gap:10px;align-items:flex-end;justify-content:center;min-height:280px;padding-top:10px}
+.pod{flex:1;max-width:150px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.pod .shape{width:56px;height:56px}
+.pod b{font-family:var(--display);font-size:1.05rem;text-align:center;overflow-wrap:anywhere;line-height:1.1}
+.pod .bar{width:100%;border-radius:12px 12px 0 0;border:3px solid var(--ink);border-bottom:0;display:grid;place-items:start center;padding-top:8px;font-family:var(--display);font-weight:800;font-size:1.6rem;color:#fff;font-variant-numeric:tabular-nums}
+.pod.w .bar{outline:4px solid var(--gold);outline-offset:3px}
+.crown{font-family:var(--display);font-weight:800;color:#2a1f00;background:var(--gold);border-radius:8px;padding:0 10px;font-size:.95rem}
+.qfig{gap:10px;align-content:center}
+.sv.md{max-width:210px}
+.sv .ob{fill:var(--t0)}
+.sv .bx{stroke:var(--ink);stroke-width:1.5}
+.opts.fig{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.opt.fig{flex-direction:column;padding:8px;justify-content:center}
+.opt.fig i{align-self:flex-start}
+.act{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.act .qfig{align-self:stretch}
+.act input[type=range]{width:100%;max-width:520px;height:34px;accent-color:var(--t1)}
+.cap{font-family:var(--display);font-weight:800;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;width:100%}
+.it{border:2px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;align-items:center;min-width:0}
+.it>b{font-family:var(--display);font-size:1.05rem}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.chips button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-weight:800;font-size:.95rem}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button.ok{background:var(--okbg);border-color:var(--ok);color:var(--ink)}
+.chips button.bad{background:var(--badbg);border-color:var(--bad);color:var(--ink);text-decoration:line-through}
+.chips button:disabled{cursor:default}
+.sg{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:100%;max-width:340px}
+.sg button{aspect-ratio:1;border:2px solid var(--line);border-radius:6px;background:var(--card);padding:0}
+.sg .ax{border-left:4px solid var(--bad);margin-left:3px}
+.sg .fix{background:var(--t1);border-color:var(--t1)}
+.sg .on{background:var(--t0);border-color:var(--t0)}
+.sg .sol{outline:3px solid var(--ok);outline-offset:-3px}
+#quiz{position:relative;overflow:hidden}
+.cf{position:absolute;top:-24px;left:var(--x);width:16px;height:16px;background:var(--c);pointer-events:none;animation:fall 1.8s ease-in forwards;animation-delay:var(--d);border-radius:var(--b)}
+@keyframes fall{to{transform:translateY(900px) rotate(var(--r));opacity:.9}}
+.shake{animation:sh .4s}
+@keyframes sh{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.9);opacity:.4}100%{transform:scale(1);opacity:1}}
+@media (max-width:480px){.cell{height:56px;font-size:1.4rem}.chip b{max-width:8ch}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Matemáticas · 5.º de Primaria · Tema 4</p>
+    <h1>Duelo de Geometría</h1>
+  </header>
+
+  <div id="score" class="score" hidden></div>
+
+  <section id="setup" class="card" style="display:flex;flex-direction:column;gap:18px">
+    <p class="lead">Último repaso antes del examen. Cada equipo elige una casilla y resuelve el reto: mover reguladores, clasificar dibujos, completar figuras simétricas… Gana el equipo con más puntos al final.</p>
+    <ul class="rules">
+      <li><b>Elegid casilla</b>Cuanto más puntos, más difícil.</li>
+      <li><b>Pista</b>Pedirla cuesta la mitad de los puntos.</li>
+      <li id="ruleSteal"><b>Rebote</b>Si falláis, el siguiente equipo puede robar la mitad.</li>
+    </ul>
+    <div>
+      <h3 style="margin-bottom:8px">¿Cuántos equipos sois?</h3>
+      <div class="row counts" id="counts"></div>
+      <p class="lead" id="cnthint" style="margin-top:8px"></p>
+    </div>
+    <div>
+      <h3 style="margin-bottom:8px" id="nmtitle">Poned nombre a vuestro equipo</h3>
+      <div class="names" id="names"></div>
+    </div>
+    <div><button class="btn big" id="go">¡A jugar!</button></div>
+  </section>
+
+  <section id="board" hidden style="display:flex;flex-direction:column;gap:12px">
+    <div class="row" style="justify-content:space-between">
+      <p class="turn" id="turn"></p>
+      <button class="btn ghost" id="finish">Terminar ya</button>
+    </div>
+    <div class="board" id="cats"></div>
+  </section>
+
+  <section id="quiz" class="card" hidden style="display:flex;flex-direction:column;gap:16px"></section>
+
+  <section id="end" class="card" hidden style="display:flex;flex-direction:column;gap:16px">
+    <h2 id="winner"></h2>
+    <p class="lead" id="soloMsg" hidden></p>
+    <div class="podium" id="podium"></div>
+    <div class="row"><button class="btn big" id="again">Jugar otra vez</button></div>
+  </section>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- equipos ---------- */
+const SH=['<polygon points="50,10 92,88 8,88"/>','<rect x="12" y="12" width="76" height="76"/>','<circle cx="50" cy="50" r="40"/>','<polygon points="50,6 94,50 50,94 6,50"/>','<polygon points="28,16 72,16 94,84 6,84"/>','<polygon points="50,6 94,38 77,90 23,90 6,38"/>'];
+const NAMES=['Los Triángulos','Los Cuadrados','Los Círculos','Los Rombos','Los Trapecios','Los Pentágonos'];
+const shape=(i,cls='')=>`<svg class="shape ${cls}" viewBox="0 0 100 100" aria-hidden="true" style="fill:var(--t${i})">${SH[i]}</svg>`;
+
+/* ---------- dibujos ---------- */
+const T=(x,y,t,a='middle')=>`<text x="${x.toFixed?x.toFixed(1):x}" y="${y.toFixed?y.toFixed(1):y}" text-anchor="${a}">${t}</text>`;
+const svg=(inner,vb='0 0 200 130',cls='')=>`<svg class="sv ${cls}" viewBox="${vb}" role="img" aria-hidden="true">${inner}</svg>`;
+const poly=(pts,labels)=>svg(`<polygon class="l f" points="${pts}"/>${labels.map(l=>T(l[0],l[1],l[2])).join('')}`);
+function triSvg(a,b,c){
+  const Cx=(b*b+c*c-a*a)/(2*c),Cy=Math.sqrt(Math.max(b*b-Cx*Cx,.01)),minx=Math.min(0,Cx),maxx=Math.max(c,Cx);
+  const s=Math.min(120/(maxx-minx),80/Cy),ox=(200-(maxx-minx)*s)/2-minx*s,oy=108,P=(x,y)=>[ox+x*s,oy-y*s];
+  const A=P(0,0),B=P(c,0),C=P(Cx,Cy),g=[(A[0]+B[0]+C[0])/3,(A[1]+B[1]+C[1])/3];
+  const side=(p,q,len)=>{const m=[(p[0]+q[0])/2,(p[1]+q[1])/2],dx=m[0]-g[0],dy=m[1]-g[1],n=Math.hypot(dx,dy)||1;return T(m[0]+dx/n*15,m[1]+dy/n*15+4,len+' cm')};
+  return svg(`<polygon class="l f" points="${A} ${B} ${C}"/>${side(A,B,c)}${side(B,C,a)}${side(C,A,b)}`);
+}
+function angleSvg(deg,lab=true){const a=deg*Math.PI/180,vx=70,vy=108,L=100,ex=vx+L*Math.cos(a),ey=vy-L*Math.sin(a),r=30,ax=vx+r*Math.cos(a),ay=vy-r*Math.sin(a),m=a/2;
+  return svg(`<path class="l" d="M${vx+L},${vy} L${vx},${vy} L${ex.toFixed(1)},${ey.toFixed(1)}"/><path class="h" d="M${vx+r},${vy} A${r},${r} 0 0 0 ${ax.toFixed(1)},${ay.toFixed(1)}"/><circle class="dot" cx="${vx}" cy="${vy}" r="3.5"/>${lab?T(vx+58*Math.cos(m)+(deg<40?10:0),vy-58*Math.sin(m)+5,deg+'°'):''}`)}
+function bar(Tt,fixed,x){
+  const all=[...fixed,x],sum=all.reduce((p,q)=>p+q,0),sc=280/Math.max(Tt,sum,1);let p=10,out='';
+  all.forEach((v,i)=>{const w=v*sc,col=i===all.length-1?'t0':['t1','t2','t4'][i%3];if(w>0){out+=`<rect x="${p.toFixed(1)}" y="22" width="${w.toFixed(1)}" height="30" rx="3" style="fill:var(--${col});stroke:var(--ink);stroke-width:1.5"/>`;if(w>24)out+=`<text x="${(p+w/2).toFixed(1)}" y="42" text-anchor="middle" style="fill:#fff">${i===all.length-1?(v+'°'):v+'°'}</text>`}p+=w});
+  const tx=10+Tt*sc;out+=`<line x1="${tx}" y1="14" x2="${tx}" y2="58" class="d"/>${T(tx,10,Tt+'°')}`;
+  if(sum>Tt)out+=T(150,72,'¡Se pasa!');
+  return svg(out,'0 0 300 80');
+}
+const quadBox=(k)=>({
+  sq:'<rect class="l f" x="45" y="25" width="60" height="60"/>',
+  rect:'<rect class="l f" x="25" y="35" width="100" height="45"/>',
+  rombo:'<polygon class="l f" points="75,18 115,52 75,88 35,52"/>',
+  trap:'<polygon class="l f" points="55,28 100,28 125,85 25,85"/>',
+  par:'<polygon class="l f" points="50,30 125,30 100,85 25,85"/>'}[k]);
+const quad=k=>svg(quadBox(k),'0 0 150 110','md');
+function circleSvg(inner,extra=''){return svg(`<circle class="l f" cx="100" cy="65" r="52"/><circle class="dot" cx="100" cy="65" r="3.5"/>${inner}${extra}`)}
+const pt=(d,r=52)=>[100+r*Math.cos(d*Math.PI/180),65-r*Math.sin(d*Math.PI/180)];
+const seg=(p,q,c='h')=>`<line class="${c}" x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}"/>`;
+const partRadio=()=>circleSvg(seg([100,65],pt(35)));
+const partDiam=()=>circleSvg(seg(pt(20),pt(200)));
+const partChord=()=>circleSvg(seg(pt(215),pt(325)));
+const partArc=()=>{const a=pt(30),b=pt(150);return circleSvg(`<path class="h" d="M${a[0].toFixed(1)},${a[1].toFixed(1)} A52,52 0 0 0 ${b[0].toFixed(1)},${b[1].toFixed(1)}"/>`)};
+const chords=()=>{const a=pt(65),a2=pt(125),b=pt(15),b2=pt(195),c=pt(250),c2=pt(325);
+  return circleSvg(seg(a,a2)+seg(b,b2)+seg(c,c2),T(100,28,'A')+T(b[0]+12,b[1]+4,'B')+T(c[0],c[1]+18,'C'))};
+function lineCircle(d,r,lab=true){const k=10,cx=100,cy=60,y=cy+d*k;
+  return svg(`<circle class="l f" cx="${cx}" cy="${cy}" r="${r*k}"/><line class="l" x1="10" y1="${y}" x2="190" y2="${y}"/><line class="d" x1="${cx}" y1="${cy}" x2="${cx}" y2="${y}"/><line class="h" x1="${cx}" y1="${cy}" x2="${cx+r*k}" y2="${cy}"/><circle class="dot" cx="${cx}" cy="${cy}" r="3.5"/>${lab?T(cx+r*k/2,cy-6,'r = '+r+' cm')+T(cx+6,(cy+y)/2+5,'d = '+d+' cm','start'):''}`,'0 0 200 150')}
+const threeLines=()=>svg(`<circle class="l f" cx="100" cy="70" r="35"/><line class="l" x1="15" y1="14" x2="185" y2="14"/><line class="l" x1="15" y1="105" x2="115" y2="105"/><line class="l" x1="128" y1="30" x2="128" y2="132"/>${T(185,32,'a')}${T(20,98,'b')}${T(144,128,'c')}`,'0 0 200 150');
+const twoObtuse=()=>svg(`<line class="l" x1="55" y1="110" x2="145" y2="110"/><line class="l" x1="55" y1="110" x2="${(55+60*Math.cos(100*Math.PI/180)).toFixed(1)}" y2="${(110-60*Math.sin(100*Math.PI/180)).toFixed(1)}"/><line class="l" x1="145" y1="110" x2="${(145+60*Math.cos(80*Math.PI/180)).toFixed(1)}" y2="${(110-60*Math.sin(80*Math.PI/180)).toFixed(1)}"/><line class="d" x1="45" y1="51" x2="40" y2="20"/><line class="d" x1="155" y1="51" x2="160" y2="20"/>${T(100,100,'100° + 100° …')}`);
+const quadDiag=()=>svg(`<polygon class="l f" points="30,28 170,28 186,112 14,112"/><line class="d" x1="30" y1="28" x2="186" y2="112"/>${T(60,46,'180°')}${T(140,100,'180°')}`);
+const pair=k=>{const P=p=>`<polygon class="l f" points="${p}"/>`,o='20,70 60,70 20,20';
+  const m={tras:'120,70 160,70 120,20',sim:'180,70 140,70 180,20',giro:'180,30 140,30 180,80'}[k];
+  return svg(P(o)+P(m)+(k==='sim'?'<line class="d" x1="100" y1="8" x2="100" y2="92"/>':'')+(k==='tras'?'<line class="d" x1="62" y1="45" x2="116" y2="45"/>':''),'0 0 200 100','md')};
+const cube=()=>svg('<polygon class="l f" points="60,50 130,50 130,120 60,120"/><polygon class="l f" points="60,50 90,20 160,20 130,50"/><polygon class="l f" points="130,50 160,20 160,90 130,120"/><path class="d" d="M90,20 V90 M90,90 L60,120 M90,90 H160"/>');
+const pyramid=()=>svg('<polygon class="l f" points="105,12 50,105 130,105"/><polygon class="l f" points="105,12 130,105 160,82"/><path class="d" d="M105,12 L80,82 M80,82 L50,105 M80,82 H160"/>');
+const sign=k=>{const m={
+  ceda:'<polygon points="15,18 85,18 50,80" style="fill:#fff;stroke:#d62828;stroke-width:9;stroke-linejoin:round"/>',
+  stop:`<polygon points="${[0,1,2,3,4,5,6,7].map(i=>{const a=(22.5+45*i)*Math.PI/180;return (50+40*Math.cos(a)).toFixed(1)+','+(50-40*Math.sin(a)).toFixed(1)}).join(' ')}" style="fill:#d62828;stroke:#fff;stroke-width:3"/><text x="50" y="56" text-anchor="middle" style="fill:#fff;font-size:18px">STOP</text>`,
+  rueda:'<circle cx="50" cy="50" r="38" style="fill:var(--tint);stroke:var(--ink);stroke-width:7"/><circle cx="50" cy="50" r="6" class="dot"/><path d="M50,50 V14 M50,50 V86 M50,50 H14 M50,50 H86" class="l"/>',
+  pizarra:'<rect x="8" y="22" width="84" height="52" rx="3" style="fill:#2d6a4f;stroke:var(--ink);stroke-width:5"/><path d="M20,40 H60 M20,54 H46" style="stroke:#fff;stroke-width:3;stroke-linecap:round"/>'}[k];
+  return svg(m,'0 0 100 100','md')};
+const symShape=k=>svg({
+  rect:'<rect class="l f" x="30" y="35" width="140" height="60"/>',
+  cuad:'<rect class="l f" x="60" y="25" width="80" height="80"/>',
+  equi:'<polygon class="l f" points="100,20 160,110 40,110"/>',
+  isos:'<polygon class="l f" points="70,25 150,110 20,110" transform="translate(10 0)"/>'}[k]);
+const octo=()=>{let p=[];for(let i=0;i<8;i++){const a=(22.5+45*i)*Math.PI/180;p.push((100+58*Math.cos(a)).toFixed(1)+','+(65-58*Math.sin(a)).toFixed(1))}
+  return svg(`<polygon class="l f" points="${p.join(' ')}"/>${T(100,74,'STOP')}`).replace('<text','<text style="font-size:26px"')};
+
+/* ---------- contenido ---------- */
+const CATS=[
+ {id:'tri',n:'Triángulos',s:'lados, ángulos y suma 180°',i:'<polygon points="50,12 90,86 10,86"/>'},
+ {id:'cua',n:'Cuadriláteros',s:'paralelogramos y suma 360°',i:'<polygon points="22,22 92,22 78,80 8,80"/>'},
+ {id:'ang',n:'Ángulos',s:'agudo, recto, obtuso',i:'<path d="M12,86 L88,86 M12,86 L66,24"/>'},
+ {id:'cir',n:'Circunferencia',s:'radio, diámetro, cuerda',i:'<circle cx="50" cy="50" r="36"/><path d="M14,50 H86"/>'},
+ {id:'rec',n:'Recta y circunferencia',s:'exterior, tangente, secante',i:'<circle cx="50" cy="38" r="26"/><path d="M8,64 H92"/>'},
+ {id:'sim',n:'Simetría y traslación',s:'ejes y movimientos',i:'<path d="M50,8 V92" stroke-dasharray="6 6"/><polygon points="44,24 12,50 44,76"/>'},
+ {id:'cue',n:'Cuerpos y mundo real',s:'caras, formas de la calle',i:'<polygon points="50,10 88,30 88,72 50,92 12,72 12,30"/><path d="M12,30 L50,50 L88,30 M50,50 V92"/>'},
+ {id:'det',n:'Detective de figuras',s:'adivina y nombra',i:'<circle cx="42" cy="42" r="26"/><path d="M62,62 L90,90"/>'}
+];
+const HEART=['.##.','####','####','.###','..##','...#'];
+const Q=[
+ /* triángulos */
+ {c:'tri',p:100,q:'Toca el triángulo EQUILÁTERO.',o:[{s:triSvg(5,5,3)},{s:triSvg(4,4,4)},{s:triSvg(3,4,6)},{s:triSvg(3,4,5)}],a:1,h:'Equilátero: sus tres lados miden lo mismo.',e:'El de 4 cm, 4 cm y 4 cm. El de 5, 5 y 3 es isósceles; el de 3, 4 y 6 es escaleno; y el de 3, 4 y 5 es escaleno y rectángulo.'},
+ {c:'tri',p:200,q:'Dos ángulos del triángulo miden 70° y 62°. Mueve el regulador hasta que el tercero complete 180°.',sol:'El tercero mide 48°',
+  u:{t:'slide',min:0,max:120,step:1,init:20,target:48,tol:0,svg:v=>poly('30,112 175,112 110,22',[[56,104,'70°'],[148,104,'62°'],[110,56,'?']])+bar(180,[70,62],v),cap:v=>`70 + 62 + ${v} = ${132+v}°`},
+  h:'Los tres ángulos de un triángulo suman 180°.',e:'70 + 62 = 132 y 180 − 132 = 48°.'},
+ {c:'tri',p:300,q:'¿Puede un triángulo tener dos ángulos obtusos?',f:twoObtuse,o:['Sí, siempre','Sí, si es escaleno','No, sumarían más de 180°','Solo si es isósceles'],a:2,h:'Un ángulo obtuso mide más de 90°. Suma dos.',e:'Dos obtusos suman más de 180° y los lados nunca se juntan: no se cierra el triángulo.'},
+ /* cuadriláteros */
+ {c:'cua',p:100,q:'Un cuadrilátero se puede partir en dos triángulos. Sus cuatro ángulos suman…',f:quadDiag,o:['180°','270°','360°','90°'],a:2,h:'Cada triángulo suma 180°.',e:'180° + 180° = 360°, y eso vale para todos los cuadriláteros.'},
+ {c:'cua',p:200,q:'Toca el cuadrilátero que NO es un paralelogramo.',o:[{s:quad('rombo')},{s:quad('rect')},{s:quad('trap')},{s:quad('sq')}],a:2,h:'Un paralelogramo tiene dos pares de lados paralelos.',e:'Es el trapecio: solo tiene un par de lados paralelos.'},
+ {c:'cua',p:300,q:'Tres ángulos de un cuadrilátero miden 90°, 100° y 80°. Mueve el regulador hasta completar 360°.',sol:'El cuarto mide 90°',
+  u:{t:'slide',min:0,max:180,step:5,init:30,target:90,tol:0,svg:v=>poly('30,28 170,28 186,112 14,112',[[54,50,'90°'],[148,50,'100°'],[158,104,'80°'],[36,104,'?']])+bar(360,[90,100,80],v),cap:v=>`90 + 100 + 80 + ${v} = ${270+v}°`},
+  h:'Los cuatro ángulos suman 360°.',e:'90 + 100 + 80 = 270 y 360 − 270 = 90°.'},
+ /* ángulos */
+ {c:'ang',p:100,q:'Toca el ángulo RECTO.',o:[{s:angleSvg(40)},{s:angleSvg(90)},{s:angleSvg(130)},{s:angleSvg(160)}],a:1,h:'Es la esquina de un folio.',e:'Recto = 90°. Agudo < 90°. Obtuso > 90°.'},
+ {c:'ang',p:200,q:'Construye un ángulo OBTUSO de 135° moviendo el regulador.',sol:'Hay que llegar a 135°',
+  u:{t:'slide',min:0,max:180,step:5,init:60,target:135,tol:5,svg:v=>angleSvg(v),cap:v=>`${v}° · ${v<90?'agudo':v===90?'recto':v<180?'obtuso':'llano'}`},
+  h:'Obtuso: más de 90° y menos de 180°. Casi llegando al ángulo llano.',e:'135° es mayor que 90° y menor que 180°: obtuso.'},
+ {c:'ang',p:300,q:'Clasifica cada ángulo.',sol:'40° y 75° agudos, 90° recto, 130° y 100° obtusos',
+  u:{t:'sort',cats:['Agudo','Recto','Obtuso'],items:[{s:angleSvg(40),a:0},{s:angleSvg(90),a:1},{s:angleSvg(130),a:2},{s:angleSvg(75),a:0},{s:angleSvg(100),a:2}]},
+  h:'Agudo < 90°, recto = 90°, obtuso > 90°.',e:'40° y 75° son agudos, 90° es recto, 130° y 100° son obtusos.'},
+ /* circunferencia */
+ {c:'cir',p:100,q:'El diámetro mide 14 cm. Mueve el regulador del radio hasta que el diámetro sea 14 cm.',sol:'El radio mide 7 cm',
+  u:{t:'slide',min:1,max:12,step:1,init:3,target:7,tol:0,svg:v=>{const r=v*5;return svg(`<circle class="l f" cx="100" cy="65" r="${r}"/><line class="h" x1="${100-r}" y1="65" x2="${100+r}" y2="65"/><circle class="dot" cx="100" cy="65" r="3.5"/>${T(100,57,'d = '+2*v+' cm')}`)},cap:v=>`Radio ${v} cm → diámetro ${2*v} cm (objetivo: 14 cm)`},
+  h:'El diámetro es el doble del radio.',e:'r = d : 2 = 14 : 2 = 7 cm.'},
+ {c:'cir',p:200,q:'Une cada dibujo con el nombre de la parte roja.',sol:'Radio, diámetro, cuerda y arco, en ese orden',
+  u:{t:'sort',cats:['Radio','Diámetro','Cuerda','Arco'],items:[{s:partChord(),a:2},{s:partRadio(),a:0},{s:partArc(),a:3},{s:partDiam(),a:1}]},
+  h:'El diámetro y el radio pasan por el centro. La cuerda no.',e:'Radio: del centro al borde. Diámetro: de borde a borde por el centro. Cuerda: de borde a borde sin pasar por el centro. Arco: un trozo de la circunferencia.'},
+ {c:'cir',p:300,q:'¿Cuál de las tres cuerdas es la más larga?',f:chords,o:['A','B','C','Miden todas igual'],a:1,h:'Mira cuál pasa por el centro.',e:'La B pasa por el centro: es un diámetro, la cuerda más larga posible.'},
+ /* recta y circunferencia */
+ {c:'rec',p:100,q:'¿Cuál de las rectas es tangente a la circunferencia?',f:threeLines,o:['a','b','c','Ninguna'],a:1,h:'Toca en un solo punto.',e:'La b toca en un único punto. La a es exterior y la c es secante.'},
+ {c:'rec',p:200,q:'El radio mide 4 cm. Mueve la recta hasta que sea TANGENTE.',sol:'Tangente: d = 4 cm',
+  u:{t:'slide',min:0,max:8,step:1,init:7,target:4,tol:0,svg:v=>lineCircle(v,4),cap:v=>`d = ${v} cm · ${v<4?'secante (corta en 2 puntos)':v===4?'tangente (toca en 1 punto)':'exterior (no toca)'}`},
+  h:'Para ser tangente, d tiene que ser igual a r.',e:'Tangente: la distancia del centro a la recta (d) es igual al radio (r): d = 4 cm.'},
+ {c:'rec',p:300,q:'Clasifica la recta de cada dibujo.',sol:'Secante, tangente, exterior y tangente',
+  u:{t:'sort',cats:['Exterior','Tangente','Secante'],items:[{s:lineCircle(2,5),a:2},{s:lineCircle(5,5),a:1},{s:lineCircle(7,4),a:0},{s:lineCircle(3,3),a:1}]},
+  h:'Compara d con r. d < r, d = r, d > r.',e:'d < r: secante. d = r: tangente. d > r: exterior.'},
+ /* simetría */
+ {c:'sim',p:100,q:'¿En qué dibujo la figura de la derecha es una TRASLACIÓN de la de la izquierda?',o:[{s:pair('sim')},{s:pair('tras')},{s:pair('giro')}],a:1,h:'Se desliza sin girar ni voltearse.',e:'En la traslación la figura se desliza igual de orientada. En la simetría se voltea como en un espejo y en el giro se da la vuelta.'},
+ {c:'sim',p:200,q:'Completa el corazón simétrico. El eje es la línea roja: pinta los cuadros de la derecha.',sol:'Hay que copiar la mitad izquierda al otro lado, al revés',
+  u:{t:'sym',rows:HEART},h:'Cada cuadro de la derecha es el espejo del de su misma fila, a la misma distancia del eje.',e:'En una simetría cada punto se copia al otro lado del eje a la misma distancia.'},
+ {c:'sim',p:300,q:'¿Cuántos ejes de simetría tiene cada figura?',sol:'Rectángulo 2, cuadrado 4, equilátero 3, isósceles 1',
+  u:{t:'sort',cats:['1','2','3','4'],items:[{s:symShape('rect'),a:1,t:'Rectángulo'},{s:symShape('cuad'),a:3,t:'Cuadrado'},{s:symShape('equi'),a:2,t:'Triángulo equilátero'},{s:symShape('isos'),a:0,t:'Triángulo isósceles'}]},
+  h:'Imagina que doblas la figura y que los dos lados tienen que coincidir.',e:'Rectángulo: 2 (las diagonales no valen). Cuadrado: 4. Equilátero: 3. Isósceles: 1.'},
+ /* cuerpos */
+ {c:'cue',p:100,q:'¿Cuántas caras tiene un cubo?',f:cube,o:['4','6','8','12'],a:1,h:'Piensa en un dado.',e:'Un cubo tiene 6 caras cuadradas, 12 aristas y 8 vértices.'},
+ {c:'cue',p:200,q:'¿Cuántas caras tiene una pirámide de base cuadrada?',f:pyramid,o:['4','5','6','8'],a:1,h:'Cuenta la base y los triángulos de los lados.',e:'1 base cuadrada + 4 triángulos = 5 caras.'},
+ {c:'cue',p:300,q:'Busca la forma en la vida real: une cada objeto con su figura.',sol:'Ceda el paso: triángulo. STOP: octógono. Rueda: circunferencia. Pizarra: rectángulo',
+  u:{t:'sort',cats:['Triángulo','Octógono','Circunferencia','Rectángulo'],items:[{s:sign('stop'),a:1,t:'Señal de STOP'},{s:sign('pizarra'),a:3,t:'Pizarra'},{s:sign('ceda'),a:0,t:'Ceda el paso'},{s:sign('rueda'),a:2,t:'Rueda de bici'}]},
+  h:'Un octógono tiene 8 lados.',e:'La señal de ceda el paso es un triángulo, el STOP es un octógono (8 lados), la rueda es una circunferencia y la pizarra es un rectángulo.'},
+ /* detective */
+ {c:'det',p:100,q:'Soy un cuadrilátero con 4 lados iguales y 4 ángulos rectos. ¿Qué figura soy?',o:['Rectángulo','Cuadrado','Rombo','Trapecio'],a:1,h:'Piensa en la figura que tiene todo igual: lados y ángulos.',e:'Es el cuadrado. El rombo tiene los 4 lados iguales pero sus ángulos no son rectos, y el rectángulo tiene ángulos rectos pero lados desiguales.'},
+ {c:'det',p:200,q:'Une cada figura con su nombre.',sol:'Cuadrado, rectángulo, rombo, romboide y trapecio',
+  u:{t:'sort',cats:['Cuadrado','Rectángulo','Rombo','Romboide','Trapecio'],items:[{s:quad('trap'),a:4},{s:quad('rombo'),a:2},{s:quad('sq'),a:0},{s:quad('par'),a:3},{s:quad('rect'),a:1}]},
+  h:'El trapecio solo tiene un par de lados paralelos. El romboide tiene lados iguales de dos en dos.',e:'Cuadrado: 4 lados iguales y 4 rectos. Rectángulo: 4 rectos y lados iguales de dos en dos. Rombo: 4 lados iguales sin ángulos rectos. Romboide: lados iguales de dos en dos sin ángulos rectos. Trapecio: un solo par de lados paralelos.'},
+ {c:'det',p:300,q:'Un triángulo isósceles tiene un ángulo desigual de 40°. Mueve el regulador hasta encontrar los dos ángulos iguales.',sol:'Los dos ángulos iguales miden 70° cada uno',
+  u:{t:'slide',min:10,max:85,step:5,init:30,target:70,tol:0,svg:v=>poly('100,18 40,112 160,112',[[100,56,'40°'],[68,104,'?'],[132,104,'?']])+bar(180,[40,v],v),cap:v=>`40 + ${v} + ${v} = ${40+2*v}°`},
+  h:'Los tres ángulos suman 180°. Los dos iguales se reparten lo que queda después de quitar los 40°.',e:'180 − 40 = 140 y 140 : 2 = 70°. Cada ángulo igual mide 70°.'}
+];
+
+/* ---------- estado ---------- */
+let G={n:3,names:NAMES.slice(),teams:[],used:{},turn:0,cur:null,tm:null};
+const show=id=>{['setup','board','quiz','end'].forEach(s=>$('#'+s).hidden=s!==id);$('#score').hidden=!(id==='board'||id==='quiz');window.scrollTo(0,0)};
+
+/* ---------- configuración ---------- */
+function drawSetup(){
+  const solo=G.n===1;
+  $('#cnthint').textContent=solo?'Modo un solo grupo: jugáis todos juntos contra el tablero y sumáis puntos. No hay rebote: si falláis, el reto se cierra.':'Elige 1 si queréis jugar todos juntos como un solo grupo.';
+  $('#ruleSteal').hidden=solo;
+  $('#nmtitle').textContent=solo?'Poned nombre a vuestro grupo':'Poned nombre a vuestro equipo';
+  $('#counts').innerHTML=[1,2,3,4,5,6].map(n=>`<button data-n="${n}" aria-pressed="${n===G.n}" aria-label="${n===1?'1 solo grupo':n+' equipos'}">${n}</button>`).join('');
+  $('#names').innerHTML=Array.from({length:G.n},(_,i)=>`<label class="nm">${shape(i)}<input id="nm${i}" maxlength="22" value="${esc(G.names[i])}" aria-label="Nombre del equipo ${i+1}"></label>`).join('');
+}
+$('#counts').onclick=e=>{const b=e.target.closest('button');if(!b)return;saveNames();G.n=+b.dataset.n;drawSetup()};
+function saveNames(){for(let i=0;i<G.n;i++){const el=$('#nm'+i);if(el&&el.value.trim())G.names[i]=el.value.trim()}}
+$('#go').onclick=()=>{saveNames();G.teams=Array.from({length:G.n},(_,i)=>({name:G.names[i],pts:0}));G.used={};G.turn=0;drawBoard();show('board')};
+
+/* ---------- marcador y tablero ---------- */
+function drawScore(active){
+  $('#score').innerHTML=G.teams.map((t,i)=>`<div class="chip ${i===active?'on':''}">${shape(i)}<b>${esc(t.name)}</b><span class="pt">${t.pts}</span></div>`).join('');
+}
+function drawBoard(){
+  drawScore(G.turn);
+  $('#turn').innerHTML=G.teams.length===1?'Elegid casilla':`Turno de <span style="color:var(--t${G.turn})">${esc(G.teams[G.turn].name)}</span>: elegid casilla`;
+  $('#cats').innerHTML=CATS.map(c=>`<div class="cat"><div class="ct"><svg viewBox="0 0 100 100" aria-hidden="true">${c.i}</svg><div><h3>${c.n}</h3><small>${c.s}</small></div></div><div class="cells">${
+    [100,200,300].map(p=>{const k=Q.findIndex(q=>q.c===c.id&&q.p===p),u=G.used[k];
+      return u!==undefined?`<button class="cell" disabled aria-label="${p} puntos, ya jugada">${u>=0?shape(u):'✕'}</button>`:`<button class="cell" data-k="${k}" aria-label="${c.n}, ${p} puntos">${p}</button>`}).join('')}</div></div>`).join('');
+}
+$('#cats').onclick=e=>{const b=e.target.closest('[data-k]');if(b)openQ(+b.dataset.k)};
+$('#finish').onclick=endGame;
+
+/* ---------- pregunta ---------- */
+function openQ(k){
+  const q=Q[k],ord=shuffle(q.o?q.o.map((_,i)=>i):[]);
+  G.cur={k,q,ord,team:G.turn,start:G.turn,stolen:false,hint:false,done:false,wrong:[],steal:false,left:45,ui:null};
+  drawQ();show('quiz');startTimer();
+}
+const val=()=>{const c=G.cur;let v=c.q.p;if(c.hint)v/=2;if(c.steal)v/=2;return Math.round(v/5)*5};
+function initUi(c){const u=c.q.u;if(!u)return;
+  c.ui=u.t==='slide'?{v:u.init}:u.t==='sort'?{sel:u.items.map(()=>-1)}:{on:[]};}
+function actHTML(c){
+  const u=c.q.u,st=c.ui,lost=c.done&&c.winner===-1;
+  if(u.t==='slide'){const v=lost?u.target:st.v;
+    return `<div class="act"><div class="qfig" id="fig">${u.svg(v)}</div><input type="range" id="rng" min="${u.min}" max="${u.max}" step="${u.step}" value="${v}" aria-label="Regulador" ${c.done?'disabled':''}><p class="cap" id="cap">${u.cap(v)}</p>${c.done?'':'<button class="btn" id="chk">¡Comprobar!</button>'}</div>`}
+  if(u.t==='sort'){
+    return `<div class="act"><div class="items">${u.items.map((it,i)=>`<div class="it">${it.s}${it.t?`<b>${it.t}</b>`:''}<div class="chips">${u.cats.map((n,j)=>{
+      let cl=st.sel[i]===j?'on':'';if(c.done){cl=j===it.a?'ok':st.sel[i]===j?'bad':''}
+      return `<button class="${cl}" data-i="${i}" data-j="${j}" ${c.done?'disabled':''}>${n}</button>`}).join('')}</div></div>`).join('')}</div>${c.done?'':`<button class="btn" id="chk" ${st.sel.includes(-1)?'disabled':''}>¡Comprobar!</button>`}</div>`}
+  const rows=u.rows,N=rows.length;let g='';
+  for(let r=0;r<N;r++)for(let col=0;col<8;col++){
+    const left=col<4,key=r+','+col,need=rows[r][left?col:7-col]==='#',on=st.on.includes(key);
+    let cl=left?(need?'fix':''):on?'on':'';if(col===4)cl+=' ax';if(!left&&c.done&&need&&!on)cl+=' sol';
+    g+=`<button class="${cl}" ${left||c.done?'disabled':`data-s="${key}"`} aria-label="Cuadro ${r+1},${col+1}"></button>`}
+  return `<div class="act"><div class="sg">${g}</div>${c.done?'':'<button class="btn" id="chk">¡Comprobar!</button>'}</div>`;
+}
+function drawQ(msg){
+  const c=G.cur,q=c.q,cat=CATS.find(x=>x.id===q.c);
+  if(q.u&&!c.ui)initUi(c);
+  const mc=!!q.o;
+  $('#quiz').innerHTML=`
+   <div class="qhead"><div class="who">${shape(c.team,'pop')}<span>${esc(G.teams[c.team].name)}</span></div>
+     <div class="row"><span class="eyebrow">${cat.n}</span><span class="val" id="val">${val()} pts</span></div></div>
+   <div class="timer" id="timer" aria-hidden="true"><i id="tbar"></i></div>
+   <div class="qbody"><div><p class="qtext">${esc(q.q)}</p></div>${q.f?`<div class="qfig">${q.f()}</div>`:''}</div>
+   ${mc?`<div class="opts ${typeof q.o[0]==='object'?'fig':''}">${c.ord.map((oi,pos)=>{const st=c.done&&oi===q.a?'ok':c.wrong.includes(oi)?'bad':'',o=q.o[oi];return `<button class="opt ${st} ${typeof o==='object'?'fig':''}" data-o="${oi}" ${c.done||c.wrong.includes(oi)?'disabled':''}><i>${'ABCD'[pos]}</i>${typeof o==='object'?o.s:`<span>${esc(o)}</span>`}</button>`}).join('')}</div>`:actHTML(c)}
+   ${c.hint?`<div class="hint">Pista: ${esc(q.h)}</div>`:''}
+   <div id="fb">${msg||''}</div>
+   ${c.done||c.hint?'':'<div class="row"><button class="btn ghost" id="hintb">Pedir pista (mitad de puntos)</button></div>'}`;
+  drawScore(c.team);tick();
+}
+function startTimer(){clearInterval(G.tm);G.tm=setInterval(()=>{const c=G.cur;if(!c||c.done){clearInterval(G.tm);return}c.left=Math.max(0,c.left-1);tick()},1000)}
+function tick(){const c=G.cur,bar=$('#tbar');if(!bar)return;bar.style.transform=`scaleX(${c.left/45})`;$('#timer').classList.toggle('low',c.left<=10);
+  if(c.left===0&&!c.done&&!c.timeUp){c.timeUp=true;const fb=$('#fb');if(fb&&!fb.innerHTML)fb.innerHTML='<div class="fb steal"><span class="big">¡Se acabó el tiempo!</span>Poneos de acuerdo y responded ya.</div>'}}
+function burst(){const q=$('#quiz');for(let i=0;i<30;i++){const s=document.createElement('i');s.className='cf';
+  s.style.cssText=`--x:${Math.random()*100}%;--c:var(--t${i%6});--d:${(Math.random()*.5).toFixed(2)}s;--r:${(Math.random()*720-360)|0}deg;--b:${['0','50%','2px'][i%3]}`;q.appendChild(s);setTimeout(()=>s.remove(),2600)}}
+function check(c){
+  const u=c.q.u,st=c.ui;
+  if(u.t==='slide')return Math.abs(st.v-u.target)<=u.tol;
+  if(u.t==='sort')return u.items.every((it,i)=>st.sel[i]===it.a);
+  const need=new Set();u.rows.forEach((r,i)=>[...r].forEach((ch,j)=>{if(ch==='#')need.add(i+','+(7-j))}));
+  return need.size===st.on.length&&st.on.every(k=>need.has(k));
+}
+function judge(ok,oi){
+  const c=G.cur,t=G.teams[c.team],q=c.q;
+  if(ok){
+    const v=val();t.pts+=v;c.done=true;c.winner=c.team;
+    drawQ(`<div class="fb ok pop"><span class="big">¡Correcto! +${v} puntos para ${esc(t.name)}</span>${esc(q.e)}<div><button class="btn" id="back">Volver al tablero</button></div></div>`);
+    burst();return;
+  }
+  if(oi!=null)c.wrong.push(oi);
+  if(!c.stolen&&G.teams.length>1){
+    c.stolen=true;c.steal=true;c.team=(c.team+1)%G.teams.length;c.timeUp=false;c.left=30;c.ui=null;
+    drawQ(`<div class="fb steal pop"><span class="big">¡Rebote! Le toca a ${esc(G.teams[c.team].name)}</span>Puede robar ${val()} puntos.${q.o?' Esa respuesta ya no vale.':' El reto empieza de nuevo.'}</div>`);
+  }else{
+    c.done=true;c.winner=-1;
+    drawQ(`<div class="fb bad pop"><span class="big">Nadie lo consigue esta vez</span>${q.o?`La respuesta era: <u>${esc(typeof q.o[q.a]==='object'?'la opción marcada':q.o[q.a])}</u>. `:`Solución: ${esc(q.sol)}. `}${esc(q.e)}<div><button class="btn" id="back">Volver al tablero</button></div></div>`);
+  }
+  const z=$('#quiz');z.classList.remove('shake');void z.offsetWidth;z.classList.add('shake');
+}
+const Z=$('#quiz');
+Z.onclick=e=>{
+  const c=G.cur;if(!c)return;
+  if(e.target.closest('#hintb')){c.hint=true;drawQ($('#fb').innerHTML);return}
+  if(e.target.closest('#back')){backToBoard();return}
+  if(c.done)return;
+  const o=e.target.closest('[data-o]');if(o){const oi=+o.dataset.o;judge(oi===c.q.a,oi);return}
+  const ch=e.target.closest('[data-j]');if(ch){c.ui.sel[+ch.dataset.i]=+ch.dataset.j;drawQ($('#fb').innerHTML);return}
+  const sc=e.target.closest('[data-s]');if(sc){const k=sc.dataset.s,a=c.ui.on,ix=a.indexOf(k);ix<0?a.push(k):a.splice(ix,1);sc.classList.toggle('on');return}
+  if(e.target.closest('#chk'))judge(check(c));
+};
+Z.oninput=e=>{
+  if(e.target.id!=='rng')return;const c=G.cur,u=c.q.u,v=+e.target.value;c.ui.v=v;$('#fig').innerHTML=u.svg(v);$('#cap').textContent=u.cap(v);
+};
+function backToBoard(){
+  const c=G.cur;clearInterval(G.tm);G.used[c.k]=c.winner;G.turn=(c.start+1)%G.teams.length;G.cur=null;
+  if(Object.keys(G.used).length>=Q.length)return endGame();
+  drawBoard();show('board');
+}
+
+/* ---------- final ---------- */
+function endGame(){
+  clearInterval(G.tm);
+  const r=G.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.pts-a.pts),top=r[0].pts,max=Math.max(top,1);
+  const ws=r.filter(t=>t.pts===top);
+  const solo=G.teams.length===1,total=Q.reduce((a,q)=>a+q.p,0),pc=top/total;
+  $('#soloMsg').hidden=!solo;
+  if(solo)$('#soloMsg').textContent=top===0?'Repasad con calma y probad otra vez.':pc>=.75?'¡Repaso de campeones! Estáis más que listos para el examen.':pc>=.4?'Buen trabajo. Repasad las casillas que se os han resistido.':'Buen primer intento. Jugad otra vez y mejoraréis.';
+  $('#winner').innerHTML=solo?(top===0?'No habéis puntuado. ¡A por la revancha!':`¡Habéis conseguido ${top} de ${total} puntos!`):top===0?'Nadie ha puntuado. ¡Revancha!':ws.length>1?`¡Empate en cabeza! ${ws.map(w=>esc(w.name)).join(' y ')}`:`¡Gana ${esc(ws[0].name)}!`;
+  $('#podium').innerHTML=r.map(t=>`<div class="pod ${!solo&&t.pts===top&&top>0?'w':''}">${!solo&&t.pts===top&&top>0?'<span class="crown">Campeones</span>':''}${shape(t.i)}<b>${esc(t.name)}</b><div class="bar" style="height:${50+t.pts/(solo?total:max)*170}px;background:var(--t${t.i})">${t.pts}</div></div>`).join('');
+  show('end');
+}
+$('#again').onclick=()=>{drawSetup();show('setup')};
+
+drawSetup();show('setup');
+</script>
+
+</body></html>
