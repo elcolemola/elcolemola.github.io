@@ -427,8 +427,8 @@ async function editarExamen(id, cs = '', as = '') {
       { name: 'curso', label: 'Curso', type: 'select', value: e.curso || cursosEx[0]?.slug, options: COLE.cursos.map((c) => [c.slug, nombreCurso(c)]) },
       { name: 'asig', label: 'Asignatura', type: 'select', value: e.asig || '', options: opAsig, optional: true },
       { name: 'fecha', label: 'Día del examen', type: 'date', value: e.fecha },
-      { name: 'titulo', label: 'Qué entra', value: e.titulo, placeholder: 'Por ejemplo: Tema 4 – Las figuras geométricas', optional: true },
-      { name: 'notas', label: 'Notas para las familias', type: 'textarea', value: e.notas, placeholder: 'Por ejemplo: Traed regla y compás. Repasad las fichas 1, 2 y 3.', optional: true },
+      { name: 'titulo', label: 'Qué entra', value: e.titulo, optional: true },
+      { name: 'notas', label: 'Notas para las familias', type: 'textarea', value: e.notas, optional: true },
     ],
     ok: id ? 'Guardar' : 'Apuntar examen', ancho: true,
     validate: (v) => {
@@ -506,7 +506,7 @@ function tablonInfo(cs = '', { todo = false } = {}) {
       ${!cs && !todo && (otras || l.length) ? '<a class="boton peque" href="#/info">📖 Ver toda</a>' : ''}
       ${admin ? `<button class="boton peque principal" type="button" data-info-nuevo="${esc(cs)}">➕ Nueva información</button>` : ''}</div></div>
     ${l.length ? `<ul class="infos">${l.map((x, i) => tarjetaInfo(x, i, INFO)).join('')}</ul>`
-      : admin ? '<p class="pista">Aquí puedes poner información que no caduca: horario, contacto, material que hay que traer, normas, enlaces útiles…</p>' : ''}
+      : admin ? '<p class="pista">Todavía no hay información. La que pongas aquí la verán las familias.</p>' : ''}
     ${otras && !l.length ? `<p class="pista">Hay información de cada curso en <a href="#/info">Información</a>.</p>` : ''}
   </section>`;
 }
@@ -521,11 +521,11 @@ async function editarInfo(id, cs = '') {
   const x = INFO.find((y) => y.id === id) || { titulo: '', texto: '', emoji: 'ℹ️', curso: cs, color: '' };
   const r = await dialogo({
     title: id ? '✏️ Cambiar información' : 'ℹ️ Nueva información',
-    html: 'Información que no caduca: horario, contacto, normas, material, enlaces útiles… Los enlaces que escribas se podrán pulsar. Para avisos con fecha usa mejor el 📌 tablón de avisos.',
+    html: 'Información que se queda hasta que la quites. Los enlaces que escribas se podrán pulsar. Para avisos con fecha usa el 📌 tablón de avisos.',
     fields: [
-      { name: 'titulo', label: 'Título', value: x.titulo, placeholder: 'Por ejemplo: Horario de clase' },
+      { name: 'titulo', label: 'Título', value: x.titulo },
       { name: 'emoji', label: 'Dibujo', value: x.emoji, list: ['ℹ️', '🕘', '📞', '✉️', '🎒', '📋', '🍽️', '🚌', '🏫', '📚', '💻', '🧑‍⚕️', '🩳', '🔗', '⭐', '❤️'] },
-      { name: 'texto', label: 'Texto', type: 'textarea', value: x.texto, placeholder: 'Escribe aquí. Puedes usar varias líneas.' },
+      { name: 'texto', label: 'Texto', type: 'textarea', value: x.texto },
       { name: 'curso', label: 'Para', type: 'select', value: x.curso || '', options: [['', 'Todo el cole (sale en la portada)'], ...COLE.cursos.map((c) => [c.slug, nombreCurso(c)])] },
       { name: 'color', label: 'Color', type: 'color', value: x.color || COLORES_INFO[INFO.length % COLORES_INFO.length] },
     ],
@@ -1079,7 +1079,7 @@ async function editarAviso(id, cursoSlug = '') {
     title: id ? 'Cambiar aviso' : '📌 Nuevo aviso',
     html: 'Sale en la portada (y en la página del curso, si es para un curso). Los enlaces que escribas se podrán pulsar.',
     fields: [
-      { name: 'texto', label: 'Aviso', type: 'textarea', value: a.texto, placeholder: 'Por ejemplo: El viernes vamos de excursión al museo. Traed almuerzo 🥪' },
+      { name: 'texto', label: 'Aviso', type: 'textarea', value: a.texto },
       { name: 'emoji', label: 'Dibujo', value: a.emoji, list: ['📣', '📅', '🎉', '🚌', '📝', '⚠️', '🍎', '🎭', '⚽', '📚', '🎄', '🌞', '🧪', '🎨'] },
       { name: 'curso', label: 'Para', type: 'select', value: a.curso || '', options: [['', 'Todo el cole'], ...COLE.cursos.map((c) => [c.slug, nombreCurso(c)])] },
       { name: 'hasta', label: 'Quitarlo solo después del día', type: 'date', value: a.hasta || '', optional: true, help: 'Si lo dejas vacío, se queda hasta que lo quites.' },
