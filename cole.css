@@ -708,6 +708,24 @@ body.con-pizarra main { max-width: none; padding: 0; }
 
 /* Materias de cada profe */
 .sin-permiso { margin: 0 0 22px; padding: 12px 16px; border: 2.5px dashed var(--linea); border-radius: 18px; background: color-mix(in srgb, #f7c531 14%, var(--blanco)); font-weight: 700; }
-.mat-rapido { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; padding: 10px; border: 2px dashed color-mix(in srgb, var(--suave) 50%, transparent); border-radius: 14px; }
-.mat-rapido small { flex-basis: 100%; font-weight: 800; color: var(--suave); }
-.mat-rapido .chip { font-size: .8rem; padding: 3px 10px; }
+.mat-caja[data-off] { opacity: .4; }
+.mat-scroll { overflow-x: auto; margin: 8px -4px 0; padding: 0 4px 6px; }
+.mat-tabla { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: .9rem; }
+.mat-tabla th, .mat-tabla td { padding: 3px 4px; text-align: center; border-bottom: 1px solid color-mix(in srgb, var(--suave) 30%, transparent); }
+.mat-tabla tbody th { text-align: left; position: sticky; left: 0; background: var(--blanco); z-index: 1; }
+.mat-tabla thead th { position: sticky; top: 0; background: var(--blanco); }
+.mat-tabla tbody tr:hover td, .mat-tabla tbody tr:hover th { background: color-mix(in srgb, #3b8fe6 10%, var(--blanco)); }
+.mat-tabla input { width: 24px; height: 24px; margin: 0; cursor: pointer; accent-color: #3b8fe6; }
+.mat-fila { font: inherit; font-weight: 800; color: var(--texto); background: none; border: 0; padding: 4px 2px; cursor: pointer; text-align: left; white-space: nowrap; }
+.mat-fila:hover { text-decoration: underline; }
+.mat-no { color: var(--suave); }
+.mat-comun td { text-align: left; }
+.mat-comun small { color: var(--suave); font-weight: 700; margin-left: 6px; }
+@media (max-width: 600px) {
+  .mat-tabla { font-size: .78rem; }
+  .mat-tabla th, .mat-tabla td { padding: 3px 2px; }
+  .mat-tabla tbody th { max-width: 112px; }
+  .mat-fila { white-space: normal; line-height: 1.15; }
+  .mat-tabla input { width: 22px; height: 22px; }
+  .mat-tabla thead .chip.mini { padding: 2px 5px; }
+}

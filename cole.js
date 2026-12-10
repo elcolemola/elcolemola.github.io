@@ -1304,43 +1304,56 @@ function textoMaterias(id) {
   for (const k of p) { const [cs, as] = k.split('/'); (porAsig[as] = porAsig[as] || []).push(curso(cs)); }
   return 'Solo: ' + Object.entries(porAsig).map(([as, cs]) => `${as ? asignatura(as)?.carpeta || as : 'otros'} (${cs.filter(Boolean).map(corto).join(', ')})`).join(' · ');
 }
-// El profe principal marca en qué cursos y asignaturas puede subir y cambiar cosas cada profe
+// El profe principal marca en qué cursos y asignaturas puede subir y cambiar cosas cada profe.
+// Es una tabla: una fila por asignatura y una columna por curso.
 async function elegirMaterias(id, nombre, nuevo = false) {
   const p = COLE.permisos?.[id] || [];
-  const cs = [...COLE.cursos.filter((c) => !c.comun), TODOS];
-  const opcionesDe = (c) => (c.comun ? [['_', '★ Materiales para todos los cursos']] : [...asignaturasDe(c).map((a) => [a.slug, `${a.icono} ${a.carpeta}`]), ['_', '🗂️ Otros materiales del curso']]);
-  const usadas = COLE.asignaturas.filter((a) => cs.some((c) => asignaturasDe(c).some((x) => x.slug === a.slug)));
+  const cs = COLE.cursos.filter((c) => !c.comun);
+  const filas = [...COLE.asignaturas.filter((a) => cs.some((c) => asignaturasDe(c).some((x) => x.slug === a.slug))).map((a) => ({ slug: a.slug, texto: `${a.icono} ${a.carpeta}` })), { slug: '', texto: '🗂️ Otros materiales del curso' }];
+  const casilla = (cs, as, etiqueta) => `<input type="checkbox" value="${esc(cs)}/${esc(as)}" aria-label="${esc(etiqueta)}"${p.includes(`${cs}/${as}`) ? ' checked' : ''}>`;
+  const algunas = !!COLE.permisos?.[id] || nuevo;
+  let elegidas = [], modo = 'todas';
   const r = await dialogo({
     title: `🎯 Materias de ${nombre}`,
-    html: `Marca dónde puede <b>subir, cambiar y borrar</b> materiales y apuntar exámenes. En lo demás solo podrá mirar. La zona del profe y la sala no cambian.
-      <div class="mat-rapido" id="mat-rapido"><small>Marcar una asignatura en todos los cursos:</small>${usadas.map((a) => `<button class="chip" type="button" data-mat-todas="${esc(a.slug)}">${esc(a.icono)} ${esc(a.carpeta)}</button>`).join('')}<button class="chip" type="button" data-mat-ninguna>✖ Desmarcar todo</button></div>`,
-    fields: [
-      { name: 'modo', label: '¿Qué puede cambiar?', type: 'select', value: COLE.permisos?.[id] || nuevo ? 'algunas' : 'todas', options: [['algunas', 'Solo las materias que marque abajo'], ['todas', 'Todas las materias de todos los cursos']] },
-      ...cs.map((c) => ({ name: `m_${c.slug}`, label: nombreCurso(c), type: 'checks', options: opcionesDe(c), value: opcionesDe(c).map(([v]) => v).filter((v) => p.includes(`${c.slug}/${v === '_' ? '' : v}`)) })),
-    ],
+    html: `<div class="campo"><label for="mat-modo">¿Qué puede cambiar ${esc(nombre)}?</label>
+      <select id="mat-modo"><option value="algunas"${algunas ? ' selected' : ''}>Solo lo que marque en la tabla</option><option value="todas"${algunas ? '' : ' selected'}>Todo, en todos los cursos</option></select></div>
+      <div class="mat-caja" id="mat-caja"${algunas ? '' : ' data-off'}>
+      <p class="pista">Marca dónde puede <b>subir, cambiar y borrar</b> materiales y apuntar exámenes. En lo demás solo podrá mirar. Pulsa el nombre de una asignatura o de un curso para marcarlo entero.</p>
+      <div class="mat-scroll"><table class="mat-tabla" id="mat-tabla"><thead><tr><th><button type="button" class="chip mini" data-mat-ninguna>✖ Nada</button></th>
+        ${cs.map((c) => `<th><button type="button" class="chip mini" data-mat-col="${esc(c.slug)}" title="Marcar todo ${esc(nombreCurso(c))}">${esc(c.nombre)}</button></th>`).join('')}</tr></thead>
+        <tbody>${filas.map((f) => `<tr><th><button type="button" class="mat-fila" data-mat-fila="${esc(f.slug)}" title="Marcar en todos los cursos">${esc(f.texto)}</button></th>
+          ${cs.map((c) => `<td>${!f.slug || asignaturasDe(c).some((a) => a.slug === f.slug) ? casilla(c.slug, f.slug, `${f.texto} de ${nombreCurso(c)}`) : '<span class="mat-no" title="No hay esta asignatura en ese curso">–</span>'}</td>`).join('')}</tr>`).join('')}
+        <tr class="mat-comun"><th>★ Para todos los cursos</th><td colspan="${cs.length}">${casilla(TODOS.slug, '', 'Materiales para todos los cursos')} <small>materiales comunes</small></td></tr></tbody></table></div></div>`,
     ok: 'Guardar', ancho: true,
-    validate: (v) => (v.modo === 'algunas' && !cs.some((c) => (v[`m_${c.slug}`] || []).length) ? 'Marca al menos una materia (o elige «Todas las materias»).' : ''),
+    validate: () => {
+      modo = document.getElementById('mat-modo').value;
+      elegidas = [...document.querySelectorAll('#mat-tabla input:checked')].map((x) => x.value);
+      return modo === 'algunas' && !elegidas.length ? 'Marca al menos una casilla (o elige «Todo, en todos los cursos»).' : '';
+    },
   });
   if (!r) return;
-  const lista = r.modo === 'todas' ? undefined : cs.flatMap((c) => (r[`m_${c.slug}`] || []).map((v) => `${c.slug}/${v === '_' ? '' : v}`));
+  const lista = modo === 'todas' ? undefined : elegidas;
   try {
     await guardarCole(`Materias de ${nombre}`, (cj) => { const permisos = { ...(cj.permisos || {}) }; if (lista) permisos[id] = lista; else delete permisos[id]; return { ...cj, permisos }; });
-    toast(lista ? `🎯 ${nombre} solo podrá cambiar ${lista.length === 1 ? '1 materia' : `${lista.length} materias`}.` : `${nombre} puede cambiar todas las materias.`);
+    toast(lista ? `🎯 Guardado: ${nombre} solo podrá cambiar ${lista.length === 1 ? '1 materia' : `${lista.length} materias`}.` : `${nombre} puede cambiar todo.`);
     pintarProfes();
   } catch (e) { toast(e.message, true); }
 }
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-mat-todas],[data-mat-ninguna]');
-  if (!b || !document.getElementById('mat-rapido')) return;
-  const $d = document.getElementById('dialog');
-  const casillas = [...$d.querySelectorAll('input[type=checkbox][name^="m_"]')];
-  if (b.dataset.matTodas) { const s = casillas.filter((x) => x.value === b.dataset.matTodas), todas = s.every((x) => x.checked); s.forEach((x) => { x.checked = !todas; }); }
-  else casillas.forEach((x) => { x.checked = false; });
-  const m = $d.querySelector('[name=modo]'); if (m) m.value = 'algunas';
+  const $t = document.getElementById('mat-tabla');
+  const b = $t && e.target.closest('[data-mat-fila],[data-mat-col],[data-mat-ninguna]');
+  if (!b) return;
+  const todas = [...$t.querySelectorAll('input[type=checkbox]')];
+  const grupo = b.dataset.matFila !== undefined ? todas.filter((x) => x.value.endsWith(`/${b.dataset.matFila}`) && !x.value.startsWith(`${TODOS.slug}/`))
+    : b.dataset.matCol !== undefined ? todas.filter((x) => x.value.startsWith(`${b.dataset.matCol}/`)) : todas;
+  const marcar = b.dataset.matNinguna === undefined && !grupo.every((x) => x.checked);
+  grupo.forEach((x) => { x.checked = marcar; });
+  document.getElementById('mat-modo').value = 'algunas';
+  document.getElementById('mat-caja').removeAttribute('data-off');
 });
 document.addEventListener('change', (e) => {
-  if (!document.getElementById('mat-rapido') || !e.target.matches?.('input[name^="m_"]')) return;
-  const m = document.querySelector('#dialog [name=modo]'); if (m) m.value = 'algunas';
+  if (e.target.id === 'mat-modo') document.getElementById('mat-caja').toggleAttribute('data-off', e.target.value === 'todas');
+  else if (e.target.closest?.('#mat-tabla')) { document.getElementById('mat-modo').value = 'algunas'; document.getElementById('mat-caja').removeAttribute('data-off'); }
 });
 async function anadirProfe() {
   const r = await dialogo({
@@ -1563,5 +1576,16 @@ function aplicarCole() {
     catch (e) { if (e.status === 401) { Nube.logout(); pintarBarraProfe(); } }
   }
   ruta();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const habia = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      // La web no se recarga sola: al volver a la pestaña se mira si hay una versión nueva
+      const mirar = () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); };
+      document.addEventListener('visibilitychange', mirar);
+      setInterval(mirar, 10 * 60 * 1000);
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (habia) toast('✨ Hay una versión nueva de la web.', false, { texto: '🔄 Recargar', fn: () => location.reload() });
+    });
+  }
 })();
