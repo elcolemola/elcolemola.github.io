@@ -3,7 +3,7 @@
 // Para no perderlos o pasarlos a otro dispositivo: copia de seguridad en un archivo cifrado con contraseña.
 
 const CQ = { gid: null, vista: 'notas', antes: 'notas', tri: 1, fecha: null, alObs: '', modoPlano: 'colocar', rubricas: null, al: null,
-  orden: 'lista', filtro: '', buscar: '', diario: 'dia', dFecha: null, comparar: [], deshacer: [], rehacer: [], usados: {} };
+  orden: 'lista', filtro: '', buscar: '', diario: '', dFecha: null, comparar: [], deshacer: [], rehacer: [], usados: {} };
 const CQ_VISTAS = { notas: ['📊', 'Notas'], asistencia: ['✅', 'Asistencia'], diario: ['📔', 'Diario'], resumen: ['📈', 'Resumen'], competencias: ['🎯', 'Competencias'], obs: ['💬', 'Observaciones'], plano: ['🪑', 'Plano'], alumnos: ['⚙️', 'Ajustes'] };
 const CQ_PALETA = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#6366f1', '#84cc16'];
 const CQ_OBS = { '+': ['👍', 'Positivo'], '-': ['👎', 'A mejorar'], n: ['📝', 'Nota'] };
@@ -37,6 +37,7 @@ const cqClave = () => 'cuaderno-' + (yo()?.id || 'x');
 function cqNorm(g) {
   g.sesiones ||= []; g.horario ||= []; g.recordatorios ||= []; g.ajustes ||= { redondeo: 1 };
   g.notas ||= {}; g.asis ||= {}; g.obs ||= [];
+  for (const s of g.sesiones) if (!s.hora) s.hora = g.horario.find((h) => h.dia === cqHoyDia(s.fecha))?.ini || (FRANJAS_DEF[0] || {}).ini || '09:00';
   if (!g.planos) { g.planos = [{ id: nuevoId(), nombre: 'Plano 1', ...(g.plano || { filas: 5, cols: 6, sitio: {} }) }]; delete g.plano; }
   if (!g.planos.some((p) => p.id === g.planoId)) g.planoId = g.planos[0].id;
   return g;
@@ -461,57 +462,119 @@ function cqVistaAsistencia(g, $v) {
       <tbody>${g.alumnos.map((al) => { const a = cqAsisAlumno(g, al.id); return `<tr><th class="cq-al">${cqAlumno(al)}</th><td class="cq-num">${a.F || ''}</td><td class="cq-num">${a.R || ''}</td><td class="cq-num">${a.J || ''}</td><td class="cq-num"><span class="cq-pildora ${a.pct == null ? '' : a.pct < 85 ? 'cq-mal' : a.pct < 95 ? 'cq-medio' : 'cq-bien'}">${a.pct == null ? '—' : a.pct + ' %'}</span></td></tr>`; }).join('')}</tbody></table></div>`;
 }
 
-// ---------- Diario de clase y horario ----------
-const cqSesion = (g, f) => g.sesiones.find((s) => s.fecha === f);
+// ---------- Diario de clase: horario de colegio (días × horas) ----------
+// Las horas son las mismas para todos tus grupos (como el horario del cole). Cada apunte es de un día y una hora.
+const cqFranjas = (d = cqDatos()) => d.franjas || FRANJAS_DEF;
+const cqSesiones = (g, f) => g.sesiones.filter((s) => s.fecha === f).sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
+const cqSesion = (g, f, hora) => g.sesiones.find((s) => s.fecha === f && s.hora === hora);
 const cqFechaLarga = (f) => new Date(f + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const cqClaseA = (g, dia, ini) => g.horario.find((h) => h.dia === dia && h.ini === ini);
 function cqVistaDiario(g, $v) {
-  const f = CQ.dFecha || hoy();
-  const recs = g.recordatorios.filter((r) => !r.hecho).sort((a, b) => (a.fecha || '9').localeCompare(b.fecha || '9'));
+  const f = CQ.dFecha || hoy(), d = cqDatos(), franjas = cqFranjas(d), a = asignatura(g.asig);
+  const recs = g.recordatorios.filter((r) => !r.hecho).sort((x, y) => (x.fecha || '9').localeCompare(y.fecha || '9'));
   const hechos = g.recordatorios.filter((r) => r.hecho).length;
+  const movil = matchMedia('(max-width: 700px)').matches;
+  const modo = CQ.diario === 'mes' ? 'mes' : CQ.diario === 'dia' || (movil && CQ.diario !== 'semana') ? 'dia' : 'semana';
   let cuerpo = '';
-  if (CQ.diario === 'dia') {
-    const s = cqSesion(g, f) || {}, clases = cqClasesDia(g, f), dia = g.asis[f];
-    const faltan = dia ? g.alumnos.filter((al) => dia[al.id] && dia[al.id] !== 'R') : [];
-    const obs = g.obs.filter((o) => o.t.slice(0, 10) === f);
-    const campo = (k, t, ph, filas = 3) => `<div class="campo"><label for="cq-s-${k}">${t}</label><textarea id="cq-s-${k}" rows="${filas}" data-cq-ses="${k}" placeholder="${esc(ph)}">${esc(s[k] || '')}</textarea></div>`;
-    cuerpo = `<div class="cq-diario-dia">
-      <section class="cq-tarjeta"><h3>📅 ${esc(cqFechaLarga(f))}</h3>
-        <p class="pista">${clases.length ? `🕘 Clase ${clases.map((h) => `de ${h.ini} a ${h.fin}`).join(' y ')}` : g.horario.length ? 'Este día no tienes clase con este grupo según tu horario.' : 'Pon tu horario en ⚙️ Ajustes para ver aquí cuándo tienes clase.'}</p>
-        <div class="campo"><label for="cq-s-tema">Tema o sesión</label><input id="cq-s-tema" data-cq-ses="tema" value="${esc(s.tema || '')}" placeholder="Tema 4: las fracciones · sesión 2"></div>
-        ${campo('hecho', 'Qué se ha hecho', 'Explicación, actividades, cómo ha ido…', 4)}
-        ${campo('deberes', 'Deberes y tareas', 'Ficha 12, ejercicios 3 y 4 de la página 45…', 2)}
-        ${campo('recursos', 'Recursos y enlaces', 'Vídeo, presentación, página del libro…', 2)}
-        ${campo('notas', 'Notas para la próxima clase', 'Repasar…, terminar…', 2)}
-        <p class="pista">Se guarda solo al salir de cada casilla.${s.id ? ' <button class="boton mini" type="button" data-cq-ses-quitar>🗑️ Vaciar este día</button>' : ''}</p></section>
-      <section class="cq-tarjeta"><h3>✅ Asistencia</h3>${dia ? (faltan.length ? `<ul class="cq-mini">${faltan.map((al) => `<li>${cqAvatar(al)} ${esc(al.nombre)} <b class="cq-a cq-a-${dia[al.id]} on mini">${dia[al.id]}</b></li>`).join('')}</ul>` : '<p class="pista">Vinieron todos.</p>') : '<p class="pista">No se pasó lista este día.</p>'}
-        <button class="cq-btn" type="button" data-cq-ir-asis="${f}">✅ Pasar lista este día</button>
-        <h3>💬 Observaciones del día</h3>${obs.length ? `<ul class="cq-mini">${obs.map((o) => { const al = g.alumnos.find((x) => x.id === o.al); return `<li>${CQ_OBS[o.tipo][0]} <b>${esc(al?.nombre || '')}</b>${o.texto ? ` · ${esc(o.texto)}` : ''}</li>`; }).join('')}</ul>` : '<p class="pista">Ninguna.</p>'}</section></div>`;
-  } else if (CQ.diario === 'semana') {
+  if (modo !== 'mes') {
     const lunes = lunesDe(new Date(f + 'T12:00'));
-    cuerpo = `<div class="cq-semana">${CQ_DIAS.map((dn, i) => { const d = sumarDias(lunes, i), s = cqSesion(g, d), cl = cqClasesDia(g, d); return `<button type="button" class="cq-tarjeta cq-dia-sem${d === hoy() ? ' hoy' : ''}${cl.length ? ' clase' : ''}" data-cq-ir-dia="${d}">
-      <b>${dn} ${new Date(d + 'T12:00').getDate()}</b>${cl.length ? `<small>🕘 ${cl.map((h) => h.ini).join(', ')}</small>` : ''}
-      ${s ? `${s.tema ? `<span class="cq-tema">${esc(s.tema)}</span>` : ''}${s.hecho ? `<span>${esc(s.hecho.slice(0, 140))}</span>` : ''}${s.deberes ? `<span>📝 ${esc(s.deberes.slice(0, 80))}</span>` : ''}` : '<span class="pista">Sin apuntes</span>'}</button>`; }).join('')}</div>`;
+    const dias = modo === 'dia' ? [f] : CQ_DIAS.map((_, i) => sumarDias(lunes, i));
+    // Otras clases tuyas a esa hora (de tus otros grupos del cuaderno), para que se vea el horario completo
+    const otros = d.grupos.filter((x) => x.id !== g.id);
+    const celda = (iso, fr) => {
+      const dia = cqHoyDia(iso), mia = cqClaseA(g, dia, fr.ini), s = cqSesion(g, iso, fr.ini);
+      const otro = !mia && otros.find((x) => x.horario.some((h) => h.dia === dia && h.ini === fr.ini));
+      const finde = dia > 4;
+      if (finde) return '<td class="cq-h-vacia"></td>';
+      return `<td class="cq-h-celda${mia ? ' mia' : ''}${s ? ' con' : ''}${otro ? ' otro' : ''}${iso === hoy() ? ' hoy' : ''}">
+        <button type="button" class="cq-h-btn" data-cq-hueco="${iso}|${fr.ini}" aria-label="${esc(cqFechaLarga(iso))}, ${fr.ini}">
+        ${mia ? `<span class="cq-h-asig">${a?.icono || '📒'} ${esc(g.nombre)}</span>` : otro ? `<span class="cq-h-otro">${asignatura(otro.asig)?.icono || '📒'} ${esc(otro.nombre)}</span>` : ''}
+        ${s ? `${s.tema ? `<b class="cq-h-tema">${esc(s.tema)}</b>` : ''}${s.hecho ? `<span class="cq-h-txt">${esc(s.hecho)}</span>` : ''}${s.deberes ? `<span class="cq-h-deb">📝 ${esc(s.deberes)}</span>` : ''}${s.recursos ? '<span class="cq-h-deb">🔗 Recursos</span>' : ''}`
+          : `<span class="cq-h-mas" aria-hidden="true">＋</span>`}</button></td>`;
+    };
+    cuerpo = `<div class="cq-hoja cq-horario-hoja"><table class="cq-horario${modo === 'dia' ? ' uno' : ''}">
+      <thead><tr><th class="cq-h-hora">Hora</th>${dias.map((iso) => { const dt = new Date(iso + 'T12:00'); return `<th class="${iso === hoy() ? 'hoy' : ''}"><button type="button" class="cq-h-dia" data-cq-ir-dia="${iso}">${dt.toLocaleDateString('es-ES', { weekday: 'long' })}<small>${dt.getDate()} ${dt.toLocaleDateString('es-ES', { month: 'short' })}${g.asis[iso] ? ' · ✓ lista' : ''}</small></button></th>`; }).join('')}</tr></thead>
+      <tbody>${franjas.map((fr) => (fr.recreo
+        ? `<tr class="cq-h-recreo"><th class="cq-h-hora">${esc(fr.ini)}<small>${esc(fr.fin)}</small></th><td colspan="${dias.length}">☕ Recreo</td></tr>`
+        : `<tr><th class="cq-h-hora">${esc(fr.ini)}<small>${esc(fr.fin)}</small></th>${dias.map((iso) => celda(iso, fr)).join('')}</tr>`)).join('')}</tbody></table></div>
+      <p class="cq-g-ley"><span><i class="cq-ley-clase"></i>Tus horas con ${esc(g.nombre)}</span><span><i class="cq-ley-otro"></i>Otros grupos tuyos</span><span>Toca cualquier hueco (＋) para apuntar qué se hace ese día a esa hora.</span></p>`;
   } else {
     const d0 = new Date(f.slice(0, 8) + '01T12:00'), mes = d0.getMonth(), desfase = (d0.getDay() + 6) % 7;
     const celdas = [];
     for (let i = 0; i < desfase; i++) celdas.push('<span></span>');
-    for (let d = new Date(d0); d.getMonth() === mes; d.setDate(d.getDate() + 1)) {
-      const iso = fechaISO(d), s = cqSesion(g, iso), cl = cqClasesDia(g, iso).length, finde = d.getDay() === 0 || d.getDay() === 6;
-      celdas.push(`<button type="button" class="cq-mes-dia${iso === hoy() ? ' hoy' : ''}${cl ? ' clase' : ''}${finde ? ' finde' : ''}" data-cq-ir-dia="${iso}"><b>${d.getDate()}</b>${s?.tema ? `<small>${esc(s.tema.slice(0, 30))}</small>` : s ? '<small>📝</small>' : ''}${g.asis[iso] ? '<i title="Lista pasada">✓</i>' : ''}</button>`);
+    for (let x = new Date(d0); x.getMonth() === mes; x.setDate(x.getDate() + 1)) {
+      const iso = fechaISO(x), ses = cqSesiones(g, iso), cl = cqClasesDia(g, iso).length, finde = x.getDay() === 0 || x.getDay() === 6;
+      celdas.push(`<button type="button" class="cq-mes-dia${iso === hoy() ? ' hoy' : ''}${cl ? ' clase' : ''}${finde ? ' finde' : ''}" data-cq-ir-dia="${iso}"><b>${x.getDate()}</b>${ses.map((s) => `<small>${esc(s.hora || '')} ${esc((s.tema || s.hecho || '📝').slice(0, 26))}</small>`).join('')}${g.asis[iso] ? '<i title="Lista pasada">✓</i>' : ''}</button>`);
     }
     cuerpo = `<div class="cq-mes"><div class="cq-mes-cab">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}</div><div class="cq-mes-rejilla">${celdas.join('')}</div></div>
-      <p class="cq-g-ley"><span><i class="cq-ley-clase"></i>Día con clase según tu horario</span><span>✓ Lista pasada</span></p>`;
+      <p class="cq-g-ley"><span><i class="cq-ley-clase"></i>Día con clase según tu horario</span><span>✓ Lista pasada</span><span>Toca un día para verlo por horas.</span></p>`;
   }
-  const paso = CQ.diario === 'dia' ? 1 : CQ.diario === 'semana' ? 7 : 31;
-  const titulo = CQ.diario === 'mes' ? new Date(f + 'T12:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }) : CQ.diario === 'semana' ? textoSemana(lunesDe(new Date(f + 'T12:00'))) : '';
-  $v.innerHTML = `<div class="cq-herr"><div class="cq-seg" role="group" aria-label="Vista">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']].map(([k, t]) => `<button type="button" class="${CQ.diario === k ? 'on' : ''}" data-cq-diario="${k}">${t}</button>`).join('')}</div>
-      <button class="cq-btn" type="button" data-cq-dmover="-${paso}" aria-label="Anterior">‹</button><label class="cq-fecha"><input type="date" id="cq-dfecha" value="${f}" aria-label="Día"></label><button class="cq-btn" type="button" data-cq-dmover="${paso}" aria-label="Siguiente">›</button>
-      <button class="cq-btn" type="button" data-cq-ir-dia="${hoy()}">Hoy</button>${titulo ? `<b class="cq-dtitulo">${esc(titulo)}</b>` : ''}</div>
+  const paso = modo === 'dia' ? 1 : modo === 'semana' ? 7 : 31;
+  const titulo = modo === 'mes' ? new Date(f + 'T12:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }) : modo === 'semana' ? textoSemana(lunesDe(new Date(f + 'T12:00'))) : cqFechaLarga(f);
+  $v.innerHTML = `<div class="cq-herr"><div class="cq-seg" role="group" aria-label="Vista">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']].map(([k, t]) => `<button type="button" class="${modo === k ? 'on' : ''}" data-cq-diario="${k}">${t}</button>`).join('')}</div>
+      <button class="cq-btn" type="button" data-cq-dmover="-${paso}" aria-label="Anterior">‹</button><button class="cq-btn" type="button" data-cq-ir-hoy>Hoy</button><button class="cq-btn" type="button" data-cq-dmover="${paso}" aria-label="Siguiente">›</button>
+      <b class="cq-dtitulo">${esc(titulo)}</b>
+      <span class="cq-herr-fin"><label class="cq-fecha"><input type="date" id="cq-dfecha" value="${f}" aria-label="Ir a un día"></label>
+      <button class="cq-btn" type="button" data-cq-horas title="Cambiar las horas del horario">🕘 Horas</button>${g.horario.length ? '' : '<button class="cq-btn" type="button" data-cq-hor-agenda title="Traer tus clases de Mi agenda">📥 Traer de Mi agenda</button>'}</span></div>
+    ${g.horario.length ? '' : `<p class="cq-privado">👆 Toca un hueco y marca <b>«Tengo clase con ${esc(g.nombre)} a esta hora todas las semanas»</b> para hacer tu horario. Así se colorean tus horas.</p>`}
     ${cuerpo}
     <section class="cq-tarjeta cq-recs"><h3>🔔 Recordatorios de esta clase</h3>
       <form id="cq-rec-form" class="cq-rec-nuevo"><input name="texto" placeholder="Corregir los cuadernos, pedir la autorización…" aria-label="Nuevo recordatorio"><input type="date" name="fecha" aria-label="Para el día"><button class="cq-btn principal">＋</button></form>
       ${recs.length ? `<ul class="cq-mini">${recs.map((r) => `<li><label><input type="checkbox" data-cq-rec="${r.id}"> ${esc(r.texto)}</label>${r.fecha ? `<small class="${r.fecha < hoy() ? 'cq-mal' : ''}">${esc(fmtCorto(r.fecha))}</small>` : ''}<button type="button" class="cq-x" data-cq-rec-quitar="${r.id}" aria-label="Quitar">✕</button></li>`).join('')}</ul>` : '<p class="pista">No tienes nada pendiente.</p>'}
       ${hechos ? `<p class="pista">${hechos} hecho${hechos === 1 ? '' : 's'}. <button class="boton mini" type="button" data-cq-rec-limpiar>Quitar los hechos</button></p>` : ''}</section>`;
+}
+// Apuntar qué se hace un día a una hora
+async function cqHueco(iso, ini) {
+  const g = cqGrupo(), fr = cqFranjas().find((x) => x.ini === ini) || { ini, fin: '' }, dia = cqHoyDia(iso);
+  const s = cqSesion(g, iso, ini) || {}, mia = !!cqClaseA(g, dia, ini);
+  const anterior = g.sesiones.filter((x) => x.fecha < iso && x.notas).sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora))[0];
+  const faltan = g.asis[iso] ? g.alumnos.filter((al) => ['F', 'J'].includes(g.asis[iso][al.id])).map((al) => al.nombre) : null;
+  const v = await dialogo({
+    title: `📔 ${cqFechaLarga(iso).replace(/ de \d{4}$/, '')} · ${ini}${fr.fin ? `–${fr.fin}` : ''}`, ancho: true,
+    html: `<p class="pista">${esc(g.nombre)}${faltan ? ` · ${faltan.length ? `Faltaron: ${esc(faltan.join(', '))}` : 'Vinieron todos'}` : ''}</p>${anterior && !s.id ? `<p class="cq-privado">📌 Apuntaste para la próxima clase (${esc(fmtCorto(anterior.fecha))}): ${esc(anterior.notas)}</p>` : ''}`,
+    fields: [
+      { name: 'tema', label: 'Tema o sesión', value: s.tema || '', placeholder: 'Tema 4: las fracciones · sesión 2', optional: true },
+      { name: 'hecho', label: 'Qué se hace', type: 'textarea', value: s.hecho || '', placeholder: 'Explicación, actividades, cómo ha ido…', optional: true },
+      { name: 'deberes', label: 'Deberes y tareas', value: s.deberes || '', placeholder: 'Ficha 12, ejercicios 3 y 4 de la página 45…', optional: true },
+      { name: 'recursos', label: 'Recursos y enlaces', value: s.recursos || '', placeholder: 'Vídeo, presentación, página del libro…', optional: true },
+      { name: 'notas', label: 'Para la próxima clase', value: s.notas || '', placeholder: 'Repasar…, terminar…', optional: true },
+      { name: 'fija', label: 'Horario', type: 'checks', value: mia ? ['si'] : [], options: [['si', `Tengo clase con ${g.nombre} a esta hora todas las semanas (${CQ_DIAS[dia] || ''})`]] },
+    ],
+    check: s.id ? 'Borrar lo apuntado en este hueco' : undefined, ok: 'Guardar', validate: () => '',
+  });
+  if (!v) return;
+  cqCambiar((x) => {
+    const fija = v.fija.includes('si'), ya = cqClaseA(x, dia, ini);
+    if (fija && !ya && dia < 5) x.horario.push({ dia, ini, fin: fr.fin || ini });
+    if (!fija && ya) x.horario = x.horario.filter((h) => h !== ya);
+    x.horario.sort((p, q) => p.dia - q.dia || p.ini.localeCompare(q.ini));
+    x.sesiones = x.sesiones.filter((y) => !(y.fecha === iso && y.hora === ini));
+    const datos = { tema: v.tema, hecho: v.hecho, deberes: v.deberes, recursos: v.recursos, notas: v.notas };
+    if (!v.check && Object.values(datos).some(Boolean)) x.sesiones.push({ id: s.id || nuevoId(), fecha: iso, hora: ini, ...datos });
+  });
+  cqPintar();
+  toast(v.check ? 'Hueco vaciado.' : 'Guardado en el diario.', false, { texto: 'Deshacer', fn: () => cqDeshacer() });
+}
+// Horas del horario (iguales para todos tus grupos)
+async function cqHoras() {
+  const d = cqDatos(), fr = cqFranjas(d);
+  const v = await dialogo({ title: '🕘 Horas del horario', html: '<p class="pista">Una franja en cada línea, con la hora de empezar y la de terminar. Escribe «recreo» detrás para el recreo. Sirve para todos tus grupos.</p>',
+    fields: [{ name: 't', label: 'Franjas', type: 'textarea', value: fr.map((x) => `${x.ini}-${x.fin}${x.recreo ? ' recreo' : ''}`).join('\n') }], ok: 'Guardar',
+    validate: (x) => { const l = cqLeerHoras(x.t); return !l ? 'Escribe cada franja así: 09:00-09:45' : !l.length ? 'Pon al menos una franja.' : ''; } });
+  if (!v) return;
+  const l = cqLeerHoras(v.t), dd = cqDatos();
+  dd.franjas = l;
+  if (cqGuardar(dd)) { toast('Horas guardadas.'); cqPintar(); }
+}
+function cqLeerHoras(t) {
+  const l = [];
+  for (const linea of t.split(/\n/).map((x) => x.trim()).filter(Boolean)) {
+    const m = linea.match(/^(\d{1,2})[:.](\d{2})\s*[-–a]+\s*(\d{1,2})[:.](\d{2})\s*(recreo)?/i);
+    if (!m) return null;
+    const p = (h, mm) => `${h.padStart(2, '0')}:${mm}`;
+    l.push({ ini: p(m[1], m[2]), fin: p(m[3], m[4]), ...(m[5] ? { recreo: true } : {}) });
+  }
+  return l.sort((a, b) => a.ini.localeCompare(b.ini));
 }
 async function cqTraerAgenda() {
   const g = cqGrupo();
@@ -522,8 +585,11 @@ async function cqTraerAgenda() {
     const [dia, j] = k.split('-').map(Number), fr = franjas[j];
     if (fr && h.curso === g.curso && (!g.asig || !h.asig || h.asig === g.asig)) l.push({ dia, ini: fr.ini, fin: fr.fin });
   }
-  if (!l.length) return toast('En tu agenda no hay clases de este curso y área. Ponlas en 🗓️ Mi agenda o añádelas aquí a mano.', true);
-  cqCambiar((x) => { x.horario = l.sort((a, b) => a.dia - b.dia || a.ini.localeCompare(b.ini)); });
+  if (!l.length) return toast('En tu agenda no hay clases de este curso y área. Toca los huecos del diario para marcar tus horas.', true);
+  const d = cqDatos(), x = cqGrupo(d);
+  if (ag.franjas) d.franjas = ag.franjas; // mismas horas que tu agenda
+  x.horario = l.sort((a, b) => a.dia - b.dia || a.ini.localeCompare(b.ini));
+  if (!cqGuardar(d)) return;
   toast(`${l.length} clase${l.length === 1 ? '' : 's'} a la semana traída${l.length === 1 ? '' : 's'} de tu agenda.`);
   cqPintar();
 }
@@ -841,10 +907,10 @@ async function cqInformes(alId, directo) {
       ${g.alumnos.map((al) => { const e = dias.map((d) => g.asis[d][al.id] || ''); return `<tr><td>${esc(al.nombre)}</td>${e.map((x) => `<td class="dia${x === 'F' ? ' mal' : ''}">${x || '·'}</td>`).join('')}<td class="n">${e.filter((x) => x === 'F').length || ''}</td><td class="n">${e.filter((x) => x === 'J').length || ''}</td><td class="n">${e.filter((x) => x === 'R').length || ''}</td></tr>`; }).join('')}</table>
       <p class="peque">· presente · F falta · J falta justificada · R retraso</p>` : '<p>No se pasó lista ningún día de este mes.</p>'}`;
   } else if (v.tipo === 'diario') {
-    const ses = g.sesiones.filter((s) => s.fecha.startsWith(v.mes)).sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const ses = g.sesiones.filter((s) => s.fecha.startsWith(v.mes)).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
     titulo = `Diario ${g.nombre} ${v.mes}`;
     cuerpo = `${cqCabInforme(g)}<h1>Diario de clase · ${esc(new Date(v.mes + '-15T12:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))}</h1>
-      ${ses.length ? ses.map((s) => `<h2>${esc(cqFechaLarga(s.fecha))}${s.tema ? ` · ${esc(s.tema)}` : ''}</h2>${s.hecho ? parrafos(s.hecho) : ''}${s.deberes ? `<p><b>Deberes:</b> ${esc(s.deberes)}</p>` : ''}${s.recursos ? `<p><b>Recursos:</b> ${esc(s.recursos)}</p>` : ''}${s.notas ? `<p><b>Para la próxima:</b> ${esc(s.notas)}</p>` : ''}`).join('') : '<p>No hay apuntes en el diario este mes.</p>'}`;
+      ${ses.length ? ses.map((s) => `<h2>${esc(cqFechaLarga(s.fecha))} · ${esc(s.hora || '')}${s.tema ? ` · ${esc(s.tema)}` : ''}</h2>${s.hecho ? parrafos(s.hecho) : ''}${s.deberes ? `<p><b>Deberes:</b> ${esc(s.deberes)}</p>` : ''}${s.recursos ? `<p><b>Recursos:</b> ${esc(s.recursos)}</p>` : ''}${s.notas ? `<p><b>Para la próxima:</b> ${esc(s.notas)}</p>` : ''}`).join('') : '<p>No hay apuntes en el diario este mes.</p>'}`;
   } else if (v.tipo === 'plano') {
     horizontal = true;
     const p = cqPlano(g), quien = Object.fromEntries(Object.entries(p.sitio).map(([al, s]) => [s, g.alumnos.find((x) => x.id === al)?.nombre || '']));
@@ -954,8 +1020,10 @@ document.addEventListener('click', async (e) => {
   else if ((b = q('[data-cq-diario]'))) { CQ.diario = b.dataset.cqDiario; cqPintar(); }
   else if ((b = q('[data-cq-dmover]'))) { const f = CQ.dFecha || hoy(), n = +b.dataset.cqDmover; CQ.dFecha = Math.abs(n) === 31 ? fechaISO(new Date(new Date(f.slice(0, 8) + '15T12:00').setMonth(new Date(f + 'T12:00').getMonth() + Math.sign(n)))) : sumarDias(f, n); cqPintar(); }
   else if ((b = q('[data-cq-ir-dia]'))) { CQ.dFecha = b.dataset.cqIrDia; CQ.diario = 'dia'; cqPintar(); }
+  else if (q('[data-cq-ir-hoy]')) { CQ.dFecha = hoy(); cqPintar(); }
+  else if ((b = q('[data-cq-hueco]'))) { const [iso, ini] = b.dataset.cqHueco.split('|'); cqHueco(iso, ini); }
+  else if (q('[data-cq-horas]')) cqHoras();
   else if ((b = q('[data-cq-ir-asis]'))) { CQ.fecha = b.dataset.cqIrAsis; CQ.vista = 'asistencia'; cqPintar(); }
-  else if (q('[data-cq-ses-quitar]')) { const f = CQ.dFecha || hoy(); cqCambiar((g) => { g.sesiones = g.sesiones.filter((s) => s.fecha !== f); }); cqPintar(); toast('Día vaciado.', false, { texto: 'Deshacer', fn: () => cqDeshacer() }); }
   else if ((b = q('[data-cq-rec-quitar]'))) { cqCambiar((g) => { g.recordatorios = g.recordatorios.filter((r) => r.id !== b.dataset.cqRecQuitar); }); cqPintar(); }
   else if (q('[data-cq-rec-limpiar]')) { cqCambiar((g) => { g.recordatorios = g.recordatorios.filter((r) => !r.hecho); }); cqPintar(); }
   else if (q('[data-cq-hor-mas]')) { cqCambiar((g) => g.horario.push({ dia: 0, ini: '09:00', fin: '09:45' })); cqPintar(); }
@@ -1048,11 +1116,6 @@ document.addEventListener('change', async (e) => {
   else if (t.id === 'cq-filtro') { CQ.filtro = t.value; cqPintar(); }
   else if (t.id === 'cq-obs-al') { CQ.alObs = t.value; cqPintar(); }
   else if (t.id === 'cq-plano-sel') { cqCambiar((g) => { g.planoId = t.value; }, false); cqPintar(); }
-  else if (t.matches('[data-cq-ses]')) {
-    const f = CQ.dFecha || hoy(), k = t.dataset.cqSes, val = t.value.trim();
-    cqCambiar((g) => { let s = cqSesion(g, f); if (!s) { if (!val) return; s = { id: nuevoId(), fecha: f }; g.sesiones.push(s); } s[k] = val; });
-    toast('Guardado en el diario.');
-  }
   else if (t.matches('[data-cq-rec]')) { cqCambiar((g) => { const r = g.recordatorios.find((x) => x.id === t.dataset.cqRec); if (r) r.hecho = t.checked; }); cqPintar(); }
   else if (t.matches('[data-cq-hor]')) { cqCambiar((g) => { const h = g.horario[+t.dataset.cqHor]; if (h) h[t.dataset.k] = t.dataset.k === 'dia' ? +t.value : t.value; }); }
   else if (t.matches('[data-cq-renombrar]')) { const n = t.value.trim(); if (n) { cqCambiar((g) => { g.alumnos.find((a) => a.id === t.dataset.cqRenombrar).nombre = n; }); toast('Nombre cambiado.'); } }
