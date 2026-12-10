@@ -20,6 +20,16 @@
       "iv": "8hlAjbpsUM1BroGf",
       "data": "M4Ss+EQdHZtIFY1bsvqAkRb0fMQkCaUVSGomubzTV7et9l8qtfbhasOweUf4LOXWwB6+4255I8MBushQWB4aHIamaghcjOKr467raiywMW7NqYML1lAbjfXapOjXmvBL/3+e+Iq6QILLU27J1A==",
       "updatedAt": "2026-12-10T11:30:05.464Z"
+    },
+    {
+      "id": "7294b16a",
+      "nombre": "Carlos",
+      "rol": "profe",
+      "iter": 600000,
+      "salt": "giASGIh3MpQIW2SWlvaHhg==",
+      "iv": "kjkrUysTrv+SBEGE",
+      "data": "ynbj/1zaA2femnouZoyBe600lOUDEWzWI6aOI00HF7ukWPT7wRWGR1KVtkGd+u0TUCbFM4UCWb5yC+DyIj5d2cnXsCVTw9hfdAkolVWwW628Umpe5QzsEEU4NCSI9IBZrUMrsh7e4RPB+FiVTw==",
+      "updatedAt": "2026-12-10T11:34:01.089Z"
     }
   ]
 }
