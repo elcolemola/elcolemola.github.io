@@ -654,7 +654,8 @@ const encontrados = (h) => new Set(guardado[h.id] || []);
 const app = document.getElementById("app");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let estado = null; // { h, nodo, camino: [textos de opciones elegidas] }
-let tamLetra = parseFloat(localStorage.getItem(CLAVE + "-tam")) || 1.2;
+let tamLetra = 1.2;
+try { tamLetra = parseFloat(localStorage.getItem(CLAVE + "-tam")) || 1.2; } catch {}
 document.documentElement.style.setProperty("--tam", tamLetra + "rem");
 
 function formatear(texto) {
