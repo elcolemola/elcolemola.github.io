@@ -19,10 +19,13 @@
       "nombre": "Sonia",
       "rol": "profe",
       "iter": 600000,
-      "salt": "n5V8NFkv4uxahgnwwEigLQ==",
-      "iv": "8hlAjbpsUM1BroGf",
-      "data": "M4Ss+EQdHZtIFY1bsvqAkRb0fMQkCaUVSGomubzTV7et9l8qtfbhasOweUf4LOXWwB6+4255I8MBushQWB4aHIamaghcjOKr467raiywMW7NqYML1lAbjfXapOjXmvBL/3+e+Iq6QILLU27J1A==",
-      "updatedAt": "2026-12-10T11:30:05.464Z"
+      "salt": "R5zwtJcjcXR7xrRpsX/XXg==",
+      "iv": "5WTxf7j3mpRUaQyl",
+      "data": "DIkYPqerH3YbPd+rf5cdIWqw+ErvSq1LQowQZh+V91jIWv6FDtas8ikB3x9nYXprWtgy0agtNM3Z1qZVlxnxWUlRZjK0afbN+5u2AvKXc4LuyD2YzeR4esnEU1EkqbHyMUZ612OuUSQwFdTpFA==",
+      "updatedAt": "2026-12-11T13:46:51.339Z",
+      "pub": "ckETBRAWqJ-FQnGtSG6rEv0VZZrPE1IxQzzZjrq6nrU",
+      "fiv": "K0MuMmVCKkKOtEon",
+      "fdata": "hTiiiojuhAB4YqzAZQNh31/PDi/FeMDfRA8EqnefTFj30WyC75hnhdXQspXnoENy"
     },
     {
       "id": "7294b16a",
