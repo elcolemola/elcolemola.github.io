@@ -26,7 +26,7 @@ async function iaModelos(clave = iaClave(), forzar = false) {
   return lista.slice(0, 12);
 }
 // Pide una respuesta y la va escribiendo según llega. Si un modelo ha gastado su cupo gratis, prueba el siguiente.
-async function iaPedir({ sistema, mensajes, alTexto }) {
+async function iaPedir({ sistema, mensajes, alTexto, json = false }) {
   const clave = iaClave();
   if (!clave) throw new Error('Primero pon tu clave gratuita de Gemini.');
   const modelos = await iaModelos(clave);
@@ -38,7 +38,7 @@ async function iaPedir({ sistema, mensajes, alTexto }) {
   for (const m of orden) {
     const gemma = m.startsWith('gemma');
     const contents = mensajes.map((x, i) => ({ role: x.rol === 'ia' ? 'model' : 'user', parts: [{ text: gemma && i === 0 ? `${sistema}\n\n${x.texto}` : x.texto }] }));
-    const cuerpo = { contents, generationConfig: { temperature: 0.7 }, ...(gemma ? {} : { systemInstruction: { parts: [{ text: sistema }] } }) };
+    const cuerpo = { contents, generationConfig: { temperature: json ? 0.2 : 0.7, ...(json && !gemma ? { responseMimeType: 'application/json' } : {}) }, ...(gemma ? {} : { systemInstruction: { parts: [{ text: sistema }] } }) };
     let r;
     try { r = await fetch(`${IA_API}/models/${m}:streamGenerateContent?alt=sse`, { method: 'POST', headers: { 'x-goog-api-key': clave, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), signal: ctl.signal }); }
     catch (e) { if (e.name === 'AbortError') return ''; throw new Error('No hay conexión con Google. Comprueba Internet.'); }
@@ -117,8 +117,14 @@ const IA_TAREAS = [
   ['adaptar', '🧩', 'Adaptar un material', 'Más fácil, más difícil o para NEAE (lectura fácil)', 'Adapta el material que te paso según lo que te indico (por ejemplo: lectura fácil, más sencillo, más reto o para alumnado con NEAE). Mantén los objetivos, simplifica el vocabulario y las frases si hace falta, añade apoyos (ejemplos, pasos, pistas) y explica brevemente al final qué has cambiado.'],
   ['lectura', '📖', 'Lectura con preguntas', 'Un texto adaptado a la edad y preguntas de comprensión', 'Escribe una lectura original adecuada al curso (con título) y después preguntas de comprensión: literales, inferenciales y de opinión, y alguna de vocabulario. Al final, las respuestas para el profe.'],
   ['ideas', '💡', 'Ideas para una clase', 'Dinámicas, juegos y actividades para un tema', 'Dame ideas prácticas para trabajar el tema en clase: 6 a 8 actividades o dinámicas (con duración, materiales y cómo hacerlas), incluyendo alguna cooperativa, alguna manipulativa y alguna para moverse.'],
-  ['libre', '💬', 'Pregunta libre', 'Pídele lo que quieras', ''],
+  ['familias', '✉️', 'Comunicado a las familias', 'Circulares, avisos, autorizaciones y correos', 'Redacta un comunicado para las familias del alumnado: claro, cercano y respetuoso, con saludo, la información importante (qué, cuándo, dónde, qué tienen que hacer) y despedida. Si hace falta, añade al final una parte recortable de «Recibí / Autorizo» con líneas para nombre y firma. No inventes fechas ni datos: deja [entre corchetes] lo que falte.', 'ayuda'],
+  ['acta', '🗒️', 'Acta o informe', 'Actas de reuniones, tutorías e informes', 'Redacta un acta o informe con estructura formal: datos de la reunión (fecha, asistentes, lugar, deja [entre corchetes] lo que falte), orden del día, desarrollo de cada punto y acuerdos tomados. Usa lenguaje administrativo claro.', 'ayuda'],
+  ['conducta', '🤝', 'Convivencia y conducta', 'Ideas para un conflicto, una conducta o el clima del aula', 'Ayúdame con esta situación de convivencia en el aula. Propón pautas concretas y respetuosas (prevención, cómo actuar en el momento, seguimiento), alguna dinámica para el grupo, cómo implicar a las familias y cuándo conviene pedir ayuda a orientación o al equipo directivo. Sin datos personales.', 'ayuda'],
+  ['planificar', '🗓️', 'Planificar la semana o el trimestre', 'Reparte temas, sesiones y evaluaciones', 'Ayúdame a planificar: propón un reparto en sesiones o semanas en una tabla (fecha o sesión, contenido, actividad principal, evaluación), equilibrando la carga y dejando sesiones de repaso. Al final, consejos para que se cumpla.', 'ayuda'],
+  ['norma', '⚖️', 'Dudas de normativa', 'LOMLOE, evaluación, currículo de Asturias…', 'Responde a mi duda sobre normativa educativa (LOMLOE y normativa de Educación Primaria del Principado de Asturias) de forma clara y práctica. Indica en qué norma se basa si lo sabes, y avisa siempre de que conviene comprobarlo en el BOPA o con jefatura de estudios porque puede haber cambios.', 'ayuda'],
+  ['libre', '💬', 'Pregunta libre', 'Pídele lo que quieras', '', 'ayuda'],
 ];
+const IA_GUARDAR = { rubrica: ['📏', 'Guardar en «Rúbricas»'], situacion: ['📘', 'Guardar en «Programaciones»'], examen: ['📝', 'Añadir las preguntas al «Generador de exámenes»'] };
 
 // ---------- Página ----------
 async function paginaIA() {
@@ -150,7 +156,7 @@ function iaPintar($c = document.getElementById('zp-cuerpo')) {
   $c.innerHTML = `<div class="ia-cab"><p class="pista">🔒 Tu clave está guardada solo en este dispositivo · No escribas datos de alumnos · Revisa siempre lo que te da.</p>
       <button class="boton mini" type="button" data-ia-clave>🔑 Cambiar o quitar la clave</button></div>
     ${!t ? `<h2 class="seccion">¿Qué quieres preparar?</h2>
-      <ul class="asignaturas zp-herr ia-tareas">${IA_TAREAS.map(([k, e, n, d], i) => `<li><a href="#/ia" role="button" data-ia-tarea="${k}" style="--a:${CQ_PALETA[i % CQ_PALETA.length]};--r:${(i % 2 ? 1 : -1) * 0.8}deg"><span class="emoji">${e}</span><strong>${n}</strong><small>${d}</small></a></li>`).join('')}</ul>`
+      ${[['crear', '🖨️ Crear materiales'], ['ayuda', '🧑‍🏫 Ayuda para el profe']].map(([gk, gt]) => `<h3 class="ia-grupo">${gt}</h3><ul class="asignaturas zp-herr ia-tareas">${IA_TAREAS.filter((x) => (x[5] || 'crear') === gk).map(([k, e, n, d], i) => `<li><a href="#/ia" role="button" data-ia-tarea="${k}" style="--a:${CQ_PALETA[i % CQ_PALETA.length]};--r:${(i % 2 ? 1 : -1) * 0.8}deg"><span class="emoji">${e}</span><strong>${n}</strong><small>${d}</small></a></li>`).join('')}</ul>`).join('')}`
     : `<div class="acciones izq"><button class="boton peque" type="button" data-ia-volver>‹ Elegir otra cosa</button></div>
       ${IA.conv.length ? '' : iaFormulario(t)}
       <div id="ia-conv">${iaConvHtml()}</div>
@@ -161,14 +167,15 @@ function iaPintar($c = document.getElementById('zp-cuerpo')) {
   if ($s) activarSalida($s, () => ({ nombre: IA.titulo || 'Material IA', html: docCompleto(IA.titulo || 'Material', `${cabDoc('')}${iaHtml(IA.ultimo)}`, { css: 'table{width:100%}' }) }), { carpeta: 'IA' });
 }
 function iaFormulario(t) {
-  const libre = t[0] === 'libre', adaptar = t[0] === 'adaptar';
+  const libre = ['libre', 'familias', 'acta', 'conducta', 'norma'].includes(t[0]), adaptar = t[0] === 'adaptar';
+  const ph = { libre: ['Tu pregunta', '¿Cómo puedo trabajar la resolución de conflictos en 4.º?'], familias: ['¿Qué quieres comunicar?', 'Excursión al Museo de la Minería el [día], salida a las 9:00, precio 8 €, traer comida…'], acta: ['¿De qué es el acta? Pega tus notas', 'Reunión de ciclo del [día]: asistentes…, temas tratados…, acuerdos…'], conducta: ['Describe la situación (sin nombres)', 'En 3.º hay un grupo que interrumpe mucho en las explicaciones y…'], norma: ['Tu duda', '¿Cuántas sesiones de evaluación hay que hacer? ¿Cómo se informa a las familias?'] }[t[0]];
   return `<form id="ia-form" class="panel zp-form ia-form"><h2>${t[1]} ${t[2]}</h2>
     ${libre ? '' : `<div class="zp-rejilla">
       ${campoZP({ name: 'curso', label: 'Curso', type: 'select', value: pref.get('ia-curso', ''), options: opCursos('—') })}
       ${campoZP({ name: 'asig', label: 'Área', type: 'select', value: pref.get('ia-asig', ''), options: opAsigs('—') })}</div>
       ${campoZP({ name: 'tema', label: adaptar ? 'Cómo adaptarlo' : 'Tema', value: '', placeholder: adaptar ? 'Lectura fácil para un alumno con dislexia; más sencillo para 3.º…' : 'Las fracciones, el ciclo del agua, los adjetivos…' })}
       <div id="ia-crit"></div>`}
-    ${campoZP({ name: 'detalles', label: libre ? 'Tu pregunta' : adaptar ? 'Material que quieres adaptar (pégalo aquí)' : 'Detalles (opcional)', type: 'textarea', value: '', placeholder: libre ? '¿Cómo puedo trabajar la resolución de conflictos en 4.º?' : adaptar ? 'Pega aquí el texto o los ejercicios…' : 'Número de ejercicios, duración, nivel, si hay alumnado con NEAE (sin nombres)…' })}
+    ${campoZP({ name: 'detalles', label: libre ? ph[0] : adaptar ? 'Material que quieres adaptar (pégalo aquí)' : 'Detalles (opcional)', type: 'textarea', value: '', placeholder: libre ? ph[1] : adaptar ? 'Pega aquí el texto o los ejercicios…' : 'Número de ejercicios, duración, nivel, si hay alumnado con NEAE (sin nombres)…' })}
     <div class="acciones izq"><button class="boton principal">✨ Crear</button></div></form>`;
 }
 // Criterios y saberes del currículo para el curso y área elegidos (se mandan a la IA para que lo ajuste a Asturias)
@@ -184,7 +191,7 @@ function iaConvHtml() {
   return IA.conv.map((m, i) => (m.rol === 'yo'
     ? `<div class="ia-msg yo"><b>Tú</b><p>${esc(m.ver || m.texto).replace(/\n/g, '<br>')}</p></div>`
     : `<div class="ia-msg ia"><div class="ia-doc" ${i === IA.conv.length - 1 ? 'id="ia-ultimo"' : ''}>${iaHtml(m.texto) || '<p class="pista"><span class="girar">⏳</span> Pensando…</p>'}</div>
-      ${i === IA.conv.length - 1 && !IA.ocupado && m.texto ? `<div id="ia-salida">${botonesDoc('<button class="boton" type="button" data-ia-copiar>📋 Copiar</button>')}</div>${IA.modelo ? `<p class="pista ia-modelo">Hecho con ${esc(IA.modelo)} (gratis)</p>` : ''}` : ''}</div>`)).join('');
+      ${i === IA.conv.length - 1 && !IA.ocupado && m.texto ? `<div id="ia-salida">${botonesDoc(`${IA_GUARDAR[IA.ctx?.tarea] ? `<button class="boton principal" type="button" data-ia-guardar>${IA_GUARDAR[IA.ctx.tarea][0]} ${IA_GUARDAR[IA.ctx.tarea][1]}</button>` : ''}<button class="boton" type="button" data-ia-copiar>📋 Copiar</button>`)}</div>${IA.modelo ? `<p class="pista ia-modelo">Hecho con ${esc(IA.modelo)} (gratis)</p>` : ''}` : ''}</div>`)).join('');
 }
 async function iaEnviar(texto, ver) {
   if (IA.ocupado) return;
@@ -228,13 +235,14 @@ document.addEventListener('submit', async (e) => {
   } else if ($f.id === 'ia-form') {
     e.preventDefault();
     const t = IA_TAREAS.find((x) => x[0] === IA.tarea);
-    if (t[0] === 'libre') { const q = valor($f, 'detalles'); if (!q) return toast('Escribe tu pregunta.', true); return iaEnviar(q); }
+    if (['libre', 'familias', 'acta', 'conducta', 'norma'].includes(t[0])) { const q = valor($f, 'detalles'); if (!q) return toast('Escribe primero lo que necesitas.', true); IA.ctx = { tarea: t[0] }; return iaEnviar(t[4] ? `${t[4]}\n\n${q}` : q, t[4] ? `${t[1]} ${t[2]} · ${q}` : q); }
     const curso = valor($f, 'curso'), asig = valor($f, 'asig'), tema = valor($f, 'tema'), det = valor($f, 'detalles');
-    if (!tema && t[0] !== 'adaptar') return toast('Escribe el tema.', true);
+    if (!tema && !['adaptar', 'planificar'].includes(t[0])) return toast('Escribe el tema.', true);
     if (t[0] === 'adaptar' && !det) return toast('Pega el material que quieres adaptar.', true);
     pref.set('ia-curso', curso); pref.set('ia-asig', asig);
     const area = areaDe(asig), ciclo = cicloDe(curso), marc = marcados($f, 'crit');
     const crits = area && ciclo ? criteriosDe(area, ciclo).filter((k) => marc.includes(k.cod)) : [];
+    IA.ctx = { tarea: t[0], curso, asig, tema, crit: crits.map((k) => k.cod) };
     const pedido = [t[4],
       curso ? `Curso: ${nomCurso(curso)} de Educación Primaria.` : '',
       asig ? `Área: ${nomAsig(asig)}.` : '',
@@ -260,6 +268,7 @@ document.addEventListener('click', async (e) => {
   else if (q('[data-ia-volver]')) { if (IA.ocupado) IA.parar?.(); IA.tarea = null; IA.conv = []; iaPintar(); }
   else if (q('[data-ia-nuevo]')) { IA.conv = []; iaPintar(); }
   else if (q('[data-ia-parar]')) IA.parar?.();
+  else if ((b = q('[data-ia-guardar]'))) { b.disabled = true; await iaGuardarEnWeb(); b.disabled = false; }
   else if (q('[data-ia-copiar]')) { try { await navigator.clipboard.writeText(IA.ultimo); toast('📋 Copiado.'); } catch { toast('No se ha podido copiar.', true); } }
   else if (q('[data-ia-clave]')) {
     const v = await dialogo({ title: '🔑 Tu clave de Gemini', html: '<p>Está guardada solo en este dispositivo.</p>', check: 'Quitar la clave de este dispositivo', fields: [{ name: 'clave', label: 'Nueva clave (déjalo vacío para no cambiarla)', type: 'password', value: '', optional: true }], ok: 'Guardar', validate: () => '' });
@@ -310,3 +319,163 @@ async function iaComentarioBoletin() {
   } catch (e) { toast(e.message, true); }
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-ia-boletin]')) iaComentarioBoletin(); });
+
+// ---------- Guardar lo creado en su sitio de la web (sala de profes) ----------
+// Se pide a la IA que pase su respuesta a datos (JSON) con la forma que usa cada herramienta
+function iaJson(t) {
+  const limpio = String(t || '').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+  try { return JSON.parse(limpio); } catch { /* sigue */ }
+  const a = limpio.indexOf('{'), b = limpio.lastIndexOf('}');
+  if (a >= 0 && b > a) { try { return JSON.parse(limpio.slice(a, b + 1)); } catch { /* nada */ } }
+  return null;
+}
+async function iaGuardarEnWeb() {
+  const c = IA.ctx || {}, tarea = c.tarea;
+  if (!IA_GUARDAR[tarea] || !IA.ultimo) return;
+  try { if (zpEstado !== 'ok') zpEstado = await Nube.sala.estado(); } catch { zpEstado = null; }
+  if (zpEstado !== 'ok') return toast('Para guardarlo en la web tu llave necesita acceso a la sala de profes. Puedes descargarlo en Word o copiarlo.', true);
+  const formas = {
+    rubrica: '{"titulo": "texto", "niveles": ["Excelente", "Notable", "Suficiente", "Insuficiente"], "criterios": [{"texto": "criterio (con su código delante si lo tiene, p. ej. «1.2 …»)", "desc": ["descriptor de cada nivel, en el mismo orden que niveles"]}]}',
+    situacion: `{"titulo": "texto", "sesiones": "número de sesiones", "descripcion": "justificación y descripción", "producto": "reto o producto final", "actividades": [{"titulo": "texto", "sesiones": "número", "desc": "qué se hace"}], "metodologia": "texto", "recursos": "texto", "instrumentos": ["solo de esta lista: ${INSTRUMENTOS.join(', ')}"], "evaluacion": "texto", "diversidad": "texto", "crit": ["códigos de criterios de evaluación, p. ej. 1.2"]}`,
+    examen: '{"preguntas": [{"tipo": "test | vf | huecos | unir | abierta", "enunciado": "texto (en huecos, lo que hay que completar va [entre corchetes])", "puntos": número, "opciones": ["solo en test"], "correcta": "en test, el número de la opción correcta empezando en 0; en vf, \\"v\\" o \\"f\\"", "pares": [["solo en unir", "su pareja"]], "respuesta": "en abierta, la respuesta para el solucionario"}]}',
+  };
+  toast('✨ Preparándolo para guardarlo…');
+  let d;
+  try {
+    const r = await iaPedir({ json: true, sistema: 'Conviertes materiales educativos a JSON. Devuelve SOLO JSON válido, sin explicaciones ni ```.', mensajes: [{ rol: 'yo', texto: `Pasa este material a JSON con exactamente esta forma:\n${formas[tarea]}\n\nMaterial:\n"""\n${IA.ultimo}\n"""` }] });
+    d = iaJson(r);
+  } catch (e) { return toast(e.message, true); }
+  if (!d) return toast('La IA no lo ha devuelto bien. Vuelve a pulsar el botón.', true);
+  await cargarCurriculo().catch(() => {});
+  const base = { id: nuevoId(), ...firma(), fecha: ahoraISO(), curso: c.curso || '', asig: c.asig || '' };
+  const txt = (x, n = 4000) => String(x ?? '').trim().slice(0, n);
+  try {
+    if (tarea === 'rubrica') {
+      const niveles = (Array.isArray(d.niveles) && d.niveles.length >= 2 ? d.niveles : ['Excelente', 'Notable', 'Suficiente', 'Insuficiente']).map((x) => txt(x, 40)).slice(0, 6);
+      const criterios = (d.criterios || []).map((k) => ({ texto: txt(k.texto, 400), desc: niveles.map((_, i) => txt(k.desc?.[i], 600)) })).filter((k) => k.texto).slice(0, 30);
+      if (!criterios.length) throw new Error('La rúbrica no tiene criterios. Vuelve a intentarlo.');
+      const r = { ...base, titulo: txt(d.titulo || IA.titulo, 120), tipo: 'rubrica', niveles, criterios, filas: 25 };
+      await zpGuardar('rubricas.json', { lista: [] }, (x) => ({ lista: [...(x.lista || []), r] }), `Nueva rúbrica «${r.titulo}» (con IA)`);
+      toast(`📏 Guardada en Rúbricas.`, false, { texto: 'Abrir', fn: () => (location.hash = `#/rubricas/${r.id}`) });
+    } else if (tarea === 'situacion') {
+      const area = areaDe(c.asig), ciclo = cicloDe(c.curso), validos = area && ciclo ? criteriosDe(area, ciclo) : [];
+      const crit = [...new Set([...(c.crit || []), ...(d.crit || []).map(String)])].filter((k) => validos.some((v) => v.cod === k));
+      const comp = [...new Set(crit.map((k) => String(validos.find((v) => v.cod === k).ce)))];
+      const p = { ...base, titulo: txt(d.titulo || IA.titulo, 120), trimestre: '1', sesiones: txt(d.sesiones, 10), fechas: '', descripcion: txt(d.descripcion), producto: txt(d.producto),
+        comp, crit, sab: [], actividades: (d.actividades || []).map((a) => ({ titulo: txt(a.titulo, 120), sesiones: txt(a.sesiones, 10), desc: txt(a.desc) })).filter((a) => a.titulo || a.desc).slice(0, 30),
+        metodologia: txt(d.metodologia), recursos: txt(d.recursos), instrumentos: (d.instrumentos || []).filter((x) => INSTRUMENTOS.includes(x)), evaluacion: txt(d.evaluacion), diversidad: txt(d.diversidad) };
+      if (!p.actividades.length) p.actividades = [{ titulo: '', sesiones: '', desc: '' }];
+      await zpGuardar('programaciones.json', { lista: [] }, (x) => ({ lista: [...(x.lista || []), p] }), `Nueva programación «${p.titulo}» (con IA)`);
+      toast('📘 Guardada en Programaciones.', false, { texto: 'Abrir', fn: () => (location.hash = `#/programaciones/${p.id}`) });
+    } else if (tarea === 'examen') {
+      const l = (d.preguntas || []).map((q) => {
+        const x = { ...base, id: nuevoId(), tema: txt(c.tema, 60), tipo: ['test', 'vf', 'huecos', 'unir', 'abierta'].includes(q.tipo) ? q.tipo : 'abierta', enunciado: txt(q.enunciado, 1500), puntos: Math.max(0, +q.puntos || 1) };
+        if (!x.enunciado) return null;
+        if (x.tipo === 'test') { x.opciones = (q.opciones || []).map((o) => txt(o, 300)).filter(Boolean); x.correcta = Math.min(Math.max(0, +q.correcta || 0), x.opciones.length - 1); if (x.opciones.length < 2) return null; }
+        else if (x.tipo === 'vf') x.correcta = /^f/i.test(String(q.correcta)) ? 'f' : 'v';
+        else if (x.tipo === 'unir') { x.pares = (q.pares || []).filter((pp) => Array.isArray(pp) && pp[0] && pp[1]).map((pp) => [txt(pp[0], 200), txt(pp[1], 200)]); if (x.pares.length < 2) return null; }
+        else if (x.tipo === 'huecos') { if (!/\[[^\]]+\]/.test(x.enunciado)) { x.tipo = 'abierta'; x.lineas = 3; x.respuesta = txt(q.respuesta, 500); } }
+        else { x.lineas = 4; x.respuesta = txt(q.respuesta, 500); }
+        return x;
+      }).filter(Boolean).slice(0, 40);
+      if (!l.length) throw new Error('No he encontrado preguntas que se puedan guardar. Vuelve a intentarlo.');
+      await zpGuardar('preguntas.json', { lista: [] }, (x) => ({ lista: [...(x.lista || []), ...l] }), `${l.length} preguntas nuevas${c.tema ? ` (${c.tema})` : ''} (con IA)`);
+      toast(`📝 ${l.length} preguntas añadidas al Generador de exámenes.`, false, { texto: 'Abrir', fn: () => (location.hash = '#/preguntas') });
+    }
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- Guía de la web (para que la IA sepa explicarla) ----------
+const IA_GUIA = `CÓMO ES LA WEB «Mi cole» (https://elcolemola.github.io/)
+Parte pública (familias y alumnado): portada con los cursos de 1.º a 6.º de Primaria; dentro de cada curso, las áreas y sus materiales (fichas, presentaciones, vídeos…). Hay un buscador arriba (tecla /) y filtros por curso. Botones «📅 Exámenes» (calendario de exámenes) e «ℹ️ Info». En el pie: modo día/noche, letra grande e «📲 Instalar la app» (se instala desde el navegador en móvil y ordenador).
+Para profes: botón «🔐 Soy el profe» para entrar con su contraseña. Arriba aparecen «🧰 Zona del profe», «🗄️ Sala», «⚙️ Ajustes» (solo el profe principal: profes, permisos de materias…), «🔑 Contraseña» y «Salir». Cada profe solo puede subir o cambiar materiales de las materias que el profe principal le ha permitido.
+ZONA DEL PROFE (🧰):
+- 🗓️ Mi agenda: horario semanal; se toca cada hueco para poner la clase (se repite cada semana) y lo que se da esa semana; botón 🕘 Horas para cambiar las franjas; copiar el plan de la semana anterior; imprimir.
+- 📘 Programaciones: situaciones de aprendizaje con el currículo de Asturias (competencias, criterios, saberes, actividades, evaluación); imprimir o Word.
+- 🧩 Banco de actividades: actividades que comparten los profes.
+- 🖨️ Generador de fichas: cuentas, problemas, sopas de letras, crucigramas…
+- 📝 Generador de exámenes: banco de preguntas (test, verdadero/falso, huecos, unir, abierta), versiones A y B y solucionario.
+- 📏 Rúbricas y listas de cotejo: a partir de los criterios de evaluación; se pueden usar en el cuaderno.
+- ✨ Asistente IA: crea materiales y ayuda al profe con IA gratis (Google Gemini, clave gratuita de cada profe guardada en su dispositivo).
+- 📒 Cuaderno del profe: SOLO se guarda en el dispositivo (datos de alumnos). Grupos con pestañas: 📊 Notas (columnas con número, iconos o letras, rúbricas, calculadas, «no calificadas»; tocar el nombre de una columna para cambiarla; Intro baja al siguiente alumno; ↶ deshacer), ✅ Asistencia (P, F, R, J; «Todos presentes»), 📔 Diario (horario de colegio: días × horas; tocar el ＋ de un hueco para apuntar qué se hace), 📈 Resumen (estadísticas y comparar alumnos), 🎯 Competencias, 💬 Observaciones (👍 👎 📝), 🪑 Plano (colocar, pasar lista tocando, anotar; varios planos), ⚙️ Ajustes (alumnos, importar de Excel CSV, horario, pesos de categorías). Arriba: 🎲 Azar (elegir alumno o hacer grupos), 🖨️ Informes (boletines, notas, asistencia, diario, plano en PDF), 📤 Excel, 💾 Copia de seguridad cifrada (para no perder datos o pasarlos a otro dispositivo). Tocar el nombre de un alumno abre su ficha (foto, etiquetas, notas privadas, comentario del boletín con «✨ Redactar con IA»).
+- ⏱️ Herramientas de clase: temporizador, semáforo de ruido, ruleta, grupos, dados.
+- 🖍️ Pizarra: para escribir y proyectar.
+- 📋 Tablón de profes: mensajes, guardias, sustituciones y reuniones.
+- 🏫 Reservas: aulas, material y espacios.
+- 🗂️ Plantillas: actas, comunicados, autorizaciones…
+- 🗄️ Sala de profes: documentos privados de los profes (no los ven las familias). Para usarla, la llave del profe tiene que tener acceso.
+Los exámenes y soluciones cuyo nombre empieza por «_» nunca se publican en la parte pública.`;
+
+// ---------- Botón ✨ flotante: chat de ayuda en cualquier página ----------
+const IA_CHAT = { mensajes: [], abierto: false, ocupado: false };
+function iaPaginaActual() {
+  const cs = location.hash.replace(/^#\/?/, '').split('/')[0];
+  if (typeof ZP_INFO !== 'undefined' && ZP_INFO[cs]) return `${ZP_INFO[cs].emoji} ${ZP_INFO[cs].titulo}`;
+  return { '': 'Portada', ajustes: 'Ajustes', examenes: 'Calendario de exámenes', sala: 'Sala de profes', info: 'Información' }[cs] || document.title.replace(/ · Mi cole$/, '');
+}
+function iaFlotante() {
+  const cs = location.hash.replace(/^#\/?/, '').split('/')[0];
+  const ver = Nube.isAdmin() && !['ia', 'pizarra', 'aula'].includes(cs);
+  let $b = document.getElementById('ia-flota');
+  if (!ver) { $b?.remove(); document.getElementById('ia-panel')?.remove(); IA_CHAT.abierto = false; return; }
+  if (!$b) {
+    $b = document.createElement('button');
+    $b.id = 'ia-flota'; $b.type = 'button'; $b.className = 'ia-flota';
+    $b.title = 'Asistente IA: pregúntale o pídele que te cree algo';
+    $b.setAttribute('aria-label', 'Abrir el asistente IA');
+    $b.innerHTML = '<span aria-hidden="true">✨</span>';
+    document.body.appendChild($b);
+  }
+}
+function iaChatPintar() {
+  let $p = document.getElementById('ia-panel');
+  if (!IA_CHAT.abierto) { $p?.remove(); return; }
+  if (!$p) { $p = document.createElement('aside'); $p.id = 'ia-panel'; $p.className = 'ia-panel'; $p.setAttribute('aria-label', 'Asistente IA'); document.body.appendChild($p); }
+  const sug = [['❓', '¿Cómo se usa esta página?'], ['✉️', 'Redacta una nota para las familias sobre…'], ['💡', 'Dame ideas para trabajar…'], ['📝', 'Hazme 5 preguntas tipo test sobre…']];
+  $p.innerHTML = `<header class="ia-panel-cab"><b>✨ Asistente</b><small>${esc(iaPaginaActual())}</small>
+      <a class="boton mini" href="#/ia" title="Abrir el asistente completo">⤢</a><button class="boton mini" type="button" data-ia-chat-cerrar aria-label="Cerrar">✕</button></header>
+    <div class="ia-panel-msgs" id="ia-panel-msgs">${!iaClave() ? `<div class="ia-msg ia"><div class="ia-doc"><p>Para usar el asistente (gratis) primero hay que activarlo con tu clave de Google Gemini.</p><p><a class="boton principal" href="#/ia">✨ Activarlo</a></p></div></div>`
+      : IA_CHAT.mensajes.length ? IA_CHAT.mensajes.map((m, i) => (m.rol === 'yo' ? `<div class="ia-msg yo"><p>${esc(m.texto).replace(/\n/g, '<br>')}</p></div>`
+        : `<div class="ia-msg ia"><div class="ia-doc"${i === IA_CHAT.mensajes.length - 1 ? ' id="ia-panel-ult"' : ''}>${iaHtml(m.texto) || '<p class="pista"><span class="girar">⏳</span> Pensando…</p>'}</div>${m.texto && !(IA_CHAT.ocupado && i === IA_CHAT.mensajes.length - 1) ? `<button class="boton mini" type="button" data-ia-chat-copiar="${i}">📋 Copiar</button>` : ''}</div>`)).join('')
+      : `<p class="pista">Pregúntame cómo usar la web, pídeme ideas o que te prepare algo. No escribas datos de alumnos.</p><div class="ia-sug">${sug.map(([e, t]) => `<button type="button" class="chip" data-ia-sug="${esc(t)}">${e} ${esc(t)}</button>`).join('')}</div>`}</div>
+    ${iaClave() ? `<form class="ia-panel-form" id="ia-panel-form"><textarea name="texto" rows="2" placeholder="Escribe aquí…" aria-label="Mensaje"></textarea><button class="boton principal" ${IA_CHAT.ocupado ? 'disabled' : ''} aria-label="Enviar">➤</button></form>
+      ${IA_CHAT.mensajes.length ? '<button class="boton mini ia-panel-nuevo" type="button" data-ia-chat-nuevo>🔄 Nueva conversación</button>' : ''}` : ''}`;
+  const $m = document.getElementById('ia-panel-msgs'); $m.scrollTop = $m.scrollHeight;
+}
+async function iaChatEnviar(texto) {
+  if (IA_CHAT.ocupado || !texto.trim()) return;
+  IA_CHAT.mensajes.push({ rol: 'yo', texto }, { rol: 'ia', texto: '' });
+  IA_CHAT.ocupado = true; iaChatPintar();
+  const ult = IA_CHAT.mensajes[IA_CHAT.mensajes.length - 1];
+  let pend = false;
+  try {
+    ult.texto = await iaPedir({ sistema: `${IA_SISTEMA}\nAyudas al profe dentro de la web del cole. Si te pregunta cómo hacer algo en la web, usa esta guía y di los pasos exactos (botones y pestañas); si algo no aparece en la guía, dilo y no lo inventes. Responde breve salvo que te pida un material.\nAhora el profe está en la página: ${iaPaginaActual()}.\n\n${IA_GUIA}`,
+      mensajes: IA_CHAT.mensajes.slice(0, -1).slice(-12), alTexto: (x) => { ult.texto = x; if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; const $u = document.getElementById('ia-panel-ult'); if ($u) { $u.innerHTML = iaHtml(x); const $m = document.getElementById('ia-panel-msgs'); $m.scrollTop = $m.scrollHeight; } }); } }) || ult.texto;
+    if (!ult.texto) IA_CHAT.mensajes.splice(-2);
+  } catch (e) { IA_CHAT.mensajes.splice(-2); toast(e.message, true); }
+  IA_CHAT.ocupado = false; iaChatPintar();
+  document.querySelector('#ia-panel-form textarea')?.focus();
+}
+document.addEventListener('click', async (e) => {
+  const q = (s) => e.target.closest(s);
+  let b;
+  if (q('#ia-flota')) { IA_CHAT.abierto = !IA_CHAT.abierto; iaChatPintar(); document.querySelector('#ia-panel-form textarea')?.focus(); }
+  else if (q('[data-ia-chat-cerrar]')) { IA_CHAT.abierto = false; iaChatPintar(); }
+  else if (q('#ia-panel a[href="#/ia"]')) { IA_CHAT.abierto = false; iaChatPintar(); }
+  else if (q('[data-ia-chat-nuevo]')) { IA_CHAT.mensajes = []; iaChatPintar(); }
+  else if ((b = q('[data-ia-sug]'))) { const $t = document.querySelector('#ia-panel-form textarea'); if (!$t) return; const t = b.dataset.iaSug; if (t.endsWith('…')) { $t.value = t.slice(0, -1); $t.focus(); } else iaChatEnviar(t); }
+  else if ((b = q('[data-ia-chat-copiar]'))) { try { await navigator.clipboard.writeText(IA_CHAT.mensajes[+b.dataset.iaChatCopiar].texto); toast('📋 Copiado.'); } catch { toast('No se ha podido copiar.', true); } }
+});
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'ia-panel-form') return;
+  e.preventDefault();
+  const $t = e.target.texto, t = $t.value.trim();
+  if (t) { $t.value = ''; iaChatEnviar(t); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && e.target.closest?.('#ia-panel-form textarea')) { e.preventDefault(); e.target.form.requestSubmit(); }
+  else if (e.key === 'Escape' && IA_CHAT.abierto && !document.getElementById('dialog')?.open) { IA_CHAT.abierto = false; iaChatPintar(); }
+});
+// Se muestra en cada página que pinta la web (cuando el profe ha entrado)
+new MutationObserver(() => iaFlotante()).observe($app, { childList: true });
+window.addEventListener('hashchange', iaFlotante);

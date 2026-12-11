@@ -1072,3 +1072,27 @@ img.cq-avatar { object-fit: cover; background: var(--hueco); }
 .ia-seguir { display: flex; gap: 8px; align-items: flex-end; margin: 0 0 10px; }
 .ia-seguir textarea { flex: 1; font: inherit; padding: 10px 12px; color: var(--texto); background: var(--blanco); border: 2px solid var(--suave); border-radius: 12px; resize: vertical; }
 label .boton.mini { margin-left: 8px; vertical-align: middle; }
+.ia-grupo { margin: 18px 0 8px; font-size: 1.05rem; }
+/* Botón ✨ flotante y panel de chat */
+.ia-flota { position: fixed; right: 18px; bottom: 18px; z-index: 900; width: 58px; height: 58px; display: grid; place-items: center; font-size: 1.6rem; color: #fff; background: linear-gradient(135deg, #7c3aed, #db2777); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 6px 18px rgba(124, 58, 237, .45); cursor: pointer; transition: transform .15s; }
+.ia-flota:hover, .ia-flota:focus-visible { transform: scale(1.08) rotate(-6deg); }
+.ia-panel { position: fixed; right: 18px; bottom: 88px; z-index: 950; width: min(420px, calc(100vw - 24px)); height: min(620px, calc(100vh - 120px)); display: flex; flex-direction: column; background: var(--fondo, var(--blanco)); color: var(--texto); border: 2px solid #7c3aed; border-radius: 18px; box-shadow: 0 18px 50px rgba(0, 0, 0, .3); overflow: hidden; }
+.ia-panel-cab { display: flex; align-items: center; gap: 8px; padding: 10px 12px; color: #fff; background: linear-gradient(135deg, #7c3aed, #db2777); }
+.ia-panel-cab b { font-size: 1.05rem; }
+.ia-panel-cab small { flex: 1; min-width: 0; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ia-panel-cab .boton { background: rgba(255, 255, 255, .2); color: #fff; border-color: rgba(255, 255, 255, .4); box-shadow: none; text-decoration: none; }
+.ia-panel-msgs { flex: 1; overflow-y: auto; padding: 12px; }
+.ia-panel-msgs .ia-msg { margin-bottom: 10px; }
+.ia-panel-msgs .ia-msg.yo { max-width: 85%; }
+.ia-panel-msgs .ia-doc { padding: 10px 12px; font-size: .92rem; }
+.ia-panel-msgs .ia-doc h2 { font-size: 1.1rem; } .ia-panel-msgs .ia-doc h3 { font-size: 1rem; }
+.ia-panel-msgs .ia-msg.ia > .boton { margin-top: 4px; }
+.ia-sug { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.ia-panel-form { display: flex; gap: 6px; padding: 10px 10px 6px; border-top: 1px solid color-mix(in srgb, var(--suave) 30%, transparent); }
+.ia-panel-form textarea { flex: 1; font: inherit; padding: 8px 10px; color: var(--texto); background: var(--blanco); border: 2px solid var(--suave); border-radius: 12px; resize: none; }
+.ia-panel-nuevo { margin: 0 10px 8px; align-self: flex-start; }
+@media (max-width: 600px) {
+  .ia-flota { right: 12px; bottom: 12px; width: 52px; height: 52px; font-size: 1.4rem; }
+  .ia-panel { right: 0; left: 0; bottom: 0; width: 100%; height: 82vh; border-radius: 18px 18px 0 0; border-width: 2px 0 0; }
+}
+@media print { .ia-flota, .ia-panel { display: none !important; } }
