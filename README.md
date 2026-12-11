@@ -44,7 +44,7 @@ Cualquiera puede verla; solo el profe puede cambiarla.
 
 Se entra con el botón **🧰 Zona del profe** (`#/profe`). La portada enseña «Hoy»: tus clases, lo del tablón y tus reservas del día. Todo lo que se guarda va a la sala privada (`sala-de-profes`), nunca a esta web.
 
-- **🗓️ Mi agenda** (`#/agenda`): horario fijo de cada profe y qué das en cada clase cada semana, con notas, copiar la semana anterior e imprimir.
+- **🗓️ Mi agenda** (`#/agenda`): horario fijo de cada profe y qué das en cada clase cada semana, con notas, copiar la semana anterior e imprimir. **Se guarda solo en el dispositivo del profe** (es personal); la copia de seguridad cifrada del cuaderno la incluye. Si un profe la tenía en la sala, al abrirla se copia a su dispositivo y se le ofrece borrarla de la web. Todo lo demás (programaciones, rúbricas, preguntas, actividades, plantillas, tablón, reservas, documentos y pizarras) sigue en la sala como base común.
 - **📘 Programaciones** (`#/programaciones`): situaciones de aprendizaje con el currículo oficial de Asturias (Decreto 57/2022, `curriculo-asturias.json`): competencias, criterios y saberes por ciclo, actividades, metodología, evaluación y atención a la diversidad. Imprimir, Word o guardar en la sala.
 - **🧩 Banco de actividades** (`#/actividades`): actividades compartidas entre los profes, con buscador y «Copiar a lo mío».
 - **🖨️ Generador de fichas** (`#/fichas`): cuentas, tablas, problemas, series, sopas de letras, crucigramas, caligrafía y completar palabras, con hoja de soluciones.

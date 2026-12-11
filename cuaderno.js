@@ -578,8 +578,8 @@ function cqLeerHoras(t) {
 }
 async function cqTraerAgenda() {
   const g = cqGrupo();
-  let ag;
-  try { ag = await Nube.sala.json(rutaAgenda(), {}); } catch { return toast('No se ha podido abrir tu agenda (está en la sala de profes).', true); }
+  const ag = agLeer();
+  if (!ag.horario || !Object.keys(ag.horario).length) return toast('Tu agenda de este dispositivo no tiene clases. Ponlas en 🗓️ Mi agenda o toca los huecos del diario.', true);
   const franjas = ag.franjas || FRANJAS_DEF, l = [];
   for (const [k, h] of Object.entries(ag.horario || {})) {
     const [dia, j] = k.split('-').map(Number), fr = franjas[j];
@@ -930,16 +930,16 @@ async function cqClaveDe(pw, salt) {
 }
 async function cqCopia() {
   const d = cqDatos();
-  const v = await dialogo({ title: '💾 Copia de seguridad', html: '<p>Elige una contraseña para cifrar la copia. <b>Sin ella no se puede abrir</b>, ni tú ni nadie: apúntala en un sitio seguro.</p><p class="pista">Guarda el archivo en tu ordenador, en un pendrive o en la nube del centro.</p>',
+  const v = await dialogo({ title: '💾 Copia de seguridad', html: '<p>Se guardan juntos tu <b>cuaderno</b> y tu <b>agenda</b>. Elige una contraseña para cifrar la copia. <b>Sin ella no se puede abrir</b>, ni tú ni nadie: apúntala en un sitio seguro.</p><p class="pista">Guarda el archivo en tu ordenador, en un pendrive o en la nube del centro.</p>',
     fields: [{ name: 'pw', label: 'Contraseña', type: 'password', value: '' }, { name: 'pw2', label: 'Repite la contraseña', type: 'password', value: '' }], ok: 'Descargar la copia',
     validate: (x) => (x.pw.length < 8 ? 'Usa al menos 8 caracteres.' : x.pw !== x.pw2 ? 'Las dos contraseñas no coinciden.' : '') });
   if (!v) return;
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await cqClaveDe(v.pw, salt), new TextEncoder().encode(JSON.stringify(d))));
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await cqClaveDe(v.pw, salt), new TextEncoder().encode(JSON.stringify({ ...d, agenda: agLeer() }))));
   cqDescargar(`cuaderno-${hoy()}.cuaderno`, JSON.stringify({ app: 'cuaderno-mi-cole', v: 1, salt: cqB64(salt), iv: cqB64(iv), data: cqB64(data) }), 'application/json');
   pref.set(cqClave() + '-copia', new Date().toISOString());
   toast('Copia descargada. Guárdala en un sitio seguro.');
-  if (!CQ.gid) cqPintarInicio(document.getElementById('zp-cuerpo'));
+  if (location.hash === '#/cuaderno') cqPintarInicio(document.getElementById('zp-cuerpo'));
 }
 async function cqRestaurar(archivo) {
   let f;
@@ -951,12 +951,16 @@ async function cqRestaurar(archivo) {
   try { datos = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: cqDeB64(f.iv) }, await cqClaveDe(v.pw, cqDeB64(f.salt)), cqDeB64(f.data)))); }
   catch { return toast('La contraseña no es correcta.', true); }
   if (datos?.v !== 1 || !Array.isArray(datos.grupos)) return toast('La copia está dañada.', true);
-  const ahora = cqDatos();
-  if (ahora.grupos.length && !(await dialogo({ title: '¿Sustituir tu cuaderno?', html: `<p>En este dispositivo tienes <b>${ahora.grupos.length} grupo${ahora.grupos.length === 1 ? '' : 's'}</b>. Se cambiarán por los <b>${datos.grupos.length}</b> de la copia.</p><p class="pista">Si no estás seguro, haz antes una copia de lo que tienes ahora.</p>`, ok: 'Sustituir', danger: true }))) return;
+  const ahora = cqDatos(), agAhora = agLeer(), agenda = datos.agenda && Object.keys(datos.agenda).length ? datos.agenda : null;
+  delete datos.agenda;
+  const tiene = [ahora.grupos.length ? `<b>${ahora.grupos.length} grupo${ahora.grupos.length === 1 ? '' : 's'}</b> en el cuaderno` : '', agenda && Object.keys(agAhora).length ? '<b>tu agenda</b>' : ''].filter(Boolean);
+  if (tiene.length && !(await dialogo({ title: '¿Sustituir lo que tienes?', html: `<p>En este dispositivo tienes ${tiene.join(' y ')}. Se cambiará por lo de la copia (${datos.grupos.length} grupo${datos.grupos.length === 1 ? '' : 's'}${agenda ? ' y la agenda' : ''}).</p><p class="pista">Si no estás seguro, haz antes una copia de lo que tienes ahora.</p>`, ok: 'Sustituir', danger: true }))) return;
   if (!cqGuardar(datos)) return;
+  if (agenda) agEscribir(agenda);
   CQ.deshacer = []; CQ.rehacer = [];
-  toast(`Cuaderno restaurado: ${datos.grupos.length} grupo${datos.grupos.length === 1 ? '' : 's'}.`);
-  location.hash = '#/cuaderno'; ruta(true);
+  toast(`Copia restaurada: ${datos.grupos.length} grupo${datos.grupos.length === 1 ? '' : 's'}${agenda ? ' y la agenda' : ''}.`);
+  if (location.hash.startsWith('#/cuaderno')) location.hash = '#/cuaderno';
+  ruta(true);
 }
 
 // ---------- Eventos ----------
@@ -1149,5 +1153,16 @@ document.addEventListener('keydown', (e) => {
     if (sig) { sig.focus(); sig.select(); }
   } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.target.matches?.('input, textarea, select') && !document.getElementById('dialog').open) {
     e.preventDefault(); cqDeshacer(e.shiftKey);
+  }
+});
+
+// La copia de seguridad también se puede hacer y restaurar desde «Mi agenda»
+document.addEventListener('click', (e) => {
+  if (!location.hash.startsWith('#/agenda')) return;
+  if (e.target.closest('[data-cq-copia]')) cqCopia();
+  else if (e.target.closest('[data-cq-restaurar]')) {
+    const $f = document.getElementById('cq-archivo-ag') || Object.assign(document.createElement('input'), { type: 'file', id: 'cq-archivo-ag', accept: '.cuaderno,application/json', hidden: true });
+    if (!$f.isConnected) { document.body.appendChild($f); $f.addEventListener('change', () => { if ($f.files[0]) cqRestaurar($f.files[0]); }); }
+    $f.value = ''; $f.click();
   }
 });

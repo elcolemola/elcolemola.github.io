@@ -30,7 +30,7 @@ const azar = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 // ---------- Portada de la zona del profe ----------
 const ZONA = [
   ['📚 Preparar clases', [
-    ['agenda', '🗓️', 'Mi agenda', 'Tu horario y qué das en cada clase', '#3b8fe6'],
+    ['agenda', '🗓️', 'Mi agenda', 'Tu horario y qué das en cada clase. Solo en este dispositivo', '#3b8fe6'],
     ['programaciones', '📘', 'Programaciones', 'Situaciones de aprendizaje con el currículo de Asturias', '#118ab2'],
     ['actividades', '🧩', 'Banco de actividades', 'Actividades que compartís los profes', '#06a77d']]],
   ['🖨️ Crear materiales', [
@@ -46,7 +46,7 @@ const ZONA = [
     ['tablon-profes', '📋', 'Tablón de profes', 'Mensajes, guardias, sustituciones y reuniones', '#f15bb5'],
     ['reservas', '🏫', 'Reservas', 'Aulas, material y espacios del cole', '#00a6d6'],
     ['plantillas', '🗂️', 'Plantillas', 'Actas, comunicados, autorizaciones…', '#6c757d'],
-    ['sala', '🗄️', 'Sala de profes', 'Tus documentos privados', '#7b4fd1']]],
+    ['sala', '🗄️', 'Sala de profes', 'Documentos comunes de los profes', '#7b4fd1']]],
 ];
 const ZP_INFO = Object.fromEntries(ZONA.flatMap(([, l]) => l.map(([k, emoji, titulo, desc, color]) => [k, { emoji, titulo, desc, color }])));
 ZP_INFO.profe = { emoji: '🧰', titulo: 'Zona del profe', desc: 'Herramientas para preparar, crear materiales y organizarse', color: '#ef476f' };
@@ -56,24 +56,24 @@ async function paginaProfe() {
     $c.innerHTML = `<section class="panel zp-hoy" id="zp-hoy" hidden></section>
       ${ZONA.map(([g, l]) => `<h2 class="seccion">${g}</h2><ul class="asignaturas zp-herr">${l.map(([k, e, t, d, c], i) => `<li><a href="#/${k}" style="--a:${c};--r:${(i % 2 ? 1 : -1) * 0.8}deg">
         <span class="emoji">${e}</span><strong>${esc(t)}</strong><small>${esc(d)}</small></a></li>`).join('')}</ul>`).join('')}`;
-    // Resumen de hoy (si la sala está abierta)
+    // Resumen de hoy: tu agenda (en este dispositivo) y, si la sala está abierta, el tablón y las reservas
     try {
-      if (zpEstado !== 'ok') zpEstado = await Nube.sala.estado();
-      if (zpEstado !== 'ok' || !vigente()) return;
-      const r = await Nube.sala.varios({ [rutaAgenda()]: {}, 'tablon-profes.json': { lista: [] }, 'reservas.json': { reservas: [], espacios: [] } });
+      try { if (zpEstado !== 'ok') zpEstado = await Nube.sala.estado(); } catch { /* sin sala */ }
       if (!vigente()) return;
-      const ag = r[rutaAgenda()], dia = (new Date().getDay() + 6) % 7, franjas = ag.franjas || FRANJAS_DEF;
+      const r = zpEstado === 'ok' ? await Nube.sala.varios({ 'tablon-profes.json': { lista: [] }, 'reservas.json': { reservas: [], espacios: [] } }).catch(() => null) : null;
+      if (!vigente()) return;
+      const ag = agLeer(), dia = (new Date().getDay() + 6) % 7, franjas = ag.franjas || FRANJAS_DEF;
       const clases = dia < 5 ? franjas.map((f, j) => [f, (ag.horario || {})[`${dia}-${j}`], ((ag.semanas || {})[lunesDe()] || {})[`${dia}-${j}`]]).filter(([f, h]) => !f.recreo && h) : [];
-      const avisos = (r['tablon-profes.json'].lista || []).filter((m) => m.fecha === hoy());
-      const res = (r['reservas.json'].reservas || []).filter((x) => x.fecha === hoy() && x.autor === yo().id);
-      const esp = (id) => (r['reservas.json'].espacios || []).find((e) => e.id === id);
+      const avisos = r ? (r['tablon-profes.json'].lista || []).filter((m) => m.fecha === hoy()) : [];
+      const res = r ? (r['reservas.json'].reservas || []).filter((x) => x.fecha === hoy() && x.autor === yo().id) : [];
+      const esp = (id) => (r?.['reservas.json'].espacios || []).find((e) => e.id === id);
       const $h = document.getElementById('zp-hoy');
       $h.hidden = false;
       $h.innerHTML = `<h2>☀️ Hoy, ${esc(new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
         <div class="zp-hoy-col">
           <div><h3>🗓️ Tus clases</h3>${clases.length ? `<ul class="zp-mini">${clases.map(([f, h, p]) => `<li><b>${esc(f.ini)}</b> ${esc([nomAsig(h.asig), nomCurso(h.curso), h.texto].filter(Boolean).join(' · ') || 'Clase')}${p?.plan ? `<small>${esc(p.plan)}</small>` : ''}</li>`).join('')}</ul>` : `<p class="pista">${dia < 5 ? 'No tienes clases apuntadas hoy.' : 'Hoy no hay clase.'} <a href="#/agenda">Abrir la agenda</a></p>`}</div>
-          <div><h3>📋 En el tablón para hoy</h3>${avisos.length ? `<ul class="zp-mini">${avisos.map((m) => `<li>${TB_TIPOS[m.tipo]?.[0] || '💬'} ${esc(m.texto.slice(0, 120))}<small>${esc(m.por || '')}</small></li>`).join('')}</ul>` : '<p class="pista">Nada para hoy. <a href="#/tablon-profes">Ver el tablón</a></p>'}</div>
-          <div><h3>🏫 Tus reservas de hoy</h3>${res.length ? `<ul class="zp-mini">${res.map((x) => `<li>${esc(esp(x.espacio)?.emoji || '🏫')} ${esc(esp(x.espacio)?.nombre || 'Espacio')} · ${esc((r['reservas.json'].franjas || FRANJAS_DEF)[x.franja]?.ini || '')}</li>`).join('')}</ul>` : '<p class="pista">No tienes nada reservado hoy.</p>'}</div>
+          ${r ? `<div><h3>📋 En el tablón para hoy</h3>${avisos.length ? `<ul class="zp-mini">${avisos.map((m) => `<li>${TB_TIPOS[m.tipo]?.[0] || '💬'} ${esc(m.texto.slice(0, 120))}<small>${esc(m.por || '')}</small></li>`).join('')}</ul>` : '<p class="pista">Nada para hoy. <a href="#/tablon-profes">Ver el tablón</a></p>'}</div>
+          <div><h3>🏫 Tus reservas de hoy</h3>${res.length ? `<ul class="zp-mini">${res.map((x) => `<li>${esc(esp(x.espacio)?.emoji || '🏫')} ${esc(esp(x.espacio)?.nombre || 'Espacio')} · ${esc((r['reservas.json'].franjas || FRANJAS_DEF)[x.franja]?.ini || '')}</li>`).join('')}</ul>` : '<p class="pista">No tienes nada reservado hoy.</p>'}</div>` : ''}
         </div>`;
     } catch { /* el resumen es opcional */ }
   } });
@@ -180,15 +180,41 @@ function activarSalida($raiz, obtener, { carpeta = '' } = {}) {
 }
 
 // ---------- 🗓️ Agenda semanal (cada profe la suya) ----------
+// La agenda es personal: se guarda SOLO en este dispositivo (antes estaba en la sala, en agenda/<id>.json)
 const rutaAgenda = () => `agenda/${yo()?.id || 'x'}.json`;
+const claveAgenda = () => `agenda-${yo()?.id || 'x'}`;
+const agLeer = () => pref.get(claveAgenda(), null) || {};
+function agEscribir(d) {
+  try { localStorage.setItem('cole-' + claveAgenda(), JSON.stringify(d)); return true; }
+  catch { toast('No queda sitio en este dispositivo para la agenda.', true); return false; }
+}
 const AG = { datos: null, lunes: lunesDe() };
 async function paginaAgenda() {
-  await paginaZP('agenda', { pintar: async ($c, vigente) => {
-    const [datos] = await Promise.all([run(() => Nube.sala.json(rutaAgenda(), {})), SALA ? null : run(() => Nube.sala.indice()).then((l) => (SALA = l)).catch(() => {})]);
-    if (!vigente()) return;
-    AG.datos = datos;
+  await paginaZP('agenda', { sala: false, pintar: async ($c, vigente) => {
+    AG.datos = agLeer();
     pintarAgenda();
+    // Documentos de la sala para enlazarlos (si la llave tiene acceso)
+    try { if (zpEstado !== 'ok') zpEstado = await Nube.sala.estado(); } catch { /* sin sala */ }
+    if (zpEstado === 'ok') {
+      if (!SALA) { try { SALA = await Nube.sala.indice(); } catch { SALA = []; } }
+      await agTraerDeLaWeb();
+      if (vigente()) pintarAgenda();
+    }
   } });
+}
+// Si la agenda de este profe todavía está en la web, se copia a este dispositivo y se ofrece borrarla de allí
+async function agTraerDeLaWeb() {
+  let web;
+  try { web = await Nube.sala.json(rutaAgenda(), null); } catch { return; }
+  if (!web || !Object.keys(web).length) return;
+  const local = agLeer();
+  if (!Object.keys(local).length) { if (!agEscribir(web)) return; AG.datos = web; }
+  const ok = await dialogo({ title: '🔒 Tu agenda ahora es privada',
+    html: `<p>Tu agenda estaba guardada en la sala de profes (en la web). ${Object.keys(local).length ? 'En este dispositivo ya tienes una agenda, así que se queda la de este dispositivo.' : '<b>Ya la he copiado a este dispositivo.</b>'}</p><p>¿La borro de la web para que quede solo aquí?</p><p class="pista">Si usas la agenda en otro dispositivo (otro ordenador, el móvil…), ábrela antes allí, o pásala con «💾 Copia de seguridad».</p>`,
+    ok: 'Borrarla de la web', cancel: 'Ahora no' });
+  if (!ok) return;
+  try { await run(() => Nube.sala.guardar({ remove: [rutaAgenda()], fn: (docs) => docs, message: 'La agenda pasa a guardarse solo en el dispositivo del profe' })); toast('🔒 Agenda borrada de la web. Ahora está solo en este dispositivo.'); }
+  catch (e) { toast(e.message, true); }
 }
 function pintarAgenda() {
   const $c = document.getElementById('zp-cuerpo');
@@ -213,7 +239,10 @@ function pintarAgenda() {
         ${L !== lunesDe() ? '<button class="boton peque" type="button" data-ag-sem="0">Esta semana</button>' : ''}</div>
       <div class="acciones izq"><button class="boton peque" type="button" data-ag-copiar>📋 Copiar el plan de la semana anterior</button>
         <button class="boton peque" type="button" data-ag-horas>🕘 Horas</button>
-        <button class="boton peque" type="button" data-ag-imprimir>🖨️ Imprimir</button></div></div>
+        <button class="boton peque" type="button" data-ag-imprimir>🖨️ Imprimir</button>
+        <button class="boton peque" type="button" data-cq-copia title="Copia cifrada de tu agenda y tu cuaderno">💾 Copia de seguridad</button>
+        <button class="boton peque" type="button" data-cq-restaurar>📂 Restaurar</button></div></div>
+    <p class="cq-privado">🔒 Tu agenda se guarda <b>solo en este dispositivo</b>: no se sube a la web ni la ven los demás profes. Para pasarla a otro dispositivo o no perderla, usa «💾 Copia de seguridad».</p>
     ${tieneHorario ? '' : '<p class="pista zp-ayuda">👆 Toca cada hueco para apuntar tu clase (se repite cada semana) y lo que vas a dar esa semana. Puedes enlazar documentos de la sala.</p>'}
     <div class="agenda">${DIAS.map((dn, i) => { const f = sumarDias(L, i); return `<section class="ag-dia${f === hoy() ? ' hoy' : ''}"><h3>${dn} <small>${esc(fmtCorto(f))}</small></h3>
       <ol>${franjas.map((fr, j) => (fr.recreo ? `<li class="ag-recreo">☕ Recreo · ${esc(fr.ini)}–${esc(fr.fin)}</li>` : celda(i, j, fr))).join('')}</ol></section>`; }).join('')}</div>
@@ -222,8 +251,11 @@ function pintarAgenda() {
       <div class="acciones fin"><button class="boton principal peque" type="button" data-ag-notas>Guardar notas</button></div></section>`;
 }
 async function agCambiar(msg, fn) {
-  try { AG.datos = await zpGuardar(rutaAgenda(), {}, (d) => { d.semanas = d.semanas || {}; d.horario = d.horario || {}; fn(d); return d; }, msg); pintarAgenda(); return true; }
-  catch (e) { toast(e.message, true); return false; }
+  const d = structuredClone(agLeer());
+  d.semanas = d.semanas || {}; d.horario = d.horario || {};
+  fn(d);
+  if (!agEscribir(d)) return false;
+  AG.datos = d; pintarAgenda(); return true;
 }
 async function editarHuecoAgenda(k) {
   const [i, j] = k.split('-').map(Number), L = AG.lunes, h = (AG.datos.horario || {})[k] || {}, p = ((AG.datos.semanas || {})[L] || {})[k] || {};
