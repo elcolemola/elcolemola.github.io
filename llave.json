@@ -33,6 +33,19 @@
       "iv": "kjkrUysTrv+SBEGE",
       "data": "ynbj/1zaA2femnouZoyBe600lOUDEWzWI6aOI00HF7ukWPT7wRWGR1KVtkGd+u0TUCbFM4UCWb5yC+DyIj5d2cnXsCVTw9hfdAkolVWwW628Umpe5QzsEEU4NCSI9IBZrUMrsh7e4RPB+FiVTw==",
       "updatedAt": "2026-12-10T11:34:01.089Z"
+    },
+    {
+      "id": "9fed3dac",
+      "nombre": "LauraPT",
+      "rol": "profe",
+      "iter": 600000,
+      "salt": "CMi+E+gEigQkHJCTl8fRGA==",
+      "iv": "WrRm6Ee8e+Qoms8U",
+      "data": "JFdFBHyhp8VafTNgucBnl42Q1fjIeJ6QoXiJrD0Qew9NhZQV/arVIbmD/6N8/88kwNBkeFywkDhWdb3ATenWDEGOVmT2YzBn7yKSPDQDhooXpFGsqVTcopRzUnoVWbqkNxDh0AFbYBAZCgWOmQ==",
+      "pub": "K2LLeOHqhP1CVv62iGS_uOMW7ZFGr4EoBNnrNYVna3I",
+      "fiv": "GrvKnmoRIaZauzEE",
+      "fdata": "H/aST7NG031/Ujmzy5YudwfbvdhQs2NLpeaBkMVeUHtEDaeFA4FRTfdY7ZijjK2A",
+      "updatedAt": "2026-12-11T08:42:33.975Z"
     }
   ]
 }
