@@ -90,6 +90,23 @@ jobs:
             return mal;
           }
 
+          // Avisos e información (avisos.json, info.json): un profe puede añadir para los cursos en los que tiene alguna materia
+          // («Todo el cole» = curso vacío: si tiene «Para todos» o todas las materias) y solo cambiar o quitar lo suyo
+          const puedeCursoG = (permisos, cs) => !permisos || permisos.some((k) => k.startsWith(`${cs || "todos"}/`));
+          function revisaTablon(nombre, antes, despues, id, permisos) {
+            const A = new Map(antes.map((x) => [x.id, x])), D = new Map(despues.map((x) => [x.id, x]));
+            const mal = [], txt = (x) => (x.titulo || x.texto || x.id || "").slice(0, 40);
+            for (const [k, x] of D) {
+              const v = A.get(k);
+              if (v && igual(v, x)) continue;
+              const que = v ? "cambia" : "añade";
+              if (x.autor !== id || (v && v.autor !== id)) mal.push(`${que} en ${nombre} algo de otro profe («${txt(x)}»)`);
+              else if (!puedeCursoG(permisos, x.curso) || (v && !puedeCursoG(permisos, v.curso))) mal.push(`${que} en ${nombre} algo para un curso que no es suyo («${txt(x)}»)`);
+            }
+            for (const [k, v] of A) if (!D.has(k) && v.autor !== id) mal.push(`quita en ${nombre} algo de otro profe («${txt(v)}»)`);
+            return mal;
+          }
+
           // Campos de su propia llave que un profe puede cambiar (contraseña y nombre). «pub» solo si aún no tenía.
           const CAMPOS_LLAVE = ["nombre", "iter", "salt", "iv", "data", "fiv", "fdata", "updatedAt"];
           function revisaLlave(antes, despues, id, registro) {
@@ -150,6 +167,8 @@ jobs:
             for (const { estado, ruta } of lista) {
               if (ruta === "materiales.json") motivos.push(...revisaLista("materiales.json", matA, leer(c, ruta, { materiales: [] }).materiales || [], id, permisos, revisar));
               else if (ruta === "examenes.json") motivos.push(...revisaLista("examenes.json", leer(padre, ruta, { examenes: [] }).examenes || [], leer(c, ruta, { examenes: [] }).examenes || [], id, permisos, false));
+              else if (ruta === "avisos.json") motivos.push(...revisaTablon("avisos.json", leer(padre, ruta, { avisos: [] }).avisos || [], leer(c, ruta, { avisos: [] }).avisos || [], id, permisos));
+              else if (ruta === "info.json") motivos.push(...revisaTablon("info.json", leer(padre, ruta, { info: [] }).info || [], leer(c, ruta, { info: [] }).info || [], id, permisos));
               else if (ruta === "llave.json") motivos.push(...revisaLlave(llaveA, llaveD, id, registro));
               else if (ruta.startsWith("archivos/")) {
                 const [, cs, as] = ruta.split("/");

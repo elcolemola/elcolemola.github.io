@@ -62,6 +62,13 @@ const tengoMaterias = () => { const p = misMaterias(); return !p || p.length > 0
 const SIN_MATERIA = 'No tienes esa materia asignada. Si la necesitas, pídesela al profe principal.';
 const puede = (m) => esJefe() || (!!yo() && m.autor === yo().id && puedeEn(m.curso, m.asig));
 const revisar = () => COLE.revisar !== false;
+// Avisos e información: cualquier profe puede ponerlos para los cursos en los que tiene alguna materia
+// («Todo el cole» si tiene «Para todos» o todas las materias) y solo cambia o quita lo suyo. El profe principal, todo.
+const puedePublicarEn = (cs = '') => !!yo() && Nube.isAdmin() && (esJefe() || puedeCurso(cs || 'todos'));
+const puedeTablon = () => Nube.isAdmin() && (esJefe() || COLE.cursos.some((c) => puedeCurso(c.slug)) || puedeCurso('todos'));
+const esMio = (x) => esJefe() || (!!yo() && x.autor === yo().id);
+// actual: el curso de lo que se está cambiando (se mantiene en la lista); null si es nuevo
+const destinosTablon = (actual = null, todoTxt = 'Todo el cole') => [...(puedePublicarEn('') || actual === '' ? [['', todoTxt]] : []), ...COLE.cursos.filter((c) => puedePublicarEn(c.slug) || c.slug === actual).map((c) => [c.slug, nombreCurso(c)])];
 const de = (cs, as) => lista().filter((m) => m.curso === cs && (as === undefined || (m.asig || '') === as));
 const colorDe = (m) => (m.asig && asignatura(m.asig)?.color) || curso(m.curso)?.color || '#5c6b7a';
 const paginaDe = (m) => `#/${m.curso}${m.asig ? '/' + m.asig : ''}`;
@@ -335,20 +342,21 @@ function animarEntrada(el = $app) {
 
 // ---------- Tablón de avisos ----------
 function tablon(cursoSlug) {
-  const admin = esJefe();
-  const lista = (admin ? AVISOS : avisosActivos()).filter((a) => (cursoSlug ? a.curso === cursoSlug : true));
-  if (!lista.length && !admin) return '';
+  const admin = esJefe(), puedo = puedeTablon() && (!cursoSlug || puedePublicarEn(cursoSlug));
+  const lista = (admin ? AVISOS : AVISOS.filter((a) => avisosActivos().includes(a) || (Nube.isAdmin() && esMio(a)))).filter((a) => (cursoSlug ? a.curso === cursoSlug : true));
+  if (!lista.length && !puedo) return '';
   const colores = ['#fff176', '#ffcc80', '#a5d6a7', '#90caf9', '#f48fb1', '#ce93d8'];
   return `<section class="tablon" aria-label="Avisos">
     <div class="tablon-cab"><h2 class="seccion">📌 Avisos${cursoSlug ? '' : ' del cole'}</h2>
-    ${admin ? `<button class="boton peque" type="button" data-aviso-nuevo="${esc(cursoSlug || '')}">➕ Nuevo aviso</button>` : ''}</div>
+    ${puedo ? `<button class="boton peque" type="button" data-aviso-nuevo="${esc(cursoSlug || '')}">➕ Nuevo aviso</button>` : ''}</div>
     ${lista.length ? `<ul class="avisos">${lista.map((a, i) => {
       const c = a.curso && curso(a.curso), caducado = a.hasta && a.hasta < hoy();
       return `<li class="aviso${caducado ? ' caducado' : ''}" style="--n:${a.color || colores[i % colores.length]};--r:${[-1.5, 1, -0.5, 1.5][i % 4]}deg">
         <span class="chincheta" aria-hidden="true"></span>
         <p class="aviso-texto"><span class="aviso-emoji">${esc(a.emoji || '📣')}</span> ${enlazar(a.texto)}</p>
         <p class="aviso-pie">${c ? `Para ${esc(nombreCurso(c))}` : 'Para todo el cole'}${a.hasta ? ` · ${caducado ? 'caducó el' : 'hasta el'} ${fmtDia(a.hasta)}` : ''}</p>
-        ${admin ? `<div class="mat-ops"><button class="boton mini" data-aviso-editar="${esc(a.id)}" type="button">✏️ Cambiar</button><button class="boton mini peligro" data-aviso-borrar="${esc(a.id)}" type="button">🗑️ Quitar</button></div>` : ''}
+        ${Nube.isAdmin() && !admin && a.por ? `<p class="aviso-pie">Por ${esc(a.por)}</p>` : ''}
+        ${Nube.isAdmin() && esMio(a) ? `<div class="mat-ops"><button class="boton mini" data-aviso-editar="${esc(a.id)}" type="button">✏️ Cambiar</button><button class="boton mini peligro" data-aviso-borrar="${esc(a.id)}" type="button">🗑️ Quitar</button></div>` : ''}
       </li>`; }).join('')}</ul>` : '<p class="pista">No hay avisos. Los que pongas aquí los verán las familias en la portada.</p>'}
   </section>`;
 }
@@ -497,21 +505,22 @@ function paginaExamenes() {
 // ---------- Información importante (fija; solo el profe principal la cambia) ----------
 const COLORES_INFO = ['#3b8fe6', '#2ec27e', '#f7c531', '#ff9f43', '#f15bb5', '#9b5de5', '#ff6b6b', '#00b4d8'];
 function tarjetaInfo(x, i, todos) {
-  const c = x.curso && curso(x.curso), admin = esJefe(), largo = (x.texto || '').length > 260 || (x.texto || '').split('\n').length > 5;
+  const c = x.curso && curso(x.curso), admin = esJefe(), mio = Nube.isAdmin() && esMio(x), largo = (x.texto || '').length > 260 || (x.texto || '').split('\n').length > 5;
   const id = esc(x.id), pos = todos.indexOf(x);
   return `<li class="info${largo ? ' larga' : ''}" style="--a:${x.color || COLORES_INFO[i % COLORES_INFO.length]}">
     <h3><span class="info-emoji">${esc(x.emoji || 'ℹ️')}</span> ${esc(x.titulo)}</h3>
     ${c ? `<span class="ex-curso" style="--c:${c.color}">${esc(nombreCurso(c))}</span>` : ''}
     <div class="info-texto">${enlazar(x.texto || '').replace(/\n/g, '<br>')}</div>
     ${largo ? '<button class="leer-mas" type="button" data-leer-mas aria-expanded="false">Leer más ▾</button>' : ''}
-    ${admin ? `<div class="mat-ops"><button class="boton mini" type="button" data-info-editar="${id}">✏️ Cambiar</button>
-      ${pos > 0 ? `<button class="boton mini" type="button" data-info-mover="${id}|-1" title="Subir" aria-label="Subir">⬆️</button>` : ''}
-      ${pos < todos.length - 1 ? `<button class="boton mini" type="button" data-info-mover="${id}|1" title="Bajar" aria-label="Bajar">⬇️</button>` : ''}
+    ${Nube.isAdmin() && x.por && !admin ? `<p class="pista">Por ${esc(x.por)}</p>` : ''}
+    ${mio ? `<div class="mat-ops"><button class="boton mini" type="button" data-info-editar="${id}">✏️ Cambiar</button>
+      ${admin && pos > 0 ? `<button class="boton mini" type="button" data-info-mover="${id}|-1" title="Subir" aria-label="Subir">⬆️</button>` : ''}
+      ${admin && pos < todos.length - 1 ? `<button class="boton mini" type="button" data-info-mover="${id}|1" title="Bajar" aria-label="Bajar">⬇️</button>` : ''}
       <button class="boton mini peligro" type="button" data-info-borrar="${id}">🗑️ Quitar</button></div>` : ''}
   </li>`;
 }
 function tablonInfo(cs = '', { todo = false } = {}) {
-  const admin = esJefe();
+  const admin = puedeTablon() && (todo || !cs || puedePublicarEn(cs));
   const l = INFO.filter((x) => todo || (cs ? x.curso === cs : !x.curso));
   const otras = !cs && !todo ? INFO.filter((x) => x.curso).length : 0;
   if (!l.length && !admin && !otras) return '';
@@ -531,8 +540,8 @@ async function guardarInfo(message, fn) {
   ruta();
 }
 async function editarInfo(id, cs = '') {
-  if (!esJefe()) return;
-  const x = INFO.find((y) => y.id === id) || { titulo: '', texto: '', emoji: 'ℹ️', curso: cs, color: '' };
+  const x = INFO.find((y) => y.id === id) || { titulo: '', texto: '', emoji: 'ℹ️', curso: puedePublicarEn(cs) ? cs : (destinosTablon()[0]?.[0] ?? ''), color: '', nuevo: true };
+  if (!puedeTablon() || (id && !esMio(x))) return toast(SIN_MATERIA, true);
   const r = await dialogo({
     title: id ? '✏️ Cambiar información' : 'ℹ️ Nueva información',
     html: 'Información que se queda hasta que la quites. Los enlaces que escribas se podrán pulsar. Para avisos con fecha usa el 📌 tablón de avisos.',
@@ -540,20 +549,23 @@ async function editarInfo(id, cs = '') {
       { name: 'titulo', label: 'Título', value: x.titulo },
       { name: 'emoji', label: 'Dibujo', value: x.emoji, list: ['ℹ️', '🕘', '📞', '✉️', '🎒', '📋', '🍽️', '🚌', '🏫', '📚', '💻', '🧑‍⚕️', '🩳', '🔗', '⭐', '❤️'] },
       { name: 'texto', label: 'Texto', type: 'textarea', value: x.texto },
-      { name: 'curso', label: 'Para', type: 'select', value: x.curso || '', options: [['', 'Todo el cole (sale en la portada)'], ...COLE.cursos.map((c) => [c.slug, nombreCurso(c)])] },
+      { name: 'curso', label: 'Para', type: 'select', value: x.curso || '', options: destinosTablon(id ? x.curso || '' : null, 'Todo el cole (sale en la portada)') },
       { name: 'color', label: 'Color', type: 'color', value: x.color || COLORES_INFO[INFO.length % COLORES_INFO.length] },
     ],
     ok: id ? 'Guardar' : 'Publicar', ancho: true,
     validate: (v) => (!v.titulo ? 'Escribe un título.' : !v.texto ? 'Escribe el texto.' : v.texto.length > 3000 ? 'Es demasiado largo (máximo 3000 letras).' : ''),
   });
   if (!r) return;
-  const nuevo = { ...x, id: id || crypto.randomUUID().slice(0, 8), titulo: r.titulo.slice(0, 100), texto: r.texto, emoji: [...r.emoji].slice(0, 2).join('') || 'ℹ️', curso: r.curso, color: r.color, fecha: new Date().toISOString() };
+  if (!puedePublicarEn(r.curso)) return toast(SIN_MATERIA, true);
+  const { nuevo: _n, ...xx } = x;
+  const nuevo = { ...xx, id: id || crypto.randomUUID().slice(0, 8), titulo: r.titulo.slice(0, 100), texto: r.texto, emoji: [...r.emoji].slice(0, 2).join('') || 'ℹ️', curso: r.curso, color: r.color, fecha: new Date().toISOString(), ...(id ? {} : { autor: yo().id, por: yo().nombre }) };
   try {
     await guardarInfo(`${id ? 'Cambia' : 'Añade'} la información «${nuevo.titulo}»`, (l) => (id ? l.map((y) => (y.id === id ? nuevo : y)) : [...l, nuevo]));
     toast(id ? 'Información cambiada.' : 'ℹ️ Información publicada.');
   } catch (err) { toast(err.message, true); }
 }
 async function moverInfo(id, d) {
+  if (!esJefe()) return;
   try {
     await guardarInfo('Ordena la información', (l) => {
       const i = l.findIndex((y) => y.id === id), j = i + d;
@@ -565,6 +577,7 @@ async function moverInfo(id, d) {
 }
 async function borrarInfo(id) {
   const x = INFO.find((y) => y.id === id);
+  if (x && !esMio(x)) return;
   if (!x || !(await dialogo({ title: '¿Quitar esta información?', html: `<b>${esc(x.titulo)}</b>`, ok: 'Quitar', danger: true }))) return;
   const pos = INFO.indexOf(x);
   try {
@@ -1116,7 +1129,7 @@ async function aprobar(id) {
   } catch (e) { toast(e.message, true); }
 }
 
-// ---------- Avisos (solo profe principal) ----------
+// ---------- Avisos (el profe principal, todos; cada profe, los suyos en sus cursos) ----------
 async function guardarAvisos(message, fn) {
   const r = await run(() => Nube.commit({ message, json: { 'avisos.json': { fn: (d) => ({ avisos: fn(d.avisos || []) }), vacio: { avisos: [] } } } }));
   AVISOS = r['avisos.json'].avisos;
@@ -1124,21 +1137,23 @@ async function guardarAvisos(message, fn) {
   ruta();
 }
 async function editarAviso(id, cursoSlug = '') {
-  const a = AVISOS.find((x) => x.id === id) || { texto: '', emoji: '📣', curso: cursoSlug, hasta: '' };
+  const a = AVISOS.find((x) => x.id === id) || { texto: '', emoji: '📣', curso: puedePublicarEn(cursoSlug) ? cursoSlug : (destinosTablon()[0]?.[0] ?? ''), hasta: '' };
+  if (!puedeTablon() || (id && !esMio(a))) return toast(SIN_MATERIA, true);
   const r = await dialogo({
     title: id ? 'Cambiar aviso' : '📌 Nuevo aviso',
     html: 'Sale en la portada (y en la página del curso, si es para un curso). Los enlaces que escribas se podrán pulsar.',
     fields: [
       { name: 'texto', label: 'Aviso', type: 'textarea', value: a.texto },
       { name: 'emoji', label: 'Dibujo', value: a.emoji, list: ['📣', '📅', '🎉', '🚌', '📝', '⚠️', '🍎', '🎭', '⚽', '📚', '🎄', '🌞', '🧪', '🎨'] },
-      { name: 'curso', label: 'Para', type: 'select', value: a.curso || '', options: [['', 'Todo el cole'], ...COLE.cursos.map((c) => [c.slug, nombreCurso(c)])] },
+      { name: 'curso', label: 'Para', type: 'select', value: a.curso || '', options: destinosTablon(id ? a.curso || '' : null) },
       { name: 'hasta', label: 'Quitarlo solo después del día', type: 'date', value: a.hasta || '', optional: true, help: 'Si lo dejas vacío, se queda hasta que lo quites.' },
     ],
     ok: id ? 'Guardar' : 'Publicar aviso', ancho: true,
     validate: (v) => (!v.texto ? 'Escribe el aviso.' : v.texto.length > 600 ? 'Es demasiado largo (máximo 600 letras).' : ''),
   });
   if (!r) return;
-  const nuevo = { id: id || crypto.randomUUID().slice(0, 8), texto: r.texto, emoji: [...r.emoji].slice(0, 2).join('') || '📣', curso: r.curso, hasta: r.hasta, fecha: a.fecha || new Date().toISOString() };
+  if (!puedePublicarEn(r.curso)) return toast(SIN_MATERIA, true);
+  const nuevo = { ...a, id: id || crypto.randomUUID().slice(0, 8), texto: r.texto, emoji: [...r.emoji].slice(0, 2).join('') || '📣', curso: r.curso, hasta: r.hasta, fecha: a.fecha || new Date().toISOString(), ...(id ? {} : { autor: yo().id, por: yo().nombre }) };
   try {
     await guardarAvisos(id ? 'Cambia un aviso' : 'Nuevo aviso', (l) => (id ? l.map((x) => (x.id === id ? nuevo : x)) : [nuevo, ...l]));
     toast(id ? 'Aviso cambiado.' : '📌 Aviso publicado.');
@@ -1146,6 +1161,7 @@ async function editarAviso(id, cursoSlug = '') {
 }
 async function borrarAviso(id) {
   const a = AVISOS.find((x) => x.id === id);
+  if (a && !esMio(a)) return;
   if (!a || !(await dialogo({ title: '¿Quitar este aviso?', html: esc(a.texto), ok: 'Quitar', danger: true }))) return;
   try {
     await guardarAvisos('Quita un aviso', (l) => l.filter((x) => x.id !== id));
