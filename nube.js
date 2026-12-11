@@ -105,7 +105,9 @@ const Nube = (() => {
   // Devuelve la lista nueva de materiales (si hay listaFn) o los JSON nuevos.
   let lastCommit = null;
   async function commit({ files = [], remove = [], listaFn, json = {}, message, onProgress, repo = C.repo }) {
-    if (sesion?.nombre) message = `${message} (por ${sesion.nombre})`;
+    // En la web (repositorio público) no se pone el nombre del profe: su historial lo puede ver cualquiera en GitHub.
+    // Quién hizo cada cambio va en la firma (su id), y solo el profe principal lo ve con nombre, en Ajustes.
+    if (sesion?.nombre && repo !== C.repo) message = `${message} (por ${sesion.nombre})`;
     const shas = new Map();
     let done = 0;
     for (const f of files) if (f.sha) shas.set(f.path, f.sha);
@@ -323,7 +325,7 @@ const Nube = (() => {
     },
     async historial() {
       const r = await gh('/commits?per_page=40');
-      return r.map((c) => ({ mensaje: c.commit.message.split('\n')[0], fecha: c.commit.author?.date, url: c.html_url }));
+      return r.map((c) => ({ mensaje: c.commit.message.split('\n')[0], quien: [...c.commit.message.matchAll(/^Firma: ([A-Za-z0-9_-]+)\./gm)].pop()?.[1] || '', fecha: c.commit.author?.date, url: c.html_url }));
     },
     logout() { guardarSesion(null); caches = {}; },
 

@@ -34,6 +34,7 @@ const ZONA = [
     ['programaciones', '📘', 'Programaciones', 'Situaciones de aprendizaje con el currículo de Asturias', '#118ab2'],
     ['actividades', '🧩', 'Banco de actividades', 'Actividades que compartís los profes', '#06a77d']]],
   ['🖨️ Crear materiales', [
+    ['claude', '✳️', 'Crear con Claude', 'Abre Claude y sube lo que crea a tus materias', '#d97757'],
     ['ia', '✨', 'Asistente IA', 'Fichas, exámenes, rúbricas, lecturas y más con IA gratis', '#7c3aed'],
     ['fichas', '🖨️', 'Generador de fichas', 'Cuentas, problemas, sopas de letras, crucigramas…', '#ef476f'],
     ['preguntas', '📝', 'Generador de exámenes', 'Banco de preguntas, versiones A y B y solucionario', '#f3722c'],
@@ -537,6 +538,33 @@ document.addEventListener('click', async (e) => {
 const ZONA_PAGINAS = {
   profe: () => paginaProfe(), agenda: () => paginaAgenda(), 'tablon-profes': () => paginaTablonProfes(), reservas: () => paginaReservas(),
   programaciones: (id) => paginaProgramaciones(id), actividades: () => paginaActividades(), rubricas: (id) => paginaRubricas(id), plantillas: (id) => paginaPlantillas(id),
-  fichas: () => paginaFichas(), preguntas: () => paginaPreguntas(), aula: () => paginaAula(), cuaderno: (id) => paginaCuaderno(id), ia: () => paginaIA(),
+  fichas: () => paginaFichas(), preguntas: () => paginaPreguntas(), aula: () => paginaAula(), cuaderno: (id) => paginaCuaderno(id), ia: () => paginaIA(), claude: () => paginaClaude(),
 };
 const ZONA_CON_ID = ['programaciones', 'rubricas', 'plantillas', 'cuaderno'];
+
+// ---------- ✳️ Crear con Claude: elegir una de tus materias, abrir Claude y subir lo que te dé ----------
+function misSitiosSubida() {
+  const l = [];
+  for (const c of cursos()) {
+    if (puedeEn(c.slug, '')) l.push([`${c.slug}/`, c.comun ? `★ ${c.nombre}` : `${nombreCurso(c)} · general`]);
+    for (const a of asignaturasDe(c)) if (puedeEn(c.slug, a.slug)) l.push([`${c.slug}/${a.slug}`, `${nombreCurso(c)} · ${a.carpeta}`]);
+  }
+  return l;
+}
+async function paginaClaude() {
+  await paginaZP('claude', { sala: false, pintar: async ($c) => {
+    const sitios = misSitiosSubida();
+    if (!sitios.length) { $c.innerHTML = `<div class="vacio"><span>🔒</span><p>${esc(SIN_MATERIA)}</p></div>`; return; }
+    let k = pref.get('claude-sitio', '');
+    if (!sitios.some(([x]) => x === k)) k = sitios.find(([x]) => !x.endsWith('/'))?.[0] || sitios[0][0];
+    const [cs, as] = k.split('/'), c = curso(cs), a = as ? asignaturasDe(c).find((x) => x.slug === as) : null;
+    $c.innerHTML = `<section class="panel claude-intro"><h2>✳️ Crea materiales con Claude y súbelos a la web</h2>
+        <ol class="ia-pasos"><li>Elige dónde va el material (solo salen <b>tus materias</b>).</li><li>Escribe qué quieres y pulsa <b>«Abrir Claude»</b>: se abre con el curso y el área ya puestos. Necesitas una cuenta de Claude (la gratuita sirve).</li><li>Cuando Claude te lo dé, <b>descárgalo y arrástralo aquí</b>, o copia su texto y pulsa «pega su texto».</li></ol>
+        <p class="pista">🔒 Claude no puede tocar la web: lo subes tú desde aquí, con tu nombre y solo en las materias que te ha dado el profe principal. No escribas datos de alumnos en Claude.</p>
+        <div class="campo"><label for="claude-sitio">¿Dónde lo subes?</label><select id="claude-sitio">${sitios.map(([x, t]) => `<option value="${esc(x)}"${x === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div></section>
+      ${subida(c, a)}
+      <p class="pista"><a href="#/${esc(cs)}${as ? `/${esc(as)}` : ''}">Ver los materiales de ${esc(a ? a.carpeta : nombreCurso(c))} ›</a></p>`;
+    document.getElementById('claude-sitio').onchange = (e) => { pref.set('claude-sitio', e.target.value); ruta(true); };
+    activarSubida(c, a);
+  } });
+}

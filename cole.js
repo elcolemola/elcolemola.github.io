@@ -843,11 +843,41 @@ function subida(c, a) {
         <button class="boton" type="button" data-abrir="carpeta">📁 Elegir carpeta</button>
         <button class="boton" type="button" data-abrir="enlace">🔗 Añadir enlace o vídeo de YouTube</button>
       </div>
+      ${cajaClaude(c, a)}
       <input type="file" data-elegir="archivos" multiple hidden>
       <input type="file" data-elegir="carpeta" webkitdirectory hidden>
       <div class="progreso" hidden><p class="progreso-texto"></p><div class="barra-p"><div></div></div></div>
     </div>
   </section>`;
+}
+// ---------- Claude: enlace directo para crear materiales y subirlos aquí (con los permisos de cada profe) ----------
+// Claude no escribe en la web: lo que crea se sube desde aquí, con la firma del profe y solo en sus materias.
+const cajaClaude = (c, a) => `<div class="claude-caja">
+    <p class="claude-tit"><span class="claude-logo" aria-hidden="true">✳️</span> <b>Crear con Claude</b> y subirlo aquí</p>
+    <div class="claude-fila"><input id="claude-pide" placeholder="¿Qué quieres crear? Ej.: ficha de fracciones con 10 ejercicios" autocomplete="off" aria-label="Qué quieres crear con Claude">
+      <button class="boton principal" type="button" data-claude-abrir>✳️ Abrir Claude</button></div>
+    <p class="pista">Se abre Claude con el curso y ${a ? 'el área' : 'la sección'} ya puestos. Cuando te lo dé, <b>descárgalo y arrástralo aquí</b>, o <button class="boton mini" type="button" data-claude-pegar>📋 pega su texto</button>. Se sube a ${a ? `<b>${esc(a.carpeta)}</b> de ${esc(nombreCurso(c))}` : `<b>${esc(nombreCurso(c))}</b>`}, con tu nombre.</p></div>`;
+function abrirClaude(c, a, pide) {
+  const area = a ? a.carpeta : 'varias áreas';
+  const q = [`Soy maestro/a de Educación Primaria en un colegio de Asturias (España, LOMLOE). Curso: ${nombreCurso(c)}. Área: ${area}.`,
+    pide ? `Quiero que me prepares: ${pide}.` : 'Quiero que me ayudes a preparar un material para clase.',
+    'Hazlo en español de España, adaptado a la edad, con instrucciones claras y listo para imprimir o usar en clase (si tiene respuestas, ponlas al final en un apartado para el profe).',
+    'Dámelo como documento descargable (por ejemplo, un artefacto en Word, PDF o una página HTML si es un juego o actividad interactiva).',
+    'No incluyas datos personales de alumnos.'].join('\n\n');
+  const w = window.open(`https://claude.ai/new?q=${encodeURIComponent(q)}`, '_blank', 'noopener');
+  if (!w) toast('El navegador ha bloqueado la ventana. Permite las ventanas emergentes de esta web.', true);
+}
+async function pegarDeClaude(c, a, root) {
+  const v = await dialogo({ title: '📋 Pegar lo que te ha dado Claude', ancho: true,
+    html: `<p class="pista">En Claude, pulsa «Copiar» en su respuesta y pégala aquí. Se convierte en un documento listo para ver e imprimir y se sube a ${esc(a ? `${a.carpeta} de ${nombreCurso(c)}` : nombreCurso(c))}.</p>`,
+    fields: [{ name: 'titulo', label: 'Título del material', value: '', placeholder: 'Ficha de fracciones' }, { name: 'texto', label: 'Texto de Claude', type: 'textarea', value: '' }],
+    ok: '📤 Subir', validate: (x) => (!x.texto.trim() ? 'Pega el texto de Claude.' : '') });
+  if (!v) return;
+  const titulo = (v.titulo || v.texto.match(/^#{1,3}\s+(.+)$/m)?.[1] || 'Material de Claude').replace(/[*_`#]/g, '').trim().slice(0, 80);
+  const cuerpo = typeof iaHtml === 'function' ? iaHtml(v.texto) : `<p>${esc(v.texto).replace(/\n/g, '<br>')}</p>`;
+  const html = docCompleto(titulo, `${cabDoc(esc([nombreCurso(c), a?.carpeta].filter(Boolean).join(' · ')))}${/^\s*#/.test(v.texto) ? '' : `<h1>${esc(titulo)}</h1>`}${cuerpo}`, { css: 'table{width:100%}' });
+  const nombre = `${titulo.replace(/[\\/:*?"<>|]/g, '-')}.html`;
+  await subir(c, a, [{ file: new File([html], nombre, { type: 'text/html' }), path: nombre }], root);
 }
 function leerEntrada(entry, base) {
   return new Promise((resolve) => {
@@ -870,6 +900,9 @@ function activarSubida(c, a) {
   root.querySelector('[data-abrir=archivos]').onclick = () => $arch.click();
   root.querySelector('[data-abrir=carpeta]').onclick = () => $carp.click();
   root.querySelector('[data-abrir=enlace]').onclick = () => anadirEnlace(c, a, root.querySelector('#grupo').value.trim());
+  root.querySelector('[data-claude-abrir]').onclick = () => abrirClaude(c, a, root.querySelector('#claude-pide').value.trim());
+  root.querySelector('#claude-pide').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); abrirClaude(c, a, e.target.value.trim()); } };
+  root.querySelector('[data-claude-pegar]').onclick = () => pegarDeClaude(c, a, root);
   const elegir = (input) => input.addEventListener('change', () => {
     const items = [...input.files].map((f) => ({ file: f, path: f.webkitRelativePath || f.name }));
     input.value = '';
@@ -1233,6 +1266,7 @@ function paginaAjustes() {
     </section>
     <section class="panel">
       <h2>🕓 Últimos cambios</h2>
+      <p class="pista">🔒 Quién hizo cada cambio solo lo ves tú, aquí. En GitHub ya no aparecen los nombres de los profes.</p>
       <ul class="historial" id="historial"><li class="pista">Cargando…</li></ul>
       <p><a class="boton peque" href="https://github.com/${esc(Nube.config.owner)}/${esc(Nube.config.repo)}/commits/${esc(Nube.config.branch)}" target="_blank" rel="noopener">Ver todo el historial en GitHub ↗</a></p>
     </section>
@@ -1275,12 +1309,14 @@ function paginaAjustes() {
     </section>`;
   document.getElementById('aj-nombre').onclick = editarNombre;
   pintarProfes();
-  Nube.historial().then((h) => {
+  Promise.all([Nube.historial(), Nube.profes().catch(() => [])]).then(([h, profes]) => {
     const $h = document.getElementById('historial');
     if (!$h) return;
+    // El nombre sale de la firma de cada cambio (en GitHub ya no se escribe); los cambios antiguos aún lo llevan en el mensaje
+    const nombre = (id) => (id === 'mac' ? '💻 Mac' : profes.find((p) => p.id === id)?.nombre || '');
     $h.innerHTML = h.slice(0, 25).map((c) => {
-      const por = c.mensaje.match(/\(por ([^)]+)\)$/);
-      return `<li><a href="${esc(c.url)}" target="_blank" rel="noopener"><span>${esc(por ? c.mensaje.slice(0, por.index).trim() : c.mensaje)}</span>${por ? `<b>${esc(por[1])}</b>` : ''}<small>${c.fecha ? new Date(c.fecha).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</small></a></li>`;
+      const por = c.mensaje.match(/\(por ([^)]+)\)$/), quien = nombre(c.quien) || por?.[1] || '';
+      return `<li><a href="${esc(c.url)}" target="_blank" rel="noopener"><span>${esc(por ? c.mensaje.slice(0, por.index).trim() : c.mensaje)}</span>${quien ? `<b>${esc(quien)}</b>` : ''}<small>${c.fecha ? new Date(c.fecha).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</small></a></li>`;
     }).join('') || '<li class="pista">Todavía no hay cambios.</li>';
   }).catch(() => { const $h = document.getElementById('historial'); if ($h) $h.innerHTML = '<li class="pista">No se ha podido cargar el historial.</li>'; });
   document.getElementById('aj-asig').onclick = () => editarAsignatura(null);

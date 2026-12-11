@@ -1,6 +1,6 @@
 // sw.js — Permite instalar la web como app y seguir viendo lo ya abierto aunque falle Internet.
 // Siempre intenta traer lo más nuevo; si no hay conexión, usa la última copia guardada.
-const CACHE = 'mi-cole-v16';
+const CACHE = 'mi-cole-v18';
 const BASICO = ['./', 'index.html', 'cole.css', 'cole.js', 'nube.js', 'qr.js', 'sala.js', 'pizarra.js', 'profe.js', 'preparar.js', 'generar.js', 'aula.js', 'cuaderno.js', 'ia.js', 'curriculo-asturias.json', 'manifest.webmanifest', 'iconos/icono.svg', 'iconos/icono-192.png'];
 
 self.addEventListener('install', (e) => {
