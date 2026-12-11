@@ -772,7 +772,7 @@ function cqVistaFicha(g, $v) {
       <form class="cq-tarjeta zp-form" id="cq-ficha-form"><h3>🗂️ Ficha</h3>
         <div class="campo"><span class="cq-label">Etiquetas</span><div class="checks">${CQ_ETIQUETAS.map(([k, ic, t]) => `<label><input type="checkbox" name="etq" value="${k}"${(al.etq || []).includes(k) ? ' checked' : ''}> ${ic} ${t}</label>`).join('')}</div></div>
         <div class="campo"><label for="cq-f-notas">Notas privadas</label><textarea id="cq-f-notas" name="privado" rows="3" placeholder="Lo que necesites recordar (sin datos médicos ni familiares de más)">${esc(al.privado || '')}</textarea></div>
-        <div class="campo"><label for="cq-f-com">Comentario para el boletín</label><textarea id="cq-f-com" name="coment" rows="3" placeholder="Ha avanzado mucho en… Tiene que mejorar…">${esc(al.coment || '')}</textarea></div>
+        <div class="campo"><label for="cq-f-com">Comentario para el boletín <button class="boton mini" type="button" data-ia-boletin>✨ Redactar con IA</button></label><textarea id="cq-f-com" name="coment" rows="3" placeholder="Ha avanzado mucho en… Tiene que mejorar…">${esc(al.coment || '')}</textarea></div>
         <div class="acciones izq"><button class="cq-btn principal">💾 Guardar ficha</button>${al.foto ? '<button class="cq-btn" type="button" data-cq-foto-quitar>Quitar la foto</button>' : ''}</div>
         <p class="pista">Apunta solo lo necesario. La foto y la ficha se quedan en este dispositivo.</p></form></div>`;
 }

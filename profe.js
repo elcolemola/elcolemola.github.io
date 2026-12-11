@@ -34,6 +34,7 @@ const ZONA = [
     ['programaciones', '📘', 'Programaciones', 'Situaciones de aprendizaje con el currículo de Asturias', '#118ab2'],
     ['actividades', '🧩', 'Banco de actividades', 'Actividades que compartís los profes', '#06a77d']]],
   ['🖨️ Crear materiales', [
+    ['ia', '✨', 'Asistente IA', 'Fichas, exámenes, rúbricas, lecturas y más con IA gratis', '#7c3aed'],
     ['fichas', '🖨️', 'Generador de fichas', 'Cuentas, problemas, sopas de letras, crucigramas…', '#ef476f'],
     ['preguntas', '📝', 'Generador de exámenes', 'Banco de preguntas, versiones A y B y solucionario', '#f3722c'],
     ['rubricas', '📏', 'Rúbricas y listas de cotejo', 'A partir de los criterios de evaluación', '#e9a800']]],
@@ -504,6 +505,6 @@ document.addEventListener('click', async (e) => {
 const ZONA_PAGINAS = {
   profe: () => paginaProfe(), agenda: () => paginaAgenda(), 'tablon-profes': () => paginaTablonProfes(), reservas: () => paginaReservas(),
   programaciones: (id) => paginaProgramaciones(id), actividades: () => paginaActividades(), rubricas: (id) => paginaRubricas(id), plantillas: (id) => paginaPlantillas(id),
-  fichas: () => paginaFichas(), preguntas: () => paginaPreguntas(), aula: () => paginaAula(), cuaderno: (id) => paginaCuaderno(id),
+  fichas: () => paginaFichas(), preguntas: () => paginaPreguntas(), aula: () => paginaAula(), cuaderno: (id) => paginaCuaderno(id), ia: () => paginaIA(),
 };
 const ZONA_CON_ID = ['programaciones', 'rubricas', 'plantillas', 'cuaderno'];

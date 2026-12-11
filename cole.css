@@ -1043,3 +1043,32 @@ img.cq-avatar { object-fit: cover; background: var(--hueco); }
   .cq-h-celda { height: 76px; }
   .cq-h-btn { min-height: 68px; }
 }
+/* Asistente IA */
+.ia-alta { max-width: 760px; }
+.ia-pasos { display: grid; gap: 6px; margin: 0 0 14px; }
+.ia-pasos code, .ia-doc code { padding: 1px 5px; border-radius: 5px; background: var(--hueco); }
+.ia-alta-form label { display: block; font-weight: 700; margin-bottom: 4px; }
+.ia-fila { display: flex; gap: 8px; flex-wrap: wrap; }
+.ia-fila input { flex: 1; min-width: 200px; font: inherit; padding: 10px 12px; color: var(--texto); background: var(--blanco); border: 2px solid var(--suave); border-radius: 12px; }
+.ia-avisos { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; font-size: .92rem; }
+.ia-cab { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin: 0 0 10px; }
+.ia-cab .pista { margin: 0; }
+.ia-form { margin-bottom: 16px; }
+.ia-detalles { margin: 6px 0 12px; }
+.ia-detalles summary { cursor: pointer; font-weight: 700; }
+.ia-detalles .checks { max-height: 260px; overflow: auto; margin-top: 8px; display: grid; gap: 6px; }
+.ia-msg { margin: 0 0 14px; }
+.ia-msg.yo { margin-left: auto; max-width: 720px; padding: 10px 14px; border-radius: 14px 14px 4px 14px; background: color-mix(in srgb, #7c3aed 14%, var(--blanco)); }
+.ia-msg.yo p { margin: 2px 0 0; }
+.ia-doc { padding: 18px 22px; background: var(--blanco); color: var(--texto); border: 1px solid color-mix(in srgb, var(--suave) 30%, transparent); border-radius: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); line-height: 1.55; overflow-x: auto; }
+.ia-doc h2 { font-size: 1.3rem; margin: .2em 0 .5em; }
+.ia-doc h3 { font-size: 1.1rem; margin: 1em 0 .4em; }
+.ia-doc h4, .ia-doc h5 { font-size: 1rem; margin: .9em 0 .3em; }
+.ia-doc table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: .92rem; }
+.ia-doc th, .ia-doc td { border: 1px solid color-mix(in srgb, var(--suave) 40%, transparent); padding: 6px 8px; text-align: left; vertical-align: top; }
+.ia-doc th { background: var(--hueco); }
+.ia-doc hr { border: 0; border-top: 1px dashed var(--suave); margin: 16px 0; }
+.ia-modelo { font-size: .78rem; margin: 4px 0 0; }
+.ia-seguir { display: flex; gap: 8px; align-items: flex-end; margin: 0 0 10px; }
+.ia-seguir textarea { flex: 1; font: inherit; padding: 10px 12px; color: var(--texto); background: var(--blanco); border: 2px solid var(--suave); border-radius: 12px; resize: vertical; }
+label .boton.mini { margin-left: 8px; vertical-align: middle; }
