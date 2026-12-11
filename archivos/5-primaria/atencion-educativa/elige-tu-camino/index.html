@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elige tu camino · Historias de 5.º</title>
+<style>
+  :root {
+    --papel: #fbf6ec;
+    --tinta: #2b2622;
+    --suave: #6f665c;
+    --borde: #e6dccb;
+    --color: #1f6f8b;
+    --tam: 1.2rem;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--papel);
+    color: var(--tinta);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  button { font: inherit; cursor: pointer; }
+  .envoltorio { max-width: 760px; margin: 0 auto; padding: 24px 18px 60px; }
+
+  /* ---------- Portada ---------- */
+  .cabecera { text-align: center; padding: 18px 0 8px; }
+  .cabecera h1 { font-size: clamp(2rem, 6vw, 3rem); margin: 0; letter-spacing: -0.02em; }
+  .cabecera h1 span { display: inline-block; transform: rotate(-4deg); }
+  .cabecera p { color: var(--suave); font-size: 1.1rem; margin: 8px auto 0; max-width: 34em; }
+  .historias { display: grid; gap: 18px; margin-top: 28px; }
+  .tarjeta {
+    display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center;
+    text-align: left; width: 100%;
+    background: #fff; border: 2px solid var(--borde); border-radius: 20px; padding: 18px;
+    color: inherit; transition: transform .15s, box-shadow .15s, border-color .15s;
+  }
+  .tarjeta:hover, .tarjeta:focus-visible { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(60,40,10,.12); border-color: var(--c); outline: none; }
+  .tarjeta .portada {
+    width: 96px; height: 96px; border-radius: 18px; display: grid; place-items: center;
+    font-size: 52px; background: var(--c); box-shadow: inset 0 -6px 0 rgba(0,0,0,.15);
+  }
+  .tarjeta h2 { margin: 0 0 4px; font-size: 1.35rem; }
+  .tarjeta .genero { display: inline-block; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--c); margin-bottom: 4px; }
+  .tarjeta p { margin: 0 0 10px; color: var(--suave); }
+  .progreso { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--suave); flex-wrap: wrap; }
+  .puntos { display: flex; gap: 4px; }
+  .puntos i { width: 12px; height: 12px; border-radius: 50%; background: var(--borde); display: block; }
+  .puntos i.si { background: var(--c); }
+  .pie { text-align: center; margin-top: 36px; color: var(--suave); font-size: .9rem; }
+  .pie button { background: none; border: none; color: var(--suave); text-decoration: underline; padding: 4px; }
+
+  /* ---------- Lectura ---------- */
+  .barra {
+    position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--papel) 92%, transparent);
+    backdrop-filter: blur(6px); border-bottom: 1px solid var(--borde);
+  }
+  .barra .dentro { max-width: 760px; margin: 0 auto; padding: 10px 18px; display: flex; align-items: center; gap: 10px; }
+  .barra .titulo { font-weight: 800; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .boton-peq {
+    background: #fff; border: 2px solid var(--borde); border-radius: 12px; padding: 6px 12px;
+    color: var(--tinta); font-weight: 700; font-size: .95rem; white-space: nowrap;
+  }
+  .boton-peq:hover { border-color: var(--color); }
+  .hud {
+    display: inline-block; background: var(--tinta); color: #9dff8a; font-family: ui-monospace, Menlo, monospace;
+    padding: 4px 10px; border-radius: 8px; font-size: .9rem; margin-bottom: 14px;
+  }
+  .paso { color: var(--suave); font-size: .9rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin: 18px 0 6px; }
+  .texto { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; font-size: var(--tam); line-height: 1.7; }
+  .texto p { margin: 0 0 1em; }
+  .texto .cartel {
+    font-family: ui-monospace, Menlo, monospace; background: var(--tinta); color: #9dff8a;
+    padding: 12px 16px; border-radius: 10px; font-size: .95em; text-align: center;
+  }
+  .texto .verso { font-style: italic; padding-left: 1em; border-left: 4px solid var(--color); }
+  .pregunta-eleccion { font-weight: 800; font-size: 1.15rem; margin: 26px 0 12px; }
+  .opciones { display: grid; gap: 12px; }
+  .opcion {
+    display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
+    background: #fff; border: 2px solid var(--borde); border-radius: 16px; padding: 14px 16px;
+    font-size: 1.1rem; font-weight: 700; color: var(--tinta);
+    box-shadow: 0 4px 0 var(--borde); transition: transform .1s, box-shadow .1s, border-color .1s;
+  }
+  .opcion:hover, .opcion:focus-visible { border-color: var(--color); box-shadow: 0 4px 0 var(--color); outline: none; }
+  .opcion:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--color); }
+  .opcion .letra {
+    flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--color); color: #fff; font-weight: 900;
+  }
+  .aparece { animation: aparece .45s ease both; }
+  @keyframes aparece { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- Final ---------- */
+  .final { margin-top: 26px; background: #fff; border: 2px solid var(--borde); border-radius: 22px; padding: 22px; text-align: center; }
+  .final .sello { font-size: 54px; line-height: 1; }
+  .final .tipo { font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; margin-top: 6px; }
+  .final h2 { margin: 4px 0 6px; font-size: 1.7rem; }
+  .final .nuevo { display: inline-block; background: #ffd23f; color: #4a3800; font-weight: 900; border-radius: 999px; padding: 2px 12px; font-size: .85rem; margin-bottom: 6px; }
+  .pensar { text-align: left; background: #fff8e1; border-radius: 14px; padding: 14px 16px; margin: 16px 0; }
+  .pensar b { display: block; margin-bottom: 4px; }
+  .camino { text-align: left; margin: 14px 0; }
+  .camino ol { margin: 6px 0 0; padding-left: 1.4em; color: var(--suave); }
+  .coleccion { text-align: left; margin-top: 14px; }
+  .coleccion ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+  .coleccion li { background: var(--papel); border-radius: 10px; padding: 6px 10px; }
+  .coleccion li.no { color: #b3a898; }
+  .acciones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+  .boton {
+    background: var(--color); color: #fff; border: none; border-radius: 14px; padding: 12px 18px;
+    font-weight: 800; font-size: 1.05rem; box-shadow: 0 4px 0 rgba(0,0,0,.2);
+  }
+  .boton.secundario { background: #fff; color: var(--tinta); border: 2px solid var(--borde); box-shadow: 0 4px 0 var(--borde); }
+  .boton:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.2); }
+
+  @media (max-width: 520px) {
+    .tarjeta { grid-template-columns: 70px 1fr; gap: 12px; padding: 14px; }
+    .tarjeta .portada { width: 70px; height: 70px; font-size: 38px; }
+    .barra .ocultable { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .aparece { animation: none; } .tarjeta, .opcion { transition: none; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =====================================================================
+   HISTORIAS
+   Cada nodo tiene "texto" y, o bien "opciones" ([texto, destino]),
+   o bien "final" ({ titulo, tipo: bueno|medio|malo|raro, pregunta }).
+   En el texto: línea en blanco = párrafo nuevo; ">" al empezar = cartel;
+   "~" al empezar = verso.
+   ===================================================================== */
+const HISTORIAS = [
+{
+  id: "faro",
+  titulo: "El secreto del faro",
+  genero: "Misterio",
+  emoji: "🗼",
+  color: "#1f6f8b",
+  resumen: "Una luz verde se enciende en un faro abandonado de la costa asturiana. ¿Te atreves a descubrir por qué?",
+  inicio: "inicio",
+  nodos: {
+    inicio: {
+      texto: `Es la primera noche de verano en casa de tu abuela Maruja, en un pueblo pequeño de la costa asturiana. Desde tu ventana se ve el viejo faro, que lleva apagado más de veinte años.
+
+Por eso casi te caes de la cama cuando, a las doce en punto, en lo alto del faro se enciende una luz. Una luz VERDE. Tres destellos, pausa. Tres destellos, pausa.
+
+Rulo, tu perro, se pone a gruñir mirando hacia el acantilado.`,
+      opciones: [["Despertar a la abuela", "abuela"], ["Coger la linterna y salir con Rulo", "camino"]]
+    },
+    abuela: {
+      texto: `Llamas a la puerta de la abuela. Sale con el pelo lleno de rulos y las gafas torcidas.
+—¿Qué pasa, criatura?
+
+Le enseñas la luz verde. La abuela se pone muy seria.
+—Eso no es el faro… Eso es una señal. Hace años oí que alguien andaba buscando el tesoro del Santa Rita, el barco que se hundió ahí enfrente.
+
+Se pone el chubasquero amarillo encima del camisón.
+—Bueno, ¿qué? ¿Vamos o esperamos a que sea de día?`,
+      opciones: [["¡Vamos ahora mismo!", "abuela_va"], ["Mejor esperar a mañana", "manana"]]
+    },
+    manana: {
+      texto: `A la mañana siguiente, el faro está como siempre: viejo, gris y apagado. Ni rastro de luz verde.
+
+Lo único que encuentras al bajar a la playa son unas huellas de botas enormes que se meten en el mar… y una moneda antigua medio enterrada en la arena.
+
+¿Quién estuvo aquí anoche? ¿Qué buscaba? Nunca lo sabrás. El mar se ha tragado el secreto.
+
+La abuela guarda la moneda en un tarro y suspira:
+—Los misterios no esperan a que desayunes, cariño.`,
+      final: { titulo: "El misterio que se escapó", tipo: "medio", pregunta: "¿Por qué crees que la abuela dice que los misterios «no esperan»? ¿Te ha pasado alguna vez dejar algo para luego y perder la oportunidad?" }
+    },
+    abuela_va: {
+      texto: `La abuela conduce su viejo coche por la carretera del acantilado con las luces apagadas, «para no dar el cante».
+
+Aparcáis detrás de unas zarzas. Desde allí lo veis todo: una lancha sin luces junto a las rocas y dos hombres sacando del agua cajas llenas de cosas que brillan. Platos dorados, una campana, monedas…
+
+—¡Son del Santa Rita! —susurra la abuela—. Eso tendría que estar en el museo, que es de todos.
+
+Uno de los hombres se gira. Casi os ve.`,
+      opciones: [["Hacer fotos en silencio con el móvil de la abuela", "final_fotos"], ["Salir gritando para asustarlos", "final_grito"]]
+    },
+    final_fotos: {
+      texto: `Te agachas y haces fotos: la lancha, las cajas, las caras de los dos hombres… ¡y hasta el nombre de la lancha: «La Escurridiza»!
+
+La abuela llama a la Guardia Civil susurrando como una espía. Veinte minutos después, unas luces azules cortan el paso a la lancha en el puerto.
+
+Al día siguiente salís en el periódico: «Abuela Maruja y su ayudante salvan el tesoro del Santa Rita». La abuela compra diez ejemplares.
+
+Las piezas del barco ahora están en el museo del pueblo… con una plaquita que lleva vuestros nombres.`,
+      final: { titulo: "Detectives de la familia", tipo: "bueno", pregunta: "¿Por qué fue mejor hacer fotos que enfrentarse a los ladrones?" }
+    },
+    final_grito: {
+      texto: `—¡ALTO AHÍ, LADRONES! —gritas con todas tus fuerzas.
+
+La abuela pita con el claxon. Rulo ladra como un lobo.
+
+Los dos hombres se llevan tal susto que saltan a la lancha y huyen a toda velocidad… pero se dejan dos cajas en las rocas.
+
+Las cajas acaban en el museo, ¡bien! Pero a los ladrones no se les vuelve a ver, y con ellos se fue la campana del Santa Rita.
+
+—Hemos sido valientes —dice la abuela—. Pero un poco escandalosos.`,
+      final: { titulo: "Valientes pero escandalosos", tipo: "medio", pregunta: "Los ladrones escaparon. ¿Qué podríais haber hecho para que no se fueran?" }
+    },
+    camino: {
+      texto: `Coges la linterna, te pones las zapatillas y sales sin hacer ruido. Rulo va delante, con las orejas tiesas.
+
+El camino del acantilado da un poco de miedo de noche. El viento silba y las olas rompen abajo: ¡BUM!
+
+Cuando llegas al faro, ves que la puerta está entreabierta. En el suelo hay huellas de botas mojadas que entran… pero no salen.
+
+Rulo, en cambio, tira de ti hacia la playa, donde algo brilla entre las rocas.`,
+      opciones: [["Entrar en el faro", "faro"], ["Seguir a Rulo hasta la playa", "playa"]]
+    },
+    faro: {
+      texto: `Subes la escalera de caracol. Ciento veintisiete escalones. Los cuentas para no pensar en lo que estás haciendo.
+
+Arriba no hay nadie. Solo una lámpara verde que se enciende sola con un temporizador… y un walkie-talkie encima de la mesa.
+
+De repente, el walkie cruje:
+—Lancha llamando al faro. ¿Está todo despejado? Cambio.
+
+Se te para el corazón. ¡Están esperando una respuesta! Y además… oyes pasos que suben por la escalera.`,
+      opciones: [["Contestar al walkie con voz de persona mayor", "final_voz"], ["Apagar la luz verde", "final_apagon"], ["Esconderte en un armario", "final_encerrado"]]
+    },
+    final_voz: {
+      texto: `Coges el walkie, pones la voz más grave del mundo y dices:
+—Negativo. La Guardia Civil está aquí. Repito: ¡la Guardia Civil está aquí! Cambio.
+
+Los pasos de la escalera se paran en seco… y bajan corriendo. Luego, a lo lejos, oyes un motor que se aleja a toda prisa.
+
+Por la mañana, en las rocas aparecen cinco cajas abandonadas: platos dorados, monedas y la campana del Santa Rita. Los ladrones salieron tan deprisa que se lo dejaron todo.
+
+Desde ese día, en el pueblo te llaman «Voz de Trueno».`,
+      final: { titulo: "Voz de Trueno", tipo: "bueno", pregunta: "¿Qué truco usaste para engañar a los ladrones? ¿Por qué funcionó?" }
+    },
+    final_apagon: {
+      texto: `Buscas el interruptor y… ¡clic! Apagas la luz verde.
+
+Los pasos se paran. Alguien suelta un «¡¿pero qué…?!» y baja la escalera a toda prisa.
+
+Sin la señal, la lancha de los ladrones no sabe por dónde entrar entre las rocas. Desde la ventana oyes un ¡CRAAAC! y unos gritos: se han quedado atascados en un banco de arena.
+
+Allí siguen al amanecer, cuando llega la Guardia Civil. Los ladrones, mojados y con cara de tontos, no tienen más remedio que rendirse.
+
+Tú sigues sin saber cómo explicarle a la abuela por qué tienes arena hasta en las orejas.`,
+      final: { titulo: "Apagón en el faro", tipo: "bueno", pregunta: "Sin luz, la lancha no encontró el camino. ¿Para qué sirven los faros de verdad?" }
+    },
+    final_encerrado: {
+      texto: `Te metes en un armario viejo que huele a sardinas y aguantas la respiración.
+
+Un hombre entra, mira la lámpara, dice «todo en orden» y se va… cerrando la puerta con llave por fuera.
+
+Pasas la noche entera en lo alto del faro, sin poder salir. Por la mañana te encuentra la abuela, que ha seguido a Rulo con medio pueblo detrás.
+
+Los ladrones ya se han ido con todo. Y tú tienes castigo hasta septiembre.`,
+      final: { titulo: "Una noche en el faro", tipo: "malo", pregunta: "¿Qué decisiones te llevaron a pasar la noche en el faro? ¿Cuál cambiarías?" }
+    },
+    playa: {
+      texto: `Rulo te lleva hasta las rocas. Lo que brillaba es una moneda antigua de oro.
+
+Y justo al lado, en el agua, un buzo sale del mar con una red llena de cosas brillantes.
+
+Rulo ladra. El buzo se gira y apunta con su linterna hacia donde estás.
+
+Tienes un segundo para decidir.`,
+      opciones: [["Coger la moneda y correr a casa", "final_moneda"], ["Esconderte detrás de una roca y espiar", "escondite"]]
+    },
+    final_moneda: {
+      texto: `Agarras la moneda y corres como nunca has corrido. Rulo corre todavía más.
+
+Llegas a casa sin aliento y despiertas a la abuela. Ella llama a la Guardia Civil, pero cuando llegan a la playa ya no hay nadie.
+
+Al menos tienes una pista: la moneda. En el museo dicen que es del Santa Rita, un barco hundido hace doscientos años, y que alguien está robando sus restos.
+
+La investigación continúa… y tu moneda está en una vitrina con un cartel: «Encontrada por alguien muy valiente (y muy rápido corriendo)».`,
+      final: { titulo: "La moneda del Santa Rita", tipo: "medio", pregunta: "¿Por qué la moneda es una pista importante para la investigación?" }
+    },
+    escondite: {
+      texto: `Te agachas detrás de una roca y le tapas el hocico a Rulo.
+
+El buzo mira alrededor y, como no ve a nadie, sigue a lo suyo. Carga la red en una furgoneta blanca aparcada junto a la playa. En la puerta pone, con letras doradas:
+
+> ANTIGÜEDADES ANSELMO
+
+¡Anselmo! El de la tienda de cosas viejas del pueblo. El que siempre te regala caramelos.
+
+La furgoneta arranca.`,
+      opciones: [["Apuntar la matrícula", "final_matricula"], ["Perseguir la furgoneta en bici", "final_bici"]]
+    },
+    final_matricula: {
+      texto: `Sacas el boli que, por pura casualidad, llevas en el bolsillo del pijama y te apuntas la matrícula en la mano: 4815 LUZ.
+
+A la mañana siguiente vas con la abuela al cuartel de la Guardia Civil. Con la matrícula y el nombre de la tienda, la agente sonríe:
+—Llevábamos meses buscando a quien robaba en el Santa Rita.
+
+Esa misma tarde, Anselmo sale de su tienda acompañado por dos agentes. Todo el tesoro vuelve al museo.
+
+La agente te da una tarjeta: «Por si algún día quieres trabajar con nosotros».`,
+      final: { titulo: "Detective en pijama", tipo: "bueno", pregunta: "¿Qué pistas reuniste para descubrir al ladrón? Escríbelas en orden." }
+    },
+    final_bici: {
+      texto: `Corres a por la bici y pedaleas como un rayo detrás de la furgoneta.
+
+Durante diez segundos parece que lo vas a conseguir. Luego la furgoneta coge la carretera general y desaparece. Te quedas en mitad de la cuesta, sin aliento, con la cadena salida… y empieza a llover.
+
+Vuelves a casa con agua hasta en los calcetines.
+
+Sabes quién es el ladrón, pero no tienes ninguna prueba. Y Anselmo, al día siguiente, te sigue regalando caramelos… con una sonrisa muy, muy rara.`,
+      final: { titulo: "Una bici contra una furgoneta", tipo: "malo", pregunta: "¿Era buena idea perseguir la furgoneta? ¿Qué podrías haber hecho en su lugar?" }
+    }
+  }
+},
+{
+  id: "pixel",
+  titulo: "Dentro del videojuego",
+  genero: "Aventura y humor",
+  emoji: "🎮",
+  color: "#7b4bc4",
+  resumen: "Una consola misteriosa te absorbe dentro de un juego. Si la batería llega a 0 %, te quedas allí para siempre.",
+  inicio: "inicio",
+  nodos: {
+    inicio: {
+      hud: "🔋 30 %",
+      texto: `En el trastero de tu tío encuentras una consola muy rara, gris y llena de polvo: la PIXELMANÍA 3000. La enchufas a la tele y aparece un mensaje:
+
+> ¿QUIERES JUGAR… DE VERDAD?  [SÍ]  [NO]
+
+Pulsas SÍ, claro.
+
+¡ZAS! Un rayo de luz te absorbe. Cuando abres los ojos, todo está hecho de cuadraditos. Tus manos son cuadraditos. Hasta tus pensamientos parecen cuadraditos.
+
+Delante de ti hay una gallina de píxeles con gorra.
+—Hola. Soy Croqueta, tu guía. Mala noticia: si la batería de la consola llega a 0 %, te quedas aquí para siempre. Ahora mismo está al 30 %.`,
+      opciones: [["Ir por el Bosque de los Bugs", "bosque"], ["Ir directo al Castillo del Jefe Final", "castillo"]]
+    },
+    bosque: {
+      hud: "🔋 25 %",
+      texto: `El Bosque de los Bugs es muy raro: los árboles parpadean, un conejo camina hacia atrás y una nube flota boca abajo.
+
+Al final del camino hay un puente, y en el puente, un troll enorme de 8 bits.
+
+—¡ALTO! —dice con voz de robot—. Solo cruza quien acierte mi adivinanza:
+
+~ Tengo agujas y no sé coser,
+~ tengo números y no sé leer.
+
+Croqueta te mira y se encoge de alas.`,
+      opciones: [["¡Un reloj!", "puente_ok"], ["¡Un erizo!", "puente_mal"]]
+    },
+    puente_ok: {
+      hud: "🔋 10 %",
+      texto: `—¡RESPUESTA CORRECTA! —ruge el troll, y suena una musiquita de victoria—. Toma, te lo has ganado.
+
+Te da una llave dorada. Cruzas el puente corriendo y llegas a una puerta gigante con un cartel: SALIDA. Al lado hay un teclado y una pregunta en la pantalla:
+
+> SEGÚN EL DICHO, ¿CUÁNTAS VIDAS TIENE UN GATO?
+
+Croqueta da saltitos nerviosos:
+—¡Rápido, rápido, que la batería se acaba!`,
+      opciones: [["Siete", "final_siete"], ["Nueve", "final_nueve"]]
+    },
+    final_siete: {
+      hud: "🔋 3 %",
+      texto: `Escribes 7. La puerta se abre con un PLING maravilloso.
+
+Un túnel de colores te devuelve al trastero de tu tío. Vuelves a tener tu cuerpo normal, sin cuadraditos. La consola marca: BATERÍA 3 %. ¡Por los pelos!
+
+En la pantalla aparece un último mensaje: «JUEGO COMPLETADO. PUNTUACIÓN PERFECTA». Y debajo, Croqueta te dice adiós con un ala.
+
+Desde ese día, cuando alguien dice que los videojuegos no enseñan nada, tú sonríes.`,
+      final: { titulo: "Puntuación perfecta", tipo: "bueno", pregunta: "En español decimos que los gatos tienen siete vidas. ¿Conoces otros dichos o refranes con animales?" }
+    },
+    final_nueve: {
+      hud: "🔋 3 %",
+      texto: `Escribes 9. La puerta duda… hace un ruido raro… y se abre.
+
+Vuelves a casa, ¡bien! Pero algo no cuadra. Tu madre te dice:
+—Good morning, darling! Breakfast is ready!
+
+Tu perro hace «woof». La tele dice «Breaking news». ¡Has salido en la versión en inglés de tu vida! Porque en inglés, los gatos tienen nueve vidas…
+
+Bueno. Al menos este año vas a sacar un diez en Inglés.`,
+      final: { titulo: "Welcome home!", tipo: "raro", pregunta: "¿Por qué la puerta te mandó a la versión en inglés? ¿Sabes algún otro dicho que cambie de un idioma a otro?" }
+    },
+    puente_mal: {
+      hud: "🔋 15 %",
+      texto: `—¡ERROR 404! ¡RESPUESTA NO ENCONTRADA! —grita el troll.
+
+Te da un toquecito con el dedo y sales volando por encima de los árboles: ¡FIIIIUUU! Aterrizas de culo al principio del bosque.
+
+La batería ha bajado al 15 %.
+
+—Tengo una idea —dice Croqueta—. Conozco a alguien que tiene un enchufe secreto. Pero vive en una casa un poco… siniestra.`,
+      opciones: [["Volver al puente e intentarlo otra vez", "troll2"], ["Ir a la casa siniestra con Croqueta", "bruja_casa"]]
+    },
+    troll2: {
+      hud: "🔋 12 %",
+      texto: `El troll se cruza de brazos.
+—Te doy otra oportunidad. Pero esta es más difícil:
+
+~ Blanca por dentro, verde por fuera.
+~ Si quieres que te lo diga, espera.
+
+Piensas. Croqueta piensa. Hasta el conejo que anda hacia atrás se para a pensar.`,
+      opciones: [["La lechuga", "final_troll"], ["La pera", "puente_ok"]]
+    },
+    final_troll: {
+      hud: "🔋 0 %",
+      texto: `—¡ERROR 404 OTRA VEZ! —dice el troll—. Mira, me caes bien. Te quedas de ayudante.
+
+La batería llega a 0 %. La pantalla se queda negra…
+
+…y se vuelve a encender. Tu tío ha cargado la consola. Pero ahora eres un personaje más del juego: el ayudante del troll. Te pasas el día diciendo «¡ALTO! Solo cruza quien acierte mi adivinanza».
+
+Si algún día juegas a la PIXELMANÍA 3000, saluda al ayudante del troll. Se aburre bastante.`,
+      final: { titulo: "Ayudante del troll", tipo: "malo", pregunta: "¡El troll necesita adivinanzas nuevas! Inventa una para él." }
+    },
+    bruja_casa: {
+      hud: "🔋 10 %",
+      texto: `La casa es negra, tiene telarañas de píxeles y un cartel que dice:
+
+> BRUJA GLITCH. NO MOLESTAR.
+
+Llamas. Abre una señora bajita con un moño enorme y zapatillas de conejito.
+—¡Una visita! ¡Por fin! Nadie viene nunca, porque el cartel da miedo. ¿Quieres que te cargue la batería? Te lo cambio por un favor: ayúdame a ordenar mi biblioteca de hechizos, que está todo patas arriba.
+
+Croqueta te susurra al oído:
+—No sé yo si fiarme…`,
+      opciones: [["Aceptar y ayudar a la bruja", "final_bruja"], ["No fiarte y salir corriendo", "final_bateria"]]
+    },
+    final_bruja: {
+      hud: "🔋 100 %",
+      texto: `Te pasas un buen rato ordenando hechizos por orden alfabético: Abracadabra, Bocadillo Volador, Calcetín Invisible…
+
+La bruja está tan contenta que enchufa la consola a su enchufe secreto. ¡BATERÍA 100 %! Y además abre un portal en su chimenea.
+
+—Vuelve cuando quieras —dice—. Y si ves a alguien que está siempre solo, haz como yo: quítale el cartel de «no molestar».
+
+Apareces en el trastero con una manzana de píxeles en el bolsillo. Sabe a fresa.`,
+      final: { titulo: "El enchufe de la bruja", tipo: "bueno", pregunta: "La bruja estaba sola porque su cartel daba miedo. ¿Qué crees que quiere decir con «quítale el cartel de no molestar»?" }
+    },
+    final_bateria: {
+      hud: "🔋 0 %",
+      texto: `Sales corriendo. Corres por el bosque, por un desierto, por un nivel de hielo…
+
+5 %… 3 %… 1 %…
+
+Todo se vuelve negro.
+
+Cuando abres los ojos, estás en el sofá de tu casa. Tu madre tiene en la mano el enchufe de la consola.
+—¡Te he dicho mil veces que no juegues tanto! ¡Que se te van a quedar los ojos cuadrados!
+
+Te miras en el espejo. Los ojos… un poquito cuadrados sí que los tienes.`,
+      final: { titulo: "Ojos cuadrados", tipo: "raro", pregunta: "¿Cuánto tiempo crees que es razonable jugar a videojuegos al día? ¿Por qué?" }
+    },
+    castillo: {
+      hud: "🔋 20 %",
+      texto: `Vas directo al castillo. ¿Para qué perder el tiempo?
+
+En el salón del trono te espera el Jefe Final: un dragón de píxeles enorme, con una barra de vida que marca 9999. Tú tienes una espada de madera y una barra de vida que marca… 3.
+
+El dragón abre la boca. Pero en vez de fuego, le sale un suspiro.
+—Ay… otro que viene a pegarme. ¿Es que nadie viene nunca a hablar?`,
+      opciones: [["Atacar con la espada de madera", "final_gameover"], ["Bajar la espada y hablar con él", "dragon"]]
+    },
+    final_gameover: {
+      hud: "🔋 0 %",
+      texto: `Le das un espadazo al dragón. Su barra de vida baja de 9999 a… 9998.
+
+El dragón ni se mueve. Te mira con pena y estornuda. Un estornudo de dragón.
+
+> GAME OVER
+
+Apareces al principio del juego, sin espada, sin batería y con las cejas chamuscadas. Croqueta niega con la cabeza:
+—Te lo dije. Bueno, no te lo dije. Pero te lo podría haber dicho.`,
+      final: { titulo: "Game Over", tipo: "malo", pregunta: "Antes de atacar, ¿qué pistas tenías de que no era buena idea?" }
+    },
+    dragon: {
+      hud: "🔋 15 %",
+      texto: `El dragón se llama Federico. Te cuenta que lleva treinta años en el castillo y que todos los jugadores entran gritando y dando espadazos. Nadie le pregunta nunca qué tal está.
+
+—Yo lo que quiero es jugar a algo normal —dice—. Al parchís, por ejemplo. Pero no tengo con quién.
+
+Detrás de él ves el botón rojo de SALIDA. Federico está tan entretenido contándote su vida que podrías pulsarlo sin que se diera cuenta.`,
+      opciones: [["Proponerle jugar a piedra, papel o tijera", "final_amigo"], ["Pulsar el botón a escondidas", "final_tramposo"]]
+    },
+    final_amigo: {
+      hud: "🔋 100 %",
+      texto: `Jugáis a piedra, papel o tijera. Federico siempre saca piedra porque tiene las garras muy grandes. Le ganas once veces seguidas y se ríe tanto que tiembla el castillo.
+
+—Hacía siglos que no me lo pasaba tan bien —dice, secándose una lagrimita de fuego—. La salida es tuya. Y apúntate esto.
+
+Te da un papelito con un código secreto: AMIGO-FEDERICO.
+
+Cada vez que lo escribes en la consola, aparece un dragón sonriente que te saluda. Y la batería se recarga sola.`,
+      final: { titulo: "Amistad nivel dragón", tipo: "bueno", pregunta: "Todos atacaban al dragón sin conocerlo. ¿Pasa eso a veces con las personas? Pon un ejemplo." }
+    },
+    final_tramposo: {
+      hud: "🔋 5 %",
+      texto: `Pulsas el botón a escondidas. ¡ZAS! Vuelves al trastero.
+
+Has salido, sí. Pero antes de que la pantalla se apague, ves a Federico mirando el botón… y luego a ti. Con una cara de pena que no se te olvida.
+
+Desde entonces, cada vez que enciendes la consola aparece el mismo mensaje:
+
+> FEDERICO SIGUE ESPERANDO SU PARTIDA
+
+A veces, ganar no es lo mismo que hacerlo bien.`,
+      final: { titulo: "Una salida con trampa", tipo: "medio", pregunta: "Saliste del juego, pero ¿fue un buen final? ¿Qué significa «ganar no es lo mismo que hacerlo bien»?" }
+    }
+  }
+},
+{
+  id: "picos",
+  titulo: "Niebla en los Picos",
+  genero: "Supervivencia",
+  emoji: "🏔️",
+  color: "#2e8b57",
+  resumen: "En una excursión a los Lagos de Covadonga, la niebla os separa del grupo. Tus decisiones pueden salvaros… o complicarlo todo.",
+  inicio: "inicio",
+  nodos: {
+    inicio: {
+      texto: `Excursión de clase a los Lagos de Covadonga. Hace sol, las vacas pastan tranquilas y el profe no para de repetir: «¡No os separéis del grupo!».
+
+Pero de pronto Nora, tu mejor amiga, te tira de la manga:
+—¡Mira! ¡Un urogallo! ¡Casi nunca se ven!
+
+Os alejáis un poquito para hacerle una foto. Solo un poquito. El pájaro sale volando y, cuando os dais la vuelta… niebla. Una niebla tan espesa que no te ves ni los pies.
+
+El grupo ha desaparecido. Tu móvil tiene una rayita de cobertura y un 12 % de batería.`,
+      opciones: [["Quedaros quietos donde estáis y gritar", "quietos"], ["Caminar para buscar al grupo", "caminar"]]
+    },
+    quietos: {
+      texto: `—¡No nos movamos! —dices—. El guarda dijo en el autobús que, si te pierdes, lo mejor es quedarse en el mismo sitio.
+
+Gritáis «¡PROFEEEE!» varias veces. Solo os contesta el eco… y el «tolón, tolón» de una vaca invisible.
+
+Nora está nerviosa y se le ocurre una idea:
+—¡Vamos a grabar un vídeo! «Niebla total: ¿sobreviviremos?». Va a ser viral.
+
+Miras el móvil. 12 %.`,
+      opciones: [["Llamar al 112", "final_112"], ["Grabar el vídeo con Nora", "final_video"]]
+    },
+    final_112: {
+      texto: `Marcas el 112. Una voz tranquila te pregunta cómo os llamáis y dónde estabais antes de perderos. Luego te dice:
+—Lo estáis haciendo muy bien. No os mováis de ahí y apagad el móvil para ahorrar batería. Vamos a por vosotros.
+
+Os sentáis en una piedra, hombro con hombro, contando chistes malos para no pensar en el miedo.
+
+Cuarenta minutos después, entre la niebla, aparece una luz naranja: ¡los guardas del parque! Y detrás, el profe, con cara de haber envejecido diez años.
+
+—Esto ha sido de manual —dice el guarda—. Quedarse quieto y llamar: justo lo que hay que hacer.`,
+      final: { titulo: "Rescate de manual", tipo: "bueno", pregunta: "¿Por qué es importante quedarse quieto si te pierdes en la montaña? ¿Qué te preguntan cuando llamas al 112?" }
+    },
+    final_video: {
+      texto: `Grabáis un vídeo épico: música dramática, caras de miedo, Nora diciendo «si alguien ve esto… decidle a mi gato que lo quiero».
+
+El móvil hace «pi» y se apaga. 0 %.
+
+Por suerte, como no os habéis movido, el profe os encuentra dos horas después siguiendo vuestros gritos. Tenéis frío, hambre y un vídeo en el que solo se ve niebla gris.
+
+Ni un solo «me gusta». Ni siquiera del gato.`,
+      final: { titulo: "Viral en la niebla", tipo: "raro", pregunta: "¿Qué habría sido mejor hacer con la poca batería que quedaba? ¿Por qué?" }
+    },
+    caminar: {
+      texto: `—Seguro que están aquí al lado —dices—. Vamos a buscarlos.
+
+Camináis un rato largo. La niebla no se acaba nunca. Ya no sabéis si vais hacia arriba, hacia abajo o en círculos.
+
+De pronto oís dos cosas. A la izquierda, el ruido de un río. A la derecha, entre los arbustos, un gruñido… y un crujido de ramas.
+
+—¿Qué ha sido eso? —susurra Nora.`,
+      opciones: [["Ir hacia el ruido del río", "rio"], ["Mirar qué hay en los arbustos", "oso"]]
+    },
+    oso: {
+      texto: `Apartáis las ramas con cuidado y… ¡un osezno! Una cría de oso pardo, gordita y peluda, jugando a morder un palo.
+
+—¡Qué cosa más bonita! —dice Nora—. ¡Una foto, una foto, una foto!
+
+Pero tú recuerdas algo que explicó el guarda: donde hay una cría de oso, su madre está cerca. Y las mamás osas no están para bromas.`,
+      opciones: [["Alejaros despacio, sin correr y hablando bajito", "rio"], ["Acercaros un poco más para la foto", "final_osa"]]
+    },
+    final_osa: {
+      texto: `Dais un paso. Otro paso. Clic: ¡foto!
+
+Y entonces, detrás del osezno, se levanta una montaña de pelo marrón. La mamá osa. Os mira. Resopla. Da un golpe en el suelo con la pata.
+
+Os quedáis de piedra. Ella empuja a su cría con el hocico y los dos desaparecen en el bosque. Solo quería protegerla.
+
+Los guardas os encuentran una hora después, temblando. Uno de ellos mira la foto y dice:
+—Bonita foto. La más peligrosa que he visto en mi vida. Nunca, nunca os acerquéis a una cría.`,
+      final: { titulo: "La foto más peligrosa", tipo: "malo", pregunta: "¿Por qué es peligroso acercarse a la cría de un animal salvaje?" }
+    },
+    rio: {
+      texto: `Vais hacia el ruido del agua y seguís el río hacia abajo. Tu abuelo siempre dice que el agua acaba llevando a algún pueblo.
+
+Al rato, la niebla se abre un poco y veis una cabaña de piedra con humo en la chimenea. Delante hay un pastor mayor, con boina, y un perro enorme que mueve la cola.
+
+—¡Ho! ¿Y vosotros qué facéis per equí? —pregunta en asturiano.
+
+Nora te mira. Tú miras la cabaña. El río sigue bajando…`,
+      opciones: [["Contarle lo que os pasa y pedirle ayuda", "final_pastor"], ["Seguir el río sin parar", "final_lejos"]]
+    },
+    final_pastor: {
+      texto: `Le contáis todo. El pastor se llama Xuacu y conoce el monte como la palma de su mano. Avisa por radio a los guardas mientras os da un trozo de queso.
+
+—Esti quesu ye de les mios vaques —dice con orgullo.
+
+Media hora después llega el todoterreno del parque. Volvéis al autobús comiendo queso y aprendiendo palabras en asturiano.
+
+El profe, en vez de regañaros, os da un abrazo enorme. Bueno… primero os regaña. Y luego el abrazo.`,
+      final: { titulo: "Queso y rescate", tipo: "bueno", pregunta: "¿Qué palabras en asturiano aparecen en la historia? ¿Conoces alguna más?" }
+    },
+    final_lejos: {
+      texto: `Seguís y seguís el río. Pasan las horas. Se hace de noche.
+
+Por fin llegáis a un pueblo, a quince kilómetros de los lagos. Una señora os da sopa caliente y llama a la Guardia Civil.
+
+Os han estado buscando con un helicóptero, perros y cuarenta voluntarios. Salís hasta en las noticias.
+
+Estáis a salvo, que es lo importante. Pero el profe tarda una semana entera en volver a sonreír.
+—Si os hubierais quedado quietos —suspira—, os habríamos encontrado en diez minutos.`,
+      final: { titulo: "Quince kilómetros", tipo: "medio", pregunta: "Llegasteis a salvo, pero ¿qué problemas causó seguir andando sin parar?" }
+    }
+  }
+}
+];
+
+const TIPOS = {
+  bueno: { sello: "🌟", nombre: "Final feliz", color: "#2e8b57" },
+  medio: { sello: "🤔", nombre: "Final a medias", color: "#c08a00" },
+  malo:  { sello: "💥", nombre: "Final desastroso", color: "#c0392b" },
+  raro:  { sello: "🤪", nombre: "Final rarísimo", color: "#8e44ad" }
+};
+
+/* =====================================================================
+   PROGRESO (se guarda en este navegador)
+   ===================================================================== */
+const CLAVE = "elige-tu-camino-5p-v1";
+let guardado = {};
+try { guardado = JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch { guardado = {}; }
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(guardado)); } catch {} };
+const finalesDe = (h) => Object.entries(h.nodos).filter(([, n]) => n.final).map(([id, n]) => ({ id, ...n.final }));
+const encontrados = (h) => new Set(guardado[h.id] || []);
+
+/* =====================================================================
+   PANTALLAS
+   ===================================================================== */
+const app = document.getElementById("app");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let estado = null; // { h, nodo, camino: [textos de opciones elegidas] }
+let tamLetra = parseFloat(localStorage.getItem(CLAVE + "-tam")) || 1.2;
+document.documentElement.style.setProperty("--tam", tamLetra + "rem");
+
+function formatear(texto) {
+  return texto.trim().split(/\n\s*\n/).map((parrafo) => {
+    const lineas = parrafo.split("\n");
+    if (lineas.every((l) => l.startsWith(">"))) return `<p class="cartel">${lineas.map((l) => esc(l.slice(1).trim())).join("<br>")}</p>`;
+    if (lineas.every((l) => l.startsWith("~"))) return `<p class="verso">${lineas.map((l) => esc(l.slice(1).trim())).join("<br>")}</p>`;
+    return `<p>${lineas.map(esc).join("<br>")}</p>`;
+  }).join("");
+}
+
+function portada() {
+  pararVoz();
+  estado = null;
+  document.documentElement.style.setProperty("--color", "#1f6f8b");
+  app.innerHTML = `
+    <div class="envoltorio aparece">
+      <header class="cabecera">
+        <h1><span>🧭</span> Elige tu camino</h1>
+        <p>Historias en las que <b>tú</b> decides qué pasa. Cada decisión cambia el final. ¿Serás capaz de descubrirlos todos?</p>
+      </header>
+      <div class="historias">
+        ${HISTORIAS.map((h) => {
+          const fin = finalesDe(h), ya = encontrados(h);
+          return `<button class="tarjeta" style="--c:${h.color}" data-h="${h.id}">
+            <div class="portada">${h.emoji}</div>
+            <div>
+              <span class="genero">${esc(h.genero)}</span>
+              <h2>${esc(h.titulo)}</h2>
+              <p>${esc(h.resumen)}</p>
+              <div class="progreso">
+                <span class="puntos">${fin.map((f) => `<i class="${ya.has(f.id) ? "si" : ""}"></i>`).join("")}</span>
+                <span>${ya.size} de ${fin.length} finales descubiertos</span>
+              </div>
+            </div>
+          </button>`;
+        }).join("")}
+      </div>
+      <div class="pie">
+        Tu progreso se guarda en este dispositivo.
+        <button id="borrar">Borrar mi progreso</button>
+      </div>
+    </div>`;
+  app.querySelectorAll(".tarjeta").forEach((b) => b.onclick = () => empezar(HISTORIAS.find((h) => h.id === b.dataset.h)));
+  document.getElementById("borrar").onclick = () => {
+    if (confirm("¿Seguro que quieres borrar todos los finales descubiertos?")) { guardado = {}; guardar(); portada(); }
+  };
+  window.scrollTo(0, 0);
+}
+
+function empezar(h) {
+  estado = { h, nodo: h.inicio, camino: [] };
+  document.documentElement.style.setProperty("--color", h.color);
+  mostrar();
+}
+
+function mostrar() {
+  pararVoz();
+  const { h, nodo, camino } = estado;
+  const n = h.nodos[nodo];
+  let cuerpo = "";
+
+  if (n.final) {
+    const fin = finalesDe(h);
+    const ya = encontrados(h);
+    const esNuevo = !ya.has(nodo);
+    if (esNuevo) { guardado[h.id] = [...ya, nodo]; guardar(); ya.add(nodo); }
+    const t = TIPOS[n.final.tipo];
+    const todos = ya.size === fin.length;
+    cuerpo = `
+      <div class="final aparece">
+        <div class="sello">${t.sello}</div>
+        <div class="tipo" style="color:${t.color}">${t.nombre}</div>
+        <h2>${esc(n.final.titulo)}</h2>
+        ${esNuevo ? `<div class="nuevo">¡Final nuevo!</div>` : ""}
+        <div class="pensar"><b>💭 Para pensar</b>${esc(n.final.pregunta)}</div>
+        <div class="camino"><b>🧭 Tu camino</b>
+          <ol>${camino.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>
+        </div>
+        <div class="coleccion"><b>🏆 ${todos ? "¡Has descubierto TODOS los finales! 🎉" : `Finales descubiertos: ${ya.size} de ${fin.length}`}</b>
+          <ul>${fin.map((f) => ya.has(f.id)
+            ? `<li>${TIPOS[f.tipo].sello} ${esc(f.titulo)}</li>`
+            : `<li class="no">❓ ???</li>`).join("")}</ul>
+        </div>
+        <div class="acciones">
+          <button class="boton" id="otra-vez">🔁 Volver a empezar</button>
+          <button class="boton secundario" id="a-portada">📚 Elegir otra historia</button>
+        </div>
+      </div>`;
+  } else {
+    const letras = "ABC";
+    cuerpo = `
+      <div class="pregunta-eleccion aparece">¿Qué haces?</div>
+      <div class="opciones aparece">
+        ${n.opciones.map(([txt], i) => `<button class="opcion" data-i="${i}"><span class="letra">${letras[i]}</span><span>${esc(txt)}</span></button>`).join("")}
+      </div>`;
+  }
+
+  app.innerHTML = `
+    <div class="barra"><div class="dentro">
+      <button class="boton-peq" id="volver" title="Volver a las historias">← <span class="ocultable">Historias</span></button>
+      <div class="titulo">${h.emoji} ${esc(h.titulo)}</div>
+      <button class="boton-peq" id="menos" title="Letra más pequeña">A−</button>
+      <button class="boton-peq" id="mas" title="Letra más grande">A+</button>
+      <button class="boton-peq" id="voz" title="Leer en voz alta">🔊</button>
+    </div></div>
+    <div class="envoltorio">
+      <div class="paso">${n.final ? "Final" : camino.length === 0 ? "Comienza la historia" : "Decisión " + (camino.length + 1)}</div>
+      ${n.hud ? `<div class="hud aparece">${esc(n.hud)}</div>` : ""}
+      <div class="texto aparece">${formatear(n.texto)}</div>
+      ${cuerpo}
+    </div>`;
+
+  document.getElementById("volver").onclick = portada;
+  document.getElementById("menos").onclick = () => cambiarLetra(-0.1);
+  document.getElementById("mas").onclick = () => cambiarLetra(0.1);
+  document.getElementById("voz").onclick = () => leer(n);
+  app.querySelectorAll(".opcion").forEach((b) => b.onclick = () => {
+    const [txt, destino] = n.opciones[+b.dataset.i];
+    estado.camino.push(txt);
+    estado.nodo = destino;
+    mostrar();
+  });
+  const otra = document.getElementById("otra-vez");
+  if (otra) otra.onclick = () => empezar(h);
+  const ap = document.getElementById("a-portada");
+  if (ap) ap.onclick = portada;
+  window.scrollTo(0, 0);
+}
+
+function cambiarLetra(d) {
+  tamLetra = Math.min(1.8, Math.max(1, +(tamLetra + d).toFixed(2)));
+  document.documentElement.style.setProperty("--tam", tamLetra + "rem");
+  try { localStorage.setItem(CLAVE + "-tam", tamLetra); } catch {}
+}
+
+/* ---------- Lectura en voz alta ---------- */
+function pararVoz() { if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+function leer(n) {
+  if (!("speechSynthesis" in window)) { alert("Este navegador no puede leer en voz alta."); return; }
+  if (speechSynthesis.speaking) { pararVoz(); return; }
+  let t = n.texto.replace(/^[>~]\s*/gm, "").replace(/—/g, ", ");
+  if (n.opciones) t += ". ¿Qué haces? " + n.opciones.map(([o], i) => "Opción " + "ABC"[i] + ": " + o + ".").join(" ");
+  if (n.final) t += ". " + TIPOS[n.final.tipo].nombre + ": " + n.final.titulo + ".";
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = "es-ES";
+  const voz = speechSynthesis.getVoices().find((v) => v.lang === "es-ES");
+  if (voz) u.voice = voz;
+  u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+
+portada();
+</script>
+</body>
+</html>

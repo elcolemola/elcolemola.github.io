@@ -239,6 +239,76 @@
       "ruta": "archivos/todos/general/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T12:02:24.384Z",
       "tam": 112226
+    },
+    {
+      "id": "1753f0dd",
+      "curso": "1-primaria",
+      "asig": "cultura-asturiana",
+      "grupo": "",
+      "titulo": "Asturias en 3D · Mapa para explorar",
+      "ruta": "archivos/1-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
+      "fecha": "2026-12-11T18:29:06.055Z",
+      "tam": 112226
+    },
+    {
+      "id": "f008c6db",
+      "curso": "2-primaria",
+      "asig": "cultura-asturiana",
+      "grupo": "",
+      "titulo": "Asturias en 3D · Mapa para explorar",
+      "ruta": "archivos/2-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
+      "fecha": "2026-12-11T18:29:06.060Z",
+      "tam": 112226
+    },
+    {
+      "id": "1ab2f071",
+      "curso": "3-primaria",
+      "asig": "cultura-asturiana",
+      "grupo": "",
+      "titulo": "Asturias en 3D · Mapa para explorar",
+      "ruta": "archivos/3-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
+      "fecha": "2026-12-11T18:29:06.064Z",
+      "tam": 112226
+    },
+    {
+      "id": "68bdd9e5",
+      "curso": "4-primaria",
+      "asig": "cultura-asturiana",
+      "grupo": "",
+      "titulo": "Asturias en 3D · Mapa para explorar",
+      "ruta": "archivos/4-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
+      "fecha": "2026-12-11T18:29:06.067Z",
+      "tam": 112226
+    },
+    {
+      "id": "d5751c90",
+      "curso": "5-primaria",
+      "asig": "atencion-educativa",
+      "grupo": "",
+      "titulo": "Elige tu camino · Historias de 5.º",
+      "ruta": "archivos/5-primaria/atencion-educativa/elige-tu-camino/",
+      "fecha": "2026-12-11T18:27:19.194Z",
+      "tam": 42654
+    },
+    {
+      "id": "02f9a7e2",
+      "curso": "5-primaria",
+      "asig": "cultura-asturiana",
+      "grupo": "",
+      "titulo": "Asturias en 3D · Mapa para explorar",
+      "ruta": "archivos/5-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
+      "fecha": "2026-12-11T18:29:06.071Z",
+      "tam": 112226
+    },
+    {
+      "id": "4526241f",
+      "curso": "6-primaria",
+      "asig": "cultura-asturiana",
+      "grupo": "",
+      "titulo": "Asturias en 3D · Mapa para explorar",
+      "ruta": "archivos/6-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
+      "fecha": "2026-12-11T18:29:06.075Z",
+      "tam": 112226
     }
   ]
 }
