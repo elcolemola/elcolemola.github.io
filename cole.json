@@ -132,6 +132,22 @@
   "permisos": {
     "7294b16a": [
       "5-primaria/lengua-castellana-y-literatura"
+    ],
+    "9fed3dac": [
+      "5-primaria/matematicas",
+      "5-primaria/lengua-castellana-y-literatura",
+      "5-primaria/lengua-extranjera-ingles",
+      "5-primaria/ciencias-de-la-naturaleza",
+      "5-primaria/ciencias-sociales",
+      "5-primaria/educacion-artistica",
+      "5-primaria/educacion-fisica",
+      "5-primaria/educacion-en-valores-civicos-y-eticos",
+      "5-primaria/lengua-asturiana-y-literatura",
+      "5-primaria/cultura-asturiana",
+      "5-primaria/religion",
+      "5-primaria/atencion-educativa",
+      "5-primaria/tutoria-y-general",
+      "5-primaria/"
     ]
   }
 }
