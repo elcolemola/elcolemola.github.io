@@ -76,6 +76,8 @@ jobs:
               const que = v ? "cambia" : "añade";
               if (x.autor !== id || (v && v.autor !== id)) mal.push(`${que} en ${nombre} algo de otro profe («${x.titulo || x.id}»)`);
               else if (!puedeEn(permisos, x.curso, x.asig) || (v && !puedeEn(permisos, v.curso, v.asig))) mal.push(`${que} en ${nombre} algo fuera de sus materias («${x.titulo || x.id}», ${x.curso}/${x.asig || ""})`);
+              else if (x.url && !/^https?:\/\//i.test(String(x.url).trim())) mal.push(`pone un enlace que no es una web («${x.titulo || x.id}»)`);
+              else if (x.ruta && (!String(x.ruta).startsWith(`archivos/${x.curso}/`) || String(x.ruta).includes(".."))) mal.push(`pone un material fuera de su carpeta («${x.titulo || x.id}»)`);
               else if (v && !!v.destacado !== !!x.destacado) mal.push(`destaca o quita el destacado de «${x.titulo}» (solo el profe principal)`);
               else if (nombre === "materiales.json" && revisar && !x.pendiente) {
                 // Con la revisión activada: lo nuevo o lo cambiado de contenido espera al profe principal; cambiar el nombre o la carpeta, no

@@ -43,7 +43,7 @@ async function paginaSala() {
 }
 function salaError(msg) {
   document.getElementById('sala-cuenta').textContent = '';
-  document.getElementById('sala-cuerpo').innerHTML = `<div class="vacio"><span>📡</span><p>${esc(msg)}</p><p><button class="boton principal" type="button" onclick="paginaSala()">🔄 Volver a intentarlo</button></p></div>`;
+  document.getElementById('sala-cuerpo').innerHTML = `<div class="vacio"><span>📡</span><p>${esc(msg)}</p><p><button class="boton principal" type="button" data-sala-reintentar>🔄 Volver a intentarlo</button></p></div>`;
 }
 function pintarSinAcceso(estado) {
   const C = Nube.config;
@@ -59,10 +59,10 @@ function pintarSinAcceso(estado) {
           <li>En <b>Repository access</b>, añade <b>${esc(C.sala)}</b> (junto a la web) y comprueba que <b>Contents</b> está en <b>Read and write</b>. Guarda.</li>
           <li>Haz lo mismo con la llave de cada profe (las creaste tú).</li>
         </ol>
-        <p><button class="boton principal" type="button" onclick="paginaSala()">🔄 Ya está, volver a probar</button></p>
+        <p><button class="boton principal" type="button" data-sala-reintentar>🔄 Ya está, volver a probar</button></p>
       </section>`
     : `<div class="vacio"><span>🔒</span><p>Tu llave todavía no tiene acceso a la sala de profes.</p><p class="pista">Pide al profe principal que añada la sala a tu llave en GitHub. Después, vuelve a entrar.</p>
-        <p><button class="boton principal" type="button" onclick="paginaSala()">🔄 Volver a probar</button></p></div>`;
+        <p><button class="boton principal" type="button" data-sala-reintentar>🔄 Volver a probar</button></p></div>`;
 }
 
 function tarjetaDoc(d) {
@@ -122,6 +122,7 @@ function pintarSala() {
   pintarListaSala();
   activarSala();
 }
+document.addEventListener('click', (e) => { if (e.target.closest('[data-sala-reintentar]')) paginaSala(); });
 let salaVisibles = [];
 // Todos los profes pueden descargar cualquier documento de la sala (uno a uno o varios en un .zip)
 function zipSala() {

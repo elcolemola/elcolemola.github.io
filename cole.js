@@ -38,7 +38,15 @@ function tipoDe(m) {
   return t ? { tipo: t[0], icono: t[1] } : { tipo: 'Archivo', icono: '📎' };
 }
 const extDe = (m) => (m.ruta && !m.ruta.endsWith('/') ? m.ruta.split('.').pop().toLowerCase() : '');
-const hrefDe = (m) => m.url || Nube.url(m.ruta);
+// 🛡️ Seguridad: los enlaces solo pueden ser http(s) (nunca «javascript:»), y las páginas web, juegos e imágenes SVG
+// que suben los profes NUNCA se abren directamente en la web: se ven en el visor, dentro de un marco aislado (sandbox)
+// sin acceso a la sesión del profe. Así, aunque alguien suba un archivo con código malicioso, no puede robar la llave.
+const colorOk = (c, d) => (/^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : d); // solo colores #rrggbb
+const urlSegura = (u) => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '');
+const ACTIVOS = ['html', 'htm', 'xhtml', 'shtml', 'svg', 'svgz', 'xml', 'xsl', 'js', 'mjs'];
+const esActivo = (m) => !m.url && !!m.ruta && (m.ruta.endsWith('/') || ACTIVOS.includes((m.ruta.split('.').pop() || '').toLowerCase()));
+const urlDe = (m) => (m.url ? urlSegura(m.url) || '#' : Nube.url(m.ruta)); // dirección real del archivo (descargas)
+const hrefDe = (m) => (esActivo(m) ? `#/ver/${encodeURIComponent(m.id)}` : urlDe(m)); // a dónde lleva pulsar en él
 
 // ---------- ⬇️ Descargar varios a la vez (.zip, sin comprimir: vale para cualquier tipo de archivo) ----------
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -85,7 +93,7 @@ async function descargarZip(nombreZip, items) {
   toast(`✅ ${archivos.length} archivo${archivos.length === 1 ? '' : 's'} en el .zip${fallos.length ? ` (${fallos.length} no se han podido bajar)` : ''}.`);
 }
 const esArchivo = (m) => !!m.ruta && !m.ruta.endsWith('/') && !m.url;
-const archivoZip = (m) => ({ nombre: [...(m.grupo ? m.grupo.split(' › ') : []), m.ruta.split('/').pop()].join('/'), obtener: async () => { const r = await fetch(hrefDe(m), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return new Uint8Array(await r.arrayBuffer()); } });
+const archivoZip = (m) => ({ nombre: [...(m.grupo ? m.grupo.split(' › ') : []), m.ruta.split('/').pop()].join('/'), obtener: async () => { const r = await fetch(urlDe(m), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return new Uint8Array(await r.arrayBuffer()); } });
 
 // ---------- Cursos y asignaturas ----------
 const TODOS = { slug: 'todos', nombre: 'Para todos los cursos', ciclo: 'Materiales comunes', color: '#ef476f', comun: true };
@@ -351,7 +359,7 @@ function tarjeta(m, { conCurso = false, marcar = [] } = {}) {
   const id = esc(m.id);
   const ops = !Nube.isAdmin() ? '' : `<div class="mat-ops">
       ${m.pendiente && esJefe() ? `<button class="boton mini aprobar" data-aprobar="${id}" type="button">✅ Aprobar</button><button class="boton mini peligro" data-rechazar="${id}" type="button">❌ Rechazar</button>` : ''}
-      ${esArchivo(m) ? `<a class="boton mini" href="${esc(hrefDe(m))}" download="${esc(m.ruta.split('/').pop())}" title="Descargar el archivo">⬇️ Descargar</a>` : ''}
+      ${esArchivo(m) ? `<a class="boton mini" href="${esc(urlDe(m))}" download="${esc(m.ruta.split('/').pop())}" title="Descargar el archivo">⬇️ Descargar</a>` : ''}
       ${puede(m) ? `<button class="boton mini" data-editar="${id}" type="button" title="Cambiar nombre, carpeta o asignatura">✏️ Cambiar</button>` : ''}
       ${esJefe() && !m.pendiente ? `<button class="boton mini" data-destacar="${id}" type="button" title="Ponerlo el primero">${m.destacado ? '📌 Quitar' : '📌 Destacar'}</button>` : ''}
       ${puede(m) && m.ruta ? `<button class="boton mini" data-version="${id}" type="button" title="Cambiar el archivo por uno nuevo">🔄 Nueva versión</button>` : ''}
@@ -399,7 +407,7 @@ function tablon(cursoSlug) {
     ${puedo ? `<button class="boton peque" type="button" data-aviso-nuevo="${esc(cursoSlug || '')}">➕ Nuevo aviso</button>` : ''}</div>
     ${lista.length ? `<ul class="avisos">${lista.map((a, i) => {
       const c = a.curso && curso(a.curso), caducado = a.hasta && a.hasta < hoy();
-      return `<li class="aviso${caducado ? ' caducado' : ''}" style="--n:${a.color || colores[i % colores.length]};--r:${[-1.5, 1, -0.5, 1.5][i % 4]}deg">
+      return `<li class="aviso${caducado ? ' caducado' : ''}" style="--n:${colorOk(a.color, colores[i % colores.length])};--r:${[-1.5, 1, -0.5, 1.5][i % 4]}deg">
         <span class="chincheta" aria-hidden="true"></span>
         <p class="aviso-texto"><span class="aviso-emoji">${esc(a.emoji || '📣')}</span> ${enlazar(a.texto)}</p>
         <p class="aviso-pie">${c ? `Para ${esc(nombreCurso(c))}` : 'Para todo el cole'}${a.hasta ? ` · ${caducado ? 'caducó el' : 'hasta el'} ${fmtDia(a.hasta)}` : ''}</p>
@@ -555,7 +563,7 @@ const COLORES_INFO = ['#3b8fe6', '#2ec27e', '#f7c531', '#ff9f43', '#f15bb5', '#9
 function tarjetaInfo(x, i, todos) {
   const c = x.curso && curso(x.curso), admin = esJefe(), mio = Nube.isAdmin() && esMio(x), largo = (x.texto || '').length > 260 || (x.texto || '').split('\n').length > 5;
   const id = esc(x.id), pos = todos.indexOf(x);
-  return `<li class="info${largo ? ' larga' : ''}" style="--a:${x.color || COLORES_INFO[i % COLORES_INFO.length]}">
+  return `<li class="info${largo ? ' larga' : ''}" style="--a:${colorOk(x.color, COLORES_INFO[i % COLORES_INFO.length])}">
     <h3><span class="info-emoji">${esc(x.emoji || 'ℹ️')}</span> ${esc(x.titulo)}</h3>
     ${c ? `<span class="ex-curso" style="--c:${c.color}">${esc(nombreCurso(c))}</span>` : ''}
     <div class="info-texto">${enlazar(x.texto || '').replace(/\n/g, '<br>')}</div>
@@ -804,13 +812,13 @@ const tactil = () => matchMedia('(pointer: coarse)').matches;
 function abrirVisor(m) {
   visorActual = m;
   anotarVisto(m.id);
-  const { tipo, icono } = tipoDe(m), url = hrefDe(m), ext = extDe(m);
+  const { tipo, icono } = tipoDe(m), url = urlDe(m), ext = extDe(m);
   document.getElementById('visor-ico').textContent = icono;
   document.getElementById('visor-titulo').textContent = m.titulo;
   document.getElementById('visor-sub').textContent = `${tipo} · ${dondeDe(m)}${m.grupo ? ` · ${m.grupo}` : ''}`;
   $visor.style.setProperty('--m', colorDe(m));
   const $desc = document.getElementById('visor-descargar'), $abrir = document.getElementById('visor-abrir');
-  $abrir.href = url;
+  $abrir.href = url; $abrir.hidden = esActivo(m); // las webs y juegos subidos solo se abren aislados en el visor
   $desc.hidden = !m.ruta || m.ruta.endsWith('/');
   if (m.ruta) $desc.href = url, $desc.setAttribute('download', m.ruta.split('/').pop());
   const fav = document.getElementById('visor-fav');
@@ -828,7 +836,7 @@ function abrirVisor(m) {
   // Contenido
   const $c = document.getElementById('visor-cuerpo');
   const tarjetaAbrir = (texto, extra = '') => `<div class="visor-aviso"><span class="visor-grande">${icono}</span><p><b>${esc(m.titulo)}</b></p><p class="pista">${texto}</p>
-    <p class="acciones"><a class="boton principal" href="${esc(url)}" target="_blank" rel="noopener">↗ Abrir</a>${m.ruta && !m.ruta.endsWith('/') ? `<a class="boton" href="${esc(url)}" download>⬇️ Descargar</a>` : ''}</p>${extra}</div>`;
+    <p class="acciones">${esActivo(m) ? '' : `<a class="boton principal" href="${esc(url)}" target="_blank" rel="noopener">↗ Abrir</a>`}${m.ruta && !m.ruta.endsWith('/') ? `<a class="boton" href="${esc(url)}" download>⬇️ Descargar</a>` : ''}</p>${extra}</div>`;
   const yt = m.url && youtube(m.url);
   if (yt) $c.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" title="${esc(m.titulo)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
   else if (m.url) $c.innerHTML = tarjetaAbrir(`Es un enlace a otra web: <span class="enlace-url">${esc(m.url)}</span>`);
@@ -836,7 +844,7 @@ function abrirVisor(m) {
   else if (tipo === 'Imagen' && ext !== 'heic') $c.innerHTML = `<div class="visor-img"><img src="${esc(url)}" alt="${esc(m.titulo)}"></div>`;
   else if (tipo === 'Vídeo') $c.innerHTML = `<video src="${esc(url)}" controls playsinline preload="metadata"></video>`;
   else if (tipo === 'Audio') $c.innerHTML = `<div class="visor-aviso"><span class="visor-grande bailar">🎵</span><p><b>${esc(m.titulo)}</b></p><audio src="${esc(url)}" controls preload="metadata"></audio></div>`;
-  else if (tipo === 'Web' || tipo === 'Juego o app') $c.innerHTML = `<iframe src="${esc(url)}" title="${esc(m.titulo)}" allow="fullscreen; autoplay"></iframe>`;
+  else if (tipo === 'Web' || tipo === 'Juego o app') $c.innerHTML = `<iframe src="${esc(url)}" sandbox="allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock allow-downloads" title="${esc(m.titulo)}" allow="fullscreen; autoplay"></iframe>`; // aislado: sin acceso a la sesión
   else if (OFFICE.includes(ext) && !/^(localhost|127\.)/.test(location.hostname)) $c.innerHTML = `<iframe src="https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}" title="${esc(m.titulo)}"></iframe>`;
   else if (TEXTO.includes(ext)) {
     $c.innerHTML = '<div class="visor-texto"><p class="pista">Cargando…</p></div>';
@@ -1711,6 +1719,8 @@ function aplicarCole() {
 }
 
 (async function inicio() {
+  // Espera a que estén cargados todos los archivos de la web (si no, a veces se pinta antes de tener aula.js, ia.js…)
+  if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   conexion();
   try {
     COLE = await Nube.publico('cole.json');
