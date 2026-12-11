@@ -49,11 +49,12 @@ const Nube = (() => {
     const key = await crypto.subtle.importKey('pkcs8', der, { name: 'Ed25519' }, true, ['sign']);
     return { key, pub: (await crypto.subtle.exportKey('jwk', key)).x };
   }
-  const textoFirma = (padre, arbol) => `elcolemola-v1:${padre}:${arbol}`;
-  async function firmar(padre, arbol) {
+  // La sala de profes (repositorio privado) usa otro prefijo: una firma de la web no vale en la sala ni al revés
+  const textoFirma = (padre, arbol, sala = false) => `elcolemola-${sala ? 'sala-' : ''}v1:${padre}:${arbol}`;
+  async function firmar(padre, arbol, sala = false) {
     if (!sesion?.firma) throw new NubeError('Para guardar cambios tienes que entrar con tu contraseña. Sal y vuelve a entrar.', 401);
     const { key } = await claveFirma(unb64(sesion.firma));
-    return `${sesion.id}.${b64url(new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, key, enc.encode(textoFirma(padre, arbol)))))}`;
+    return `${sesion.id}.${b64url(new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, key, enc.encode(textoFirma(padre, arbol, sala)))))}`;
   }
 
   const ARREGLO = 'Arréglalo en GitHub: Settings → Personal access tokens → tu llave → Edit → en «Repository access» marca los dos repositorios (elcolemola.github.io y sala-de-profes) y en «Contents» elige «Read and write».';
@@ -139,7 +140,8 @@ const Nube = (() => {
         entries.push({ path, mode: '100644', type: 'blob', content: JSON.stringify(nuevos[path], null, 2) + '\n' });
       }
       const tree = await gh('/git/trees', { method: 'POST', body: { base_tree: snap.treeSha, tree: entries }, repo });
-      const firmado = repo === C.repo ? `${message}\n\nFirma: ${await firmar(snap.head, tree.sha)}` : message;
+      // Todo cambio lleva la firma del profe: en la web y en la sala lo comprueba un robot vigilante
+      const firmado = `${message}\n\nFirma: ${await firmar(snap.head, tree.sha, repo !== C.repo)}`;
       const c = await gh('/git/commits', { method: 'POST', body: { message: firmado, tree: tree.sha, parents: [snap.head] }, repo });
       try {
         await gh(`/git/refs/heads/${C.branch}`, { method: 'PATCH', body: { sha: c.sha, force: false }, repo });

@@ -1105,3 +1105,5 @@ label .boton.mini { margin-left: 8px; vertical-align: middle; }
 .claude-caja .boton.principal { background: #d97757; border-color: #b85a3c; }
 .claude-caja .pista { margin: 8px 0 0; }
 .claude-intro select { max-width: 100%; }
+/* Descargar varios en un .zip */
+.zip-linea { margin: 4px 0 10px; }

@@ -40,6 +40,53 @@ function tipoDe(m) {
 const extDe = (m) => (m.ruta && !m.ruta.endsWith('/') ? m.ruta.split('.').pop().toLowerCase() : '');
 const hrefDe = (m) => m.url || Nube.url(m.ruta);
 
+// ---------- ⬇️ Descargar varios a la vez (.zip, sin comprimir: vale para cualquier tipo de archivo) ----------
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function crearZip(archivos) { // [{ nombre: 'carpeta/archivo.pdf', bytes: Uint8Array }]
+  const enc = new TextEncoder(), partes = [], central = [], usados = new Set();
+  const d = new Date(), fecha = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(), hora = (d.getHours() << 11) | (d.getMinutes() << 5);
+  let off = 0;
+  for (const f of archivos) {
+    let n = f.nombre.replace(/^\/+/, ''), i = 2;
+    while (usados.has(n.toLowerCase())) n = f.nombre.replace(/(\.[^./]+)?$/, ` (${i++})$1`);
+    usados.add(n.toLowerCase());
+    const nb = enc.encode(n), crc = crc32(f.bytes), sz = f.bytes.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, hora, true); h.setUint16(12, fecha, true);
+    h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, nb.length, true);
+    partes.push(new Uint8Array(h.buffer), nb, f.bytes);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, hora, true); c.setUint16(14, fecha, true);
+    c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nb);
+    off += 30 + nb.length + sz;
+  }
+  const csz = central.reduce((n, x) => n + x.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, archivos.length, true); e.setUint16(10, archivos.length, true); e.setUint32(12, csz, true); e.setUint32(16, off, true);
+  return new Blob([...partes, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+// items: [{ nombre, obtener: async () => Uint8Array }]
+async function descargarZip(nombreZip, items) {
+  if (!items.length) return toast('No hay archivos para descargar.', true);
+  if (items.length > 300) return toast('Son demasiados archivos de una vez (máximo 300). Filtra por carpeta o tipo.', true);
+  const archivos = [], fallos = [];
+  let total = 0;
+  for (const [i, it] of items.entries()) {
+    toast(`⬇️ Preparando ${i + 1} de ${items.length}…`);
+    try { const bytes = await it.obtener(); total += bytes.length; if (total > 400 * 1048576) throw new Error('grande'); archivos.push({ nombre: it.nombre, bytes }); }
+    catch (e) { if (e.message === 'grande') return toast('Pasa de 400 MB. Descárgalo por carpetas.', true); fallos.push(it.nombre); }
+  }
+  if (!archivos.length) return toast('No se ha podido descargar ninguno.', true);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(crearZip(archivos)); a.download = `${nombreZip.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'descarga'}.zip`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 120000);
+  toast(`✅ ${archivos.length} archivo${archivos.length === 1 ? '' : 's'} en el .zip${fallos.length ? ` (${fallos.length} no se han podido bajar)` : ''}.`);
+}
+const esArchivo = (m) => !!m.ruta && !m.ruta.endsWith('/') && !m.url;
+const archivoZip = (m) => ({ nombre: [...(m.grupo ? m.grupo.split(' › ') : []), m.ruta.split('/').pop()].join('/'), obtener: async () => { const r = await fetch(hrefDe(m), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return new Uint8Array(await r.arrayBuffer()); } });
+
 // ---------- Cursos y asignaturas ----------
 const TODOS = { slug: 'todos', nombre: 'Para todos los cursos', ciclo: 'Materiales comunes', color: '#ef476f', comun: true };
 const cursos = () => [...COLE.cursos, TODOS];
@@ -304,6 +351,7 @@ function tarjeta(m, { conCurso = false, marcar = [] } = {}) {
   const id = esc(m.id);
   const ops = !Nube.isAdmin() ? '' : `<div class="mat-ops">
       ${m.pendiente && esJefe() ? `<button class="boton mini aprobar" data-aprobar="${id}" type="button">✅ Aprobar</button><button class="boton mini peligro" data-rechazar="${id}" type="button">❌ Rechazar</button>` : ''}
+      ${esArchivo(m) ? `<a class="boton mini" href="${esc(hrefDe(m))}" download="${esc(m.ruta.split('/').pop())}" title="Descargar el archivo">⬇️ Descargar</a>` : ''}
       ${puede(m) ? `<button class="boton mini" data-editar="${id}" type="button" title="Cambiar nombre, carpeta o asignatura">✏️ Cambiar</button>` : ''}
       ${esJefe() && !m.pendiente ? `<button class="boton mini" data-destacar="${id}" type="button" title="Ponerlo el primero">${m.destacado ? '📌 Quitar' : '📌 Destacar'}</button>` : ''}
       ${puede(m) && m.ruta ? `<button class="boton mini" data-version="${id}" type="button" title="Cambiar el archivo por uno nuevo">🔄 Nueva versión</button>` : ''}
@@ -698,6 +746,8 @@ function paginaCurso(c) {
   if (c.comun) activarSubida(c, null);
 }
 
+let ZIP_ASIG = null;
+document.addEventListener('click', (e) => { if (e.target.closest('[data-zip-asig]') && ZIP_ASIG) ZIP_ASIG(); });
 function paginaAsignatura(c, a) {
   marco({ titulo: `${a.carpeta} · ${nombreCurso(c)}`, color: a.color });
   migas([[nombreCurso(c), `#/${c.slug}`], [a.carpeta]]);
@@ -715,16 +765,20 @@ function paginaAsignatura(c, a) {
       <label class="orden">Ordenar <select id="orden"><option value="carpetas"${orden === 'carpetas' ? ' selected' : ''}>Por carpetas</option><option value="recientes"${orden === 'recientes' ? ' selected' : ''}>Lo más nuevo</option><option value="az"${orden === 'az' ? ' selected' : ''}>De la A a la Z</option></select></label>
     </div>` : ''}
     <div id="lista-asig"></div>`;
-  let tipo = '';
+  let tipo = '', ultimos = mats;
+  ZIP_ASIG = () => descargarZip(`${a.carpeta} - ${nombreCurso(c)}`, ultimos.filter(esArchivo).map(archivoZip));
   const pintar = () => {
     const t = norm(document.getElementById('filtrar')?.value.trim() || '');
     const ord = document.getElementById('orden')?.value || 'carpetas';
     const r = mats.filter((m) => (!tipo || tipoDe(m).tipo === tipo) && (!t || t.split(/\s+/).every((p) => norm(`${m.titulo} ${m.grupo || ''}`).includes(p))));
     const $l = document.getElementById('lista-asig');
+    ultimos = r;
+    const nZip = r.filter(esArchivo).length;
+    const zip = Nube.isAdmin() && nZip > 1 ? `<p class="acciones izq zip-linea"><button class="boton peque" type="button" data-zip-asig>⬇️ Descargar ${nZip === mats.filter(esArchivo).length ? 'todo' : `estos ${nZip}`} en un .zip</button></p>` : '';
     if (!mats.length) $l.innerHTML = vacio();
     else if (!r.length) $l.innerHTML = '<div class="vacio"><span>🤷</span><p>No hay nada que coincida.</p></div>';
-    else if (ord === 'carpetas') $l.innerHTML = listaAgrupada(r, t ? t.split(/\s+/) : []);
-    else $l.innerHTML = `<ul class="materiales">${r.sort(ord === 'az' ? (x, y) => ordenar(x.titulo, y.titulo) : (x, y) => (y.fecha || '').localeCompare(x.fecha || '')).map((m) => tarjeta(m, { marcar: t ? t.split(/\s+/) : [] })).join('')}</ul>`;
+    else if (ord === 'carpetas') $l.innerHTML = zip + listaAgrupada(r, t ? t.split(/\s+/) : []);
+    else $l.innerHTML = `${zip}<ul class="materiales">${r.sort(ord === 'az' ? (x, y) => ordenar(x.titulo, y.titulo) : (x, y) => (y.fecha || '').localeCompare(x.fecha || '')).map((m) => tarjeta(m, { marcar: t ? t.split(/\s+/) : [] })).join('')}</ul>`;
     animarEntrada($l);
   };
   document.getElementById('filtrar')?.addEventListener('input', pintar);

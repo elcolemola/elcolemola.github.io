@@ -122,6 +122,18 @@ function pintarSala() {
   pintarListaSala();
   activarSala();
 }
+let salaVisibles = [];
+// Todos los profes pueden descargar cualquier documento de la sala (uno a uno o varios en un .zip)
+function zipSala() {
+  const items = salaVisibles.flatMap((d) => {
+    const dir = d.carpeta ? `${d.carpeta}/` : '';
+    if (d.pizarra) return Array.from({ length: d.paginas || 1 }, (_, i) => ({ nombre: `${dir}${limpiarNombre(d.nombre)}${d.paginas > 1 ? ` - ${i + 1}` : ''}.png`, obtener: () => Nube.sala.archivo(`pizarras/${d.id}/pagina-${i + 1}.png`) }));
+    return [{ nombre: `${dir}${d.archivo}`, obtener: () => Nube.sala.archivo(d.ruta) }];
+  });
+  const f = salaFiltro.ver;
+  descargarZip(`Sala de profes${f.startsWith('c:') ? ` - ${f.slice(2)}` : f === 'mios' ? ' - mis documentos' : f === 'pizarras' ? ' - pizarras' : ''}`, items);
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-sala-zip]')) zipSala(); });
 function pintarListaSala() {
   const $l = document.getElementById('sala-lista');
   if (!$l) return;
@@ -131,10 +143,12 @@ function pintarListaSala() {
   docs = docs.sort(f.orden === 'az' ? (a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }) : (a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
   if (!SALA.length) { $l.innerHTML = '<div class="vacio"><span>🗄️</span><p>La sala está vacía.</p></div>'; return; }
   if (!docs.length) { $l.innerHTML = '<div class="vacio"><span>🤷</span><p>No hay nada que coincida.</p></div>'; return; }
+  salaVisibles = docs;
+  const zip = docs.length > 1 ? `<p class="acciones izq zip-linea"><button class="boton peque" type="button" data-sala-zip>⬇️ Descargar ${docs.length === SALA.length ? 'todo' : `estos ${docs.length}`} en un .zip</button></p>` : '';
   if (f.orden === 'carpetas') {
     const grupos = docs.reduce((o, d) => ((o[d.carpeta || ''] = o[d.carpeta || ''] || []).push(d), o), {});
-    $l.innerHTML = Object.keys(grupos).sort((a, b) => (!a ? 1 : !b ? -1 : a.localeCompare(b, 'es'))).map((k) => `<h2 class="seccion">${k ? '📁 ' + esc(k) : '🗂️ Sin carpeta'}</h2><ul class="docs">${grupos[k].map(tarjetaDoc).join('')}</ul>`).join('');
-  } else $l.innerHTML = `<ul class="docs">${docs.map(tarjetaDoc).join('')}</ul>`;
+    $l.innerHTML = zip + Object.keys(grupos).sort((a, b) => (!a ? 1 : !b ? -1 : a.localeCompare(b, 'es'))).map((k) => `<h2 class="seccion">${k ? '📁 ' + esc(k) : '🗂️ Sin carpeta'}</h2><ul class="docs">${grupos[k].map(tarjetaDoc).join('')}</ul>`).join('');
+  } else $l.innerHTML = `${zip}<ul class="docs">${docs.map(tarjetaDoc).join('')}</ul>`;
   animarEntrada($l);
 }
 function activarSala() {

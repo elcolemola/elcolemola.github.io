@@ -219,7 +219,7 @@ function pintarListaAC() {
         <div class="ac-cuerpo">${a.descripcion ? `<div>${enlazar(a.descripcion)}</div>` : ''}${a.materiales ? `<p><b>Materiales:</b> ${enlazar(a.materiales)}</p>` : ''}
         ${(a.etiquetas || []).length ? `<p class="chips">${a.etiquetas.map((x) => `<span class="marca">#${esc(x)}</span>`).join(' ')}</p>` : ''}
         <p class="tb-pie">Por ${esc(a.por || '')} · ${esc(fmtFecha(a.fecha))}${a.origen ? ` · copiada de ${esc(a.origen)}` : ''}</p>
-        <div class="mat-ops"><button class="boton mini" type="button" data-ac-imprimir="${esc(a.id)}">🖨️ Imprimir</button>
+        <div class="mat-ops"><button class="boton mini" type="button" data-ac-imprimir="${esc(a.id)}">🖨️ Imprimir</button><button class="boton mini" type="button" data-ac-word="${esc(a.id)}">⬇️ Word</button>
           ${a.autor !== yo().id ? `<button class="boton mini" type="button" data-ac-copiar="${esc(a.id)}">📑 Copiar a lo mío</button>` : ''}
           ${puedeZP(a) ? `<button class="boton mini" type="button" data-ac-editar="${esc(a.id)}">✏️ Cambiar</button><button class="boton mini peligro" type="button" data-ac-borrar="${esc(a.id)}">🗑️ Borrar</button>` : ''}</div></div></details></li>`; }).join('')}</ul>`
     : `<div class="vacio"><span>🧩</span><p>${AC.lista.length ? 'No hay actividades con esos filtros.' : 'Todavía no hay actividades. Guarda las que te funcionan para que las usen otros profes.'}</p></div>`;
@@ -258,6 +258,7 @@ document.addEventListener('click', async (e) => {
   else if ((b = q('[data-ac-mias]'))) { AC.mias = b.dataset.acMias === '1'; document.querySelectorAll('[data-ac-mias]').forEach((x) => x.classList.toggle('on', x === b)); pintarListaAC(); }
   else if ((b = q('[data-ac-editar]'))) editarActividad(de(b.dataset.acEditar));
   else if ((b = q('[data-ac-imprimir]'))) imprimirDoc(docActividad(de(b.dataset.acImprimir)));
+  else if ((b = q('[data-ac-word]'))) { const a = de(b.dataset.acWord); descargarWord(`Actividad - ${a.titulo}`, docActividad(a)); }
   else if ((b = q('[data-ac-copiar]'))) { const a = de(b.dataset.acCopiar); editarActividad({ ...a, id: '', origen: a.por }); }
   else if ((b = q('[data-ac-borrar]'))) {
     const a = de(b.dataset.acBorrar);
