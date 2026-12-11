@@ -628,6 +628,386 @@ Estáis a salvo, que es lo importante. Pero el profe tarda una semana entera en 
       final: { titulo: "Quince kilómetros", tipo: "medio", pregunta: "Llegasteis a salvo, pero ¿qué problemas causó seguir andando sin parar?" }
     }
   }
+},
+{
+  id: "campamento",
+  titulo: "La sombra del campamento",
+  genero: "Miedo (del bueno)",
+  emoji: "🏕️",
+  color: "#a0522d",
+  resumen: "A las tres de la mañana, una sombra con cuernos se pasea junto a tu tienda. ¿Será el Busgosu, el guardián del bosque?",
+  inicio: "inicio",
+  nodos: {
+    inicio: {
+      texto: `Segunda noche de campamento en un bosque de los Oscos. Alrededor de la hoguera, el monitor Dani cuenta la leyenda del Busgosu: mitad persona, mitad cabra, guardián del bosque.
+—Dicen que se enfada mucho con quien hace daño al monte —susurra.
+
+Todo el mundo se ríe. Tú también… un poco.
+
+A las tres de la mañana te despierta un ruido fuera de la tienda: crac, crac… ¡y un balido! Iker, tu compañero de tienda, ronca como un tractor.
+
+En la tela de la tienda, iluminada por la luna, se ve una sombra. Una sombra con cuernos.`,
+      opciones: [["Despertar a Iker", "iker"], ["Asomarte con la linterna", "asomarte"], ["Meterte en el saco y hacerte una bola", "final_saco"]]
+    },
+    final_saco: {
+      texto: `Te metes en el saco hasta las orejas y no te mueves en toda la noche. Crac, crac. Ñam, ñam. Silencio.
+
+Por la mañana, el campamento es un desastre: alguien ha abierto la caja de las chuches de todo el grupo. Hay envoltorios por todas partes… y el rastro termina justo en la puerta de tu tienda.
+
+—¿Has sido tú? —pregunta Dani, muy serio.
+
+Antes de que puedas explicarte, una cabra asoma detrás de un árbol con un regaliz rojo colgando de la boca.
+
+Nadie te castiga, pero te toca recoger todos los envoltorios. La cabra no ayuda nada.`,
+      final: { titulo: "La cabra de las chuches", tipo: "raro", pregunta: "Dani casi te culpa sin tener pruebas. ¿Es justo acusar a alguien solo por una pista? ¿Por qué?" }
+    },
+    asomarte: {
+      texto: `Abres la cremallera muy despacio y enciendes la linterna.
+
+No es el Busgosu. Es una cabra. Una cabra normal y corriente, con barba, que está masticando muy contenta… ¡la bolsa de chuches de todo el campamento!
+
+La cabra te mira. Tú miras a la cabra. Ella se da la vuelta y trota hacia el bosque con la bolsa en la boca.`,
+      opciones: [["Seguir a la cabra para recuperar las chuches", "bosque"], ["Ofrecerle una galleta para hacerte su amigo", "final_cabra"]]
+    },
+    final_cabra: {
+      texto: `Sacas una galleta de la mochila y se la ofreces. La cabra suelta la bolsa, se come la galleta… y te mira con amor verdadero.
+
+Desde ese momento no se separa de ti. Te sigue al desayuno, a la piscina y a la ducha. Se come el gorro de Dani, la lechuga de la cocina y medio mapa de la gincana.
+
+Al final de la semana viene a buscarla su dueño, un pastor del pueblo.
+—Se llama Pinta —dice—. Nunca le había caído tan bien nadie.
+
+En la foto de grupo del campamento, Pinta sale en primera fila. A tu lado, claro.`,
+      final: { titulo: "Amistad con barba", tipo: "raro", pregunta: "¿Qué cosas graciosas hace Pinta en el campamento? Inventa una más." }
+    },
+    iker: {
+      texto: `Zarandeas a Iker.
+—¿Qué pasa? ¿Ya es de día? —murmura.
+
+Le señalas la sombra con cuernos. Iker se pone blanco y se esconde detrás de ti.
+
+Os asomáis juntos: es una cabra. Una cabra de verdad, que se aleja hacia el bosque con la bolsa de chuches de todo el campamento en la boca.
+
+—¡Las chuches de todos! —dice Iker—. Hay que hacer algo.`,
+      opciones: [["Despertar a Dani, el monitor", "final_dani"], ["Seguir tú a la cabra mientras Iker vigila", "bosque"]]
+    },
+    final_dani: {
+      texto: `Despertáis a Dani, que sale en pijama de dinosaurios con una linterna enorme. Seguís a la cabra entre los árboles hasta un claro… y los tres os quedáis de piedra.
+
+Hay una furgoneta con los faros apagados. Dos hombres están tirando bolsas de basura, ruedas viejas y latas de pintura junto al arroyo.
+
+Dani se pone muy serio.
+—Quietos aquí. Esto es un delito.
+
+Hace una foto a la matrícula sin que lo vean y llama al 112. Dos días después, el campamento entero sale en el periódico: «Un grupo de campamento descubre un vertedero ilegal».
+
+—Al final el Busgosu tenía razón —dice Dani—. Alguien estaba haciendo daño al monte.`,
+      final: { titulo: "Guardianes del bosque", tipo: "bueno", pregunta: "¿Por qué fue buena idea avisar a una persona adulta? ¿Qué daño hace la basura en un río?" }
+    },
+    bosque: {
+      texto: `Sigues a la cabra entre los árboles. Las ramas crujen. Un búho te mira desde arriba.
+
+De pronto la cabra se para, y tú también. En un claro hay una furgoneta con los faros apagados. Dos hombres sacan bolsas de basura, ruedas viejas y latas de pintura, y las tiran entre los helechos, al lado del arroyo.
+
+—Venga, rápido —dice uno—, que aquí no viene nadie.
+
+La cabra, a tu lado, suelta la bolsa de chuches y te mira. Como si esperara que hicieras algo.`,
+      opciones: [["Hacerte pasar por el Busgosu", "final_busgosu"], ["Volver corriendo a avisar a Dani", "final_tarde"]]
+    },
+    final_busgosu: {
+      texto: `Te escondes detrás de un tronco y pones la voz más profunda que puedes:
+—¡¿QUIÉN… ENSUCIA… MI BOSQUE?!
+
+La cabra, que es muy oportuna, suelta un BEEEEEEE tremendo y sacude los cuernos entre las ramas. A la luz de la luna, su sombra parece gigante.
+
+Los dos hombres gritan como en una película de miedo, se suben a la furgoneta y salen derrapando. Con las prisas se les cae un papel: una factura con el nombre de su empresa.
+
+Al día siguiente, Dani se la lleva a la Guardia Civil. Los hombres tienen que pagar una multa enorme y limpiarlo todo.
+
+En el campamento nadie se cree tu historia. Pero Dani te guiña un ojo:
+—El Busgosu siempre encuentra ayudantes.`,
+      final: { titulo: "Ayudante del Busgosu", tipo: "bueno", pregunta: "El Busgosu es un personaje de la mitología asturiana. ¿Conoces otros, como el Trasgu o el Nuberu? ¿Qué hacen?" }
+    },
+    final_tarde: {
+      texto: `Corres al campamento y despiertas a Dani. Pero cuando volvéis al claro, la furgoneta ya no está.
+
+Solo queda la basura: bolsas rotas, ruedas y una lata de pintura que gotea hacia el arroyo.
+
+Por la mañana, todo el campamento se pone guantes y limpia el claro. Llenáis veinte sacos. Los culpables no aparecen, pero el arroyo vuelve a correr limpio.
+
+La cabra, que resulta ser de un pastor del pueblo, vuelve a su casa. Sin las chuches, eso sí.`,
+      final: { titulo: "Veinte sacos", tipo: "medio", pregunta: "No pillasteis a los culpables, pero ¿sirvió de algo lo que hicisteis? ¿Por qué?" }
+    }
+  }
+},
+{
+  id: "final",
+  titulo: "La gran final",
+  genero: "Deporte y juego limpio",
+  emoji: "⚽",
+  color: "#d1495b",
+  resumen: "Tu equipo juega la final del torneo contra un rival que nunca pierde. Lo difícil no va a ser solo marcar goles.",
+  inicio: "inicio",
+  nodos: {
+    inicio: {
+      texto: `Tu equipo, Los Cometas, ha llegado a la final del torneo. Enfrente estará el Atlético Bahía, que no ha perdido ni un partido en toda la temporada.
+
+En el vestuario, el entrenador, Rubén, os reúne:
+—Hoy no os pido que ganéis. Os pido que juguéis como un equipo.
+
+Entonces ves a Lucas, el portero, sentado en un rincón. Está pálido.
+—No puedo —susurra—. Me tiemblan las piernas. Si me cuelan un gol tonto, se va a reír de mí todo el cole.`,
+      opciones: [["Sentarte a su lado y animarle", "lucas"], ["Avisar a Rubén de que Lucas no está bien", "entrenador"], ["Decirle «venga, no seas exagerado»", "lucas_mal"]]
+    },
+    lucas: {
+      texto: `Te sientas a su lado.
+—¿Sabes qué? Yo también estoy de los nervios. Mi truco es respirar contando hasta cuatro: coges aire, uno, dos, tres, cuatro… y lo sueltas.
+
+Lucas lo prueba. Una vez. Dos. A la tercera, sonríe.
+—Si me cuelan uno, ¿me vas a seguir hablando?
+—Si te cuelan uno, marcamos dos —le dices.
+
+Salís al campo juntos.`,
+      opciones: [["¡A jugar!", "partido"]]
+    },
+    entrenador: {
+      texto: `Se lo cuentas a Rubén, que se sienta con Lucas y le habla un rato en voz baja.
+
+—Todo el mundo se pone nervioso —le dice—. Hasta los porteros de la tele. ¿Quieres jugar o prefieres empezar en el banquillo?
+
+Lucas se lo piensa. Luego se pone los guantes.
+—Quiero jugar.
+
+Antes de salir, te da un golpecito en el hombro.
+—Gracias por darte cuenta.`,
+      opciones: [["¡A jugar!", "partido"]]
+    },
+    lucas_mal: {
+      texto: `—Venga, no seas exagerado —le dices—. Es solo un partido.
+
+Lucas no contesta. Sale al campo mirando al suelo.
+
+En el primer minuto, un balón fácil se le escapa entre las piernas. 0-1. Se oyen risas en la grada. Lucas se queda de rodillas en la portería.
+
+Algunos compañeros le miran con cara de enfado. Tú sabes que no te portaste bien con él en el vestuario.`,
+      opciones: [["Ir a darle ánimos y pedirle perdón", "partido"], ["Gritarle que se concentre de una vez", "final_culpa"]]
+    },
+    final_culpa: {
+      texto: `—¡Concéntrate, que nos vas a hacer perder! —le gritas.
+
+Otros se suman. Lucas ya no para ni un balón. Los defensas se echan la culpa entre ellos. Nadie se pasa la pelota.
+
+El partido acaba 0-5.
+
+En el vestuario, Rubén habla muy bajito, y eso es peor que si gritara:
+—Hoy no os ha ganado el Bahía. Hoy habéis perdido vosotros solos.
+
+Nadie dice nada. Lucas recoge sus guantes y se va el primero.`,
+      final: { titulo: "Equipo roto", tipo: "malo", pregunta: "¿Qué quiere decir Rubén con «habéis perdido vosotros solos»? ¿Qué podrías haber hecho distinto?" }
+    },
+    partido: {
+      texto: `El partido es durísimo. El Bahía corre como si tuviera motores en las botas. Pero Los Cometas aguantan, y Lucas hace dos paradas increíbles.
+
+Minuto 35. Vais 1-1. Coges el balón en el centro del campo y corres hacia la portería. Un defensa se acerca… y tú te tropiezas con tus propios pies.
+
+¡PIIII! El árbitro pita penalti. Cree que te han hecho falta.
+
+La capitana del Bahía, Inés, levanta los brazos:
+—¡Pero si ni le he tocado!
+
+Tú sabes que tiene razón.`,
+      opciones: [["Decirle al árbitro que no ha sido falta", "verdad"], ["Callarte y tirar el penalti", "penalti"]]
+    },
+    verdad: {
+      texto: `—Árbitro —dices—, no ha sido falta. Me he tropezado sin que nadie me tocara.
+
+El árbitro se queda con la boca abierta. Inés también. Luego te da la mano. Desde la grada, alguien empieza a aplaudir, y al final aplaude todo el mundo.
+
+El partido sigue. Último minuto: 1-1. ¡Córner a favor!
+
+El balón rebota entre un montón de piernas y te cae a ti, lejos de la portería. Marta, tu compañera, está sola en el segundo palo, levantando la mano.`,
+      opciones: [["Chutar con todas tus fuerzas", "final_chut"], ["Pasársela a Marta", "final_pase"]]
+    },
+    final_pase: {
+      texto: `Le pasas el balón a Marta. Ella solo tiene que empujarla.
+
+¡GOOOOOL! 2-1. ¡PIIII, PIIII, PIIII! Final del partido.
+
+¡Los Cometas son campeones! Os tiráis todos encima de Marta, y Lucas llega corriendo desde la portería y se tira encima de todos.
+
+Además, la organización os da otro trofeo: el Premio al Juego Limpio, por lo del penalti.
+
+—Dos copas —dice Rubén, con los ojos brillantes—. Y la pequeña es la que más me gusta.`,
+      final: { titulo: "Campeones de verdad", tipo: "bueno", pregunta: "Rubén dice que la copa del juego limpio es la que más le gusta. ¿Por qué crees que lo dice?" }
+    },
+    final_chut: {
+      texto: `Chutas con todas tus fuerzas… y el balón sale disparado hacia las nubes. Dicen que todavía está dando vueltas por encima del polideportivo.
+
+El partido acaba 1-1 y se decide en los penaltis. El Bahía mete uno más.
+
+Perdéis la final. Pero cuando vas a recoger la medalla de subcampeón, la organización te llama otra vez: os dan el Premio al Juego Limpio.
+
+Inés se acerca:
+—Mi equipo quiere saber si el sábado jugáis un amistoso con nosotros.
+
+A veces se pierde ganando.`,
+      final: { titulo: "Perder ganando", tipo: "medio", pregunta: "Marta estaba sola. ¿Por qué crees que es importante pasar el balón? ¿Qué significa «perder ganando»?" }
+    },
+    penalti: {
+      texto: `Te callas. Colocas el balón. Coges carrerilla…
+
+¡GOL! 2-1.
+
+Diez minutos después, el árbitro pita el final. ¡Sois campeones! Todo el mundo grita y salta.
+
+Pero cuando levantáis la copa, ves a Inés llorando en el banquillo del Bahía. Y oyes a un padre de la grada:
+—Lo tengo grabado en el móvil. Se ha tropezado solo.`,
+      opciones: [["Celebrarlo como si nada", "final_copa"], ["Ir a hablar con Inés y con el árbitro", "final_confesar"]]
+    },
+    final_copa: {
+      texto: `Lo celebras como si nada. Fotos, gritos, medallas.
+
+Pero el lunes, en el cole, el vídeo del padre ha llegado a todos los grupos. Se ve clarísimo: nadie te toca. Hay quien te llama «Piscinazo».
+
+La copa está en una vitrina del pasillo. Cada vez que pasas por delante, te pesa un poco más.
+
+Lucas, que estuvo genial en la portería, ni siquiera quiere salir en la foto del periódico.`,
+      final: { titulo: "Una copa que pesa", tipo: "malo", pregunta: "¿Por qué la copa «te pesa» cada vez que pasas por delante? ¿Merecía la pena ganar así?" }
+    },
+    final_confesar: {
+      texto: `Respiras hondo y vas hacia el banquillo del Bahía.
+—Inés, tenías razón. No me tocaste. Lo siento.
+
+Luego se lo cuentas al árbitro. La organización se reúne. Diez minutos después, anuncian por megafonía:
+—Este año, la copa se compartirá. Seis meses en cada colegio.
+
+Los dos equipos levantáis la copa juntos. En la foto del periódico, Inés y tú salís en el centro.
+
+—Para el año que viene —te dice—, ganamos nosotros. Sin trampas.
+—Sin trampas —le contestas.`,
+      final: { titulo: "Una copa para dos", tipo: "bueno", pregunta: "Reconocer un error cuesta mucho. ¿Por qué crees que fue mejor hacerlo, aunque ya habíais ganado?" }
+    }
+  }
+},
+{
+  id: "castro",
+  titulo: "Viaje al castro",
+  genero: "Historia y viajes en el tiempo",
+  emoji: "⏳",
+  color: "#b8860b",
+  resumen: "Tocas una piedra antigua en el castro de Coaña y apareces hace 2000 años, entre los astures… justo cuando llegan los romanos.",
+  inicio: "inicio",
+  nodos: {
+    inicio: {
+      texto: `Excursión al castro de Coaña, un poblado de los astures de hace más de dos mil años. La guía explica que las casas eran redondas y de piedra, con tejado de paja.
+
+Tú te quedas atrás, mirando una piedra con una espiral grabada: un trisquel. La tocas con la punta de los dedos y…
+
+¡FFSSSHHH! Todo da vueltas.
+
+Cuando abres los ojos, las casas tienen tejados de paja de verdad. Huele a humo y a pan. Una gallina pasa corriendo por tus pies.
+
+Una niña con una túnica de lana te mira con los ojos como platos.
+—¿Y tú de qué tribu eres? ¿Por qué llevas esa ropa tan rara?`,
+      opciones: [["Decirle la verdad: vienes del futuro", "futuro"], ["Inventarte que vienes de un pueblo lejano", "mentira"]]
+    },
+    futuro: {
+      texto: `—Vengo del futuro —le dices—. De dentro de dos mil años.
+
+La niña se ríe tanto que se le cae el cesto. Luego ve tus zapatillas, que hacen lucecitas al pisar, y deja de reírse de golpe.
+—Por la diosa… Me llamo Aira. Mi abuela es la sabia del castro: ella sabrá qué hacer contigo. Pero ten cuidado: los romanos andan cerca, y el jefe piensa que cualquier persona extraña es una espía.
+
+Detrás de ti, la piedra del trisquel todavía brilla un poquito.`,
+      opciones: [["Ir con Aira a ver a su abuela", "aldea"], ["Tocar la piedra otra vez, rápido", "final_expres"]]
+    },
+    final_expres: {
+      texto: `—Lo siento, Aira, ¡tengo que volver! —dices, y tocas la piedra.
+
+¡FFSSSHHH!
+
+Estás otra vez en la excursión. La guía sigue explicando lo de los tejados de paja. Nadie se ha dado cuenta de nada. Han pasado… diez segundos.
+
+Nadie te cree cuando lo cuentas en el autobús. Pero esa noche, al quitarte la sudadera, cae algo del bolsillo: una brizna de paja y una pluma de gallina.
+
+¿Qué habría pasado si te hubieras quedado un poco más?`,
+      final: { titulo: "Viaje exprés", tipo: "medio", pregunta: "¿Qué cosas del castro llegaste a ver en tan poco tiempo? ¿Qué te habría gustado descubrir?" }
+    },
+    mentira: {
+      texto: `—Vengo de un pueblo muy lejano —dices—. Del otro lado de las montañas.
+
+Aira frunce el ceño y te lleva ante el jefe del castro, un hombre enorme con un collar de bronce. Te mira de arriba abajo.
+
+En ese momento, tu reloj hace «¡PI-PI! ¡PI-PI!».
+
+—¡Magia romana! —grita el jefe—. ¡Es un espía!
+
+Dos guerreros se acercan con cara de pocos amigos.`,
+      opciones: [["Contar la verdad: que vienes del futuro", "aldea"], ["Echar a correr hacia el bosque", "final_romanos"]]
+    },
+    final_romanos: {
+      texto: `Sales corriendo hacia el bosque. Corres y corres… hasta chocar con algo duro y brillante: el escudo de un soldado romano.
+
+—Vaya, vaya —dice el soldado—. Nos falta alguien para llevar agua.
+
+Te pasas el día entero subiendo cubos del río al campamento romano. Aprendes tres palabras en latín: aqua (agua), celeriter (rápido) y… otra vez aqua.
+
+Por la noche, con los brazos como fideos, te escapas hasta la piedra del trisquel y vuelves a casa.
+
+En la excursión solo han pasado cinco minutos. Pero tú tienes agujetas para una semana.`,
+      final: { titulo: "Aguador de las legiones", tipo: "malo", pregunta: "¿Por qué decir una mentira al principio complicó tanto las cosas?" }
+    },
+    aldea: {
+      texto: `La abuela de Aira, Duria, tiene el pelo blanco y unos ojos que lo ven todo. Escucha tu historia y asiente.
+—La piedra te ha traído. Solo te devolverá con la luna llena… que es esta noche.
+
+Mientras esperáis, ayudas en el castro: moléis bellotas en un molino de piedra para hacer pan, das de comer a las cabras y ves cómo el herrero fabrica una fíbula de bronce, un broche para sujetar la ropa.
+
+De repente, suena un cuerno: ¡UUUUUUH! Un vigía grita desde la muralla:
+—¡Romanos! ¡Vienen por el valle!
+
+El jefe agarra su lanza. Todo el mundo te mira: alguien del futuro debe saber qué pasa.`,
+      opciones: [["Contarles que los romanos acabarán ganando y que es mejor hablar con ellos", "final_paz"], ["Ayudar a esconder a los niños y la comida en el bosque", "final_bosque"], ["Asustar a los romanos con la linterna del móvil", "final_linterna"]]
+    },
+    final_paz: {
+      texto: `—Yo sé lo que pasa en el futuro —dices—. Los romanos acabarán mandando en toda esta tierra. Pero los castros que hablaron con ellos siguieron existiendo muchos años.
+
+El jefe se enfada. Duria, en cambio, te escucha. Al final, el castro manda mensajeros con regalos: miel, pan de bellota y pieles.
+
+Los romanos aceptan comerciar en vez de atacar. Esa noche hay fiesta en el castro, con música de gaita… bueno, de algo parecido.
+
+Con la luna llena, Aira te acompaña a la piedra.
+—No te olvides de nosotros.
+
+Ya en tu época, en el museo del castro, ves una figurita de barro muy antigua. Tiene zapatillas. Con lucecitas.`,
+      final: { titulo: "Historia de paz", tipo: "bueno", pregunta: "Enumera cosas de la vida de los astures que aparecen en la historia (casas, comida, objetos…)." }
+    },
+    final_bosque: {
+      texto: `Ayudas a llevar a los más pequeños, los sacos de bellotas y las cabras al bosque. Os escondéis en una cueva que solo conoce Duria.
+
+Los romanos llegan al castro y lo encuentran vacío. Se llevan un poco de grano, miran alrededor con cara de fastidio y se marchan.
+
+Al anochecer, Aira te regala la fíbula de bronce que viste hacer al herrero.
+—Para que te acuerdes de nosotros.
+
+Tocas la piedra con la luna llena y vuelves a la excursión. En la vitrina del museo hay una fíbula idéntica a la tuya. La guía dice: «Esta pieza es única. No existe otra igual».
+
+Tú la tienes en el bolsillo.`,
+      final: { titulo: "La fíbula de Aira", tipo: "bueno", pregunta: "¿Qué es una fíbula y para qué servía? ¿Qué objetos de hoy crees que estarán en un museo dentro de dos mil años?" }
+    },
+    final_linterna: {
+      texto: `Subes a la muralla y, cuando los romanos se acercan, enciendes la linterna del móvil y la mueves como loco… o como loca… como puedes.
+
+Los soldados se paran en seco. ¡Una luz sin fuego! Dan media vuelta y huyen gritando.
+
+Todo el castro te aplaude. El jefe se arrodilla:
+—¡Eres un ser mágico! Te quedarás con nosotros para siempre.
+
+Eso no estaba en el plan. Tienes que escaparte de noche, sin despedirte de Aira, y llegas a la piedra justo cuando la luna se esconde.
+
+Vuelves a casa. Tu móvil tiene un 1 % de batería. Y a ti te queda la pena de no haberle dicho adiós a Aira.`,
+      final: { titulo: "La luz del castro", tipo: "raro", pregunta: "Los astures pensaron que la linterna era magia. ¿Qué otros inventos de hoy les parecerían mágicos? ¿Por qué?" }
+    }
+  }
 }
 ];
 
