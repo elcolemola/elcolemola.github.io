@@ -1158,3 +1158,44 @@ body.con-visor .fiesta-cae, body.con-pizarra .fiesta-cae, body.cq-app .fiesta-ca
 .sorpresa-r summary { cursor: pointer; font-weight: 800; color: var(--enlace); padding: 8px 0; }
 @media (max-width: 600px) { .fiesta-linea { margin: 0 0 12px; font-size: .9rem; } .hero { padding-top: 18px; } }
 @media print { .fiesta-cae, .guirnalda, .fiesta-linea, .gorro { display: none !important; } }
+
+/* ===== Navidad: personajes, árbol gigante y escenas (navidad.js) ===== */
+.nv-cara { padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; pointer-events: auto; }
+.nv-cara svg { width: 100%; height: auto; display: block; overflow: visible; }
+.nv-cara.garabato { width: 104px; z-index: 2; }
+.nv-cara.g1, .nv-cara.g2 { top: 26px; width: 122px; } .nv-cara.g5 { top: 40%; left: 0; width: 88px; } .nv-cara.g6 { top: 42%; right: 0; width: 92px; }
+.nv-cara.g3 { bottom: 4px; left: 9%; } .nv-cara.g4 { bottom: 4px; right: 9%; }
+.nv-pandilla { display: none; justify-content: center; gap: 6px; margin: 0 auto 10px; max-width: 430px; }
+.nv-pandilla .nv-cara { flex: 1 1 0; min-width: 0; }
+@media (max-width: 900px) { .nv-pandilla { display: flex; } }
+.fiesta-linea .nv-verde { background: #69db7c; } .fiesta-linea .nv-rojo { background: #ff8787; }
+main > .fiesta-linea { margin: 20px 0 0; }
+.nv-arbol { scroll-margin-top: 10px; }
+.nv-arbol-txt { margin: 0 0 14px; font-weight: 700; }
+.nv-marco { max-width: calc(94vh * 1.125); margin: 0 auto; border: 4px solid var(--linea); border-radius: 28px; overflow: hidden; box-shadow: var(--sombra-grande); background: #14234a; }
+.nv-marco > svg { display: block; width: 100%; aspect-ratio: 9 / 8; font-family: var(--titulo); }
+@media (max-width: 700px) { .nv-marco > svg { aspect-ratio: auto; height: 128vw; } .nv-ancho { display: none; } }
+.nv-luz { cursor: pointer; outline: none; }
+.nv-luz:focus-visible > circle:last-of-type { stroke: #fff; stroke-width: 6; }
+.nv-luz .halo { opacity: .38; animation: nvBrillo 2.4s ease-in-out infinite; animation-delay: var(--d); }
+.nv-luz.hoy .halo { opacity: .75; animation-duration: 1s; }
+.nv-luz.hoy > circle:last-of-type { stroke: #fff; stroke-width: 5; }
+@keyframes nvBrillo { 50% { opacity: .1; } }
+.nv-estrella .halo { opacity: 0; } .nv-estrella.on .halo { opacity: .4; animation: nvBrillo 1.6s ease-in-out infinite; }
+.nv-escena { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: #fff; background: linear-gradient(#0b1030, #23336e 75%); }
+.nv-escena canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nv-cielo i { position: absolute; width: var(--t); height: var(--t); border-radius: 50%; background: #fff; opacity: .8; }
+.nv-suelo { position: absolute; left: -5%; right: -5%; bottom: 0; height: 20%; background: #f3f8ff; border-radius: 50% 50% 0 0 / 40% 40% 0 0; }
+.nv-escena.reyes .nv-suelo { background: #e2b96f; }
+.nv-trineo { position: absolute; top: 0; left: 0; width: min(560px, 86vw); z-index: 2; }
+.nv-trineo svg { display: block; width: 100%; overflow: visible; }
+.nv-regalo { position: absolute; top: 0; left: 0; z-index: 1; }
+.nv-regalo svg { display: block; width: 100%; }
+.nv-cometa { position: absolute; top: 1%; left: 50%; width: min(620px, 100vw, 55vh); margin-left: calc(min(620px, 100vw, 55vh) * -.73); overflow: visible; }
+.nv-reyes { position: absolute; left: 0; right: 0; bottom: 5%; display: flex; justify-content: center; align-items: flex-end; gap: 2vw; }
+.nv-reyes > svg { width: min(30vw, 30vh); overflow: visible; }
+.nv-texto { position: absolute; left: 50%; top: 43%; width: min(760px, 92vw); text-align: center; z-index: 3; }
+.nv-escena.reyes .nv-texto { top: 31%; } .nv-escena.reyes .nv-texto h2 { font-size: clamp(2.3rem, 6vw, 4rem); }
+.nv-texto h2 { font-size: clamp(2.5rem, 8vw, 5.4rem); margin: 0; color: #ffd43b; -webkit-text-stroke: 8px #1d1b2c; paint-order: stroke fill; }
+.nv-texto p { font-size: clamp(1.05rem, 2.6vw, 1.5rem); font-weight: 800; margin: 8px auto 16px; max-width: 34ch; text-shadow: 0 2px 6px #0b1030, 0 0 14px #0b1030; }
+@media print { .nv-arbol, .nv-pandilla, .nv-escena { display: none !important; } }

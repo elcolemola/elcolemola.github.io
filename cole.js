@@ -711,7 +711,7 @@ function portada() {
   <p class="saludo">${esc(saludo())}</p>
   <h1 class="logo-grande">${gorroFiesta()}${logo}</h1>
   <p class="subtitulo">${esc(COLE.subtitulo)}</p>
-  ${lineaFiesta()}
+  ${lineaFiesta()}${pandillaFiesta()}
   <div class="buscador"><span aria-hidden="true">🔎</span><input id="buscar" type="search" aria-label="Buscar materiales" placeholder="Busca entre ${nMat(lista().length)}…" autocomplete="off"><kbd title="Pulsa / para buscar">/</kbd></div>
   <div class="chips" role="group" aria-label="Buscar solo en un curso">
     <button type="button" class="chip${filtro ? '' : ' on'}" data-filtro="">Todos</button>
@@ -732,6 +732,7 @@ ${cs.map((c, i) => { const n = de(c.slug).length, nuevos = de(c.slug).filter(esN
   ${nuevos ? `<span class="burbuja" title="${nuevos} nuevos">${nuevos} nuevo${nuevos > 1 ? 's' : ''}</span>` : ''}
   <span class="pegatina">${nMat(n)}</span></a></li>`; }).join('')}
 </ul>
+${arbolFiesta()}
 ${tarjetaInstalar()}
 ${misFavs.length ? `<h2 class="seccion">⭐ Tus favoritos</h2><ul class="materiales">${misFavs.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
 ${vistos.length ? `<h2 class="seccion">👀 Lo que has abierto hace poco</h2><ul class="materiales">${vistos.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
@@ -781,6 +782,7 @@ function paginaCurso(c) {
       <span class="numero">${esc(c.comun ? '★' : c.nombre)}</span>
       <div class="cab-texto"><p class="antetitulo">${esc(c.ciclo || 'Materiales')}</p><h1>${esc(nombreCurso(c))}</h1><p class="cuenta">${nMat(de(c.slug).length)}</p></div>
       <div class="cab-botones">${botonCompartir()}<a class="boton peque cambiar-curso" href="#/">🔀 Otro curso</a></div></header>
+    ${lineaFiesta()}
     ${tablon(c.slug)}
     ${c.comun ? '' : tablonExamenes(c.slug)}
     ${tablonInfo(c.slug)}
@@ -1803,6 +1805,7 @@ function aplicarCole() {
   }
   const [av, ex, inf] = await Promise.all(['avisos.json', 'examenes.json', 'info.json'].map((f) => Nube.publico(f).catch(() => ({}))));
   AVISOS = av.avisos || []; EXAMENES = ex.examenes || []; INFO = inf.info || [];
+  await prepararFiesta();
   aplicarCole();
   pintarBarraProfe();
   if (Nube.isAdmin()) {
@@ -1816,6 +1819,7 @@ function aplicarCole() {
     if (mio) history.replaceState(null, '', `#/${mio.slug}`);
   }
   ruta();
+  if (typeof nvEscenaDelDia !== 'undefined' && !location.hash.startsWith('#/ver')) nvEscenaDelDia();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const habia = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then((reg) => {

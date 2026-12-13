@@ -85,6 +85,13 @@ function fiestaDe(f = diaFiesta()) {
 const fiestaActiva = () => (pref.get('decorado', true) ? fiestaDe() : null);
 
 // ---------- Decorado ----------
+// El árbol, los personajes y las escenas de Navidad van aparte (navidad.js) y solo se descargan en Navidad
+let navidadLista = null;
+function prepararFiesta() {
+  if (fiestaDe()?.id !== 'navidad') return Promise.resolve();
+  return (navidadLista ||= new Promise((ok) => { const s = document.createElement('script'); s.src = 'navidad.js'; s.onload = s.onerror = ok; document.head.append(s); }));
+}
+const enNavidad = () => fiestaActiva()?.id === 'navidad' && typeof nvArbol !== 'undefined';
 const GORRO = '<svg class="gorro" viewBox="0 0 100 80" aria-hidden="true"><path d="M12 62C16 26 42 4 78 18c8 3 12 10 12 22-10-8-16-8-20-4 4 8 6 16 6 26z" fill="#e03131" stroke="#1d1b2c" stroke-width="4" stroke-linejoin="round"/><rect x="5" y="56" width="78" height="19" rx="9.5" fill="#fff" stroke="#1d1b2c" stroke-width="4"/><circle cx="90" cy="44" r="9" fill="#fff" stroke="#1d1b2c" stroke-width="4"/></svg>';
 function aplicarFiesta() {
   document.querySelectorAll('.fiesta-cae, .guirnalda').forEach((x) => x.remove());
@@ -114,23 +121,25 @@ function aplicarFiesta() {
   }
 }
 // Trozos que usa la portada (cole.js)
-const dibujosFiesta = () => { const t = fiestaActiva(); return t && t.dibujos.map((d, i) => `<span class="garabato emo g${i + 1}" aria-hidden="true">${d}</span>`).join(''); };
+const arbolFiesta = () => (enNavidad() ? nvArbol() : '');
+const pandillaFiesta = () => (enNavidad() ? nvPandilla() : '');
+const dibujosFiesta = () => { if (enNavidad()) return nvDibujos(); const t = fiestaActiva(); return t && t.dibujos.map((d, i) => `<span class="garabato emo g${i + 1}" aria-hidden="true">${d}</span>`).join(''); };
 const gorroFiesta = () => (fiestaActiva()?.id === 'navidad' ? GORRO : '');
 function lineaFiesta() {
   const t = fiestaActiva();
   if (!t) return '';
   const [ico, txt] = t.frase(diaFiesta());
-  return `<p class="fiesta-linea"><span>${ico} ${esc(txt)}</span><button type="button" data-sorpresa>${t.id === 'navidad' ? '🎁' : '✨'} Sorpresa del día</button></p>`;
+  return `<p class="fiesta-linea"><span>${ico} ${esc(txt)}</span><button type="button" data-sorpresa>${t.id === 'navidad' ? '🎁' : '✨'} Sorpresa del día</button>${enNavidad() ? `<button type="button" class="nv-verde" data-nv-arbol>🎄 Ver el árbol</button>${nvEscenaDe() ? `<button type="button" class="nv-rojo" data-nv-escena>${NV_ESC_BOTON[nvEscenaDe()]}</button>` : ''}` : ''}</p>`;
 }
-async function abrirSorpresa() {
+async function abrirSorpresa(dia = diaFiesta()) {
   const t = fiestaActiva();
   if (!t) return;
-  const n = Math.floor(new Date(diaFiesta() + 'T12:00Z') / 864e5);
+  const n = Math.floor(new Date(dia + 'T12:00Z') / 864e5);
   const [p, r] = t.sorpresas[n % t.sorpresas.length];
   confeti();
   await dialogo({
-    title: `${t.frase(diaFiesta())[0]} Sorpresa del día`,
-    html: `<span class="sorpresa-p">${esc(p)}</span><details class="sorpresa-r"><summary>👀 ${p.startsWith('Reto') ? '¡Hecho!' : 'Ver la respuesta'}</summary>${esc(r)}</details><small>Mañana habrá otra.</small>`,
+    title: `${t.frase(dia)[0]} Sorpresa del ${dia === diaFiesta() ? 'día' : fmtDia(dia)}`,
+    html: `<span class="sorpresa-p">${esc(p)}</span><details class="sorpresa-r"><summary>👀 ${p.startsWith('Reto') ? '¡Hecho!' : 'Ver la respuesta'}</summary>${esc(r)}</details>${dia === diaFiesta() ? '<small>Mañana habrá otra.</small>' : ''}`,
     ok: 'Cerrar', sinCancelar: true,
   });
 }
