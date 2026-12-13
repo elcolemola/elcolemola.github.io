@@ -173,7 +173,8 @@ function figura(img, giro = 0) {
 }
 // Cuatro figuras acompañan al título, dos a cada lado (t: 1). Se eligen solas, sin contar las muy altas ni la que se asoma,
 // y se cambian en «Mis dibujos» con «⭐ Título».
-const delTitulo = () => misDibujos().filter((f) => f.t && !f.a).slice(0, 4);
+const figurasDeHoy = () => { const l = misDibujos(); return l.length || !enNavidad() ? l : NV_FIGURAS; };
+const delTitulo = () => figurasDeHoy().filter((f) => f.t && !f.a).slice(0, 4);
 function elegirTitulo(l) {
   let n = l.filter((f) => f.t).length;
   l.forEach((f) => { if (f.t === undefined) { f.t = n < 4 && !f.a && f.r > 0.5 ? 1 : 0; n += f.t; } });
@@ -189,7 +190,7 @@ async function prepararDibujos() { // figuras guardadas antes de que existiera e
 // Mezcla las de este dispositivo con las de la fiesta; sin ninguna propia, en Navidad salen las de la web.
 const miFigura = (f, cls = '') => `<button type="button" class="mi-figura ${cls}" data-mi-figura aria-label="Dibujo"><img src="${esc(f.s)}" alt=""></button>`;
 function figurasPagina(enPortada = true) {
-  const mias = misDibujos(), nav = enNavidad();
+  const mias = figurasDeHoy(), nav = enNavidad();
   if (!mias.length && !nav) return null;
   const propia = (f) => (cls) => miFigura(f, cls), deNavidad = (k) => (cls) => nvBoton(k, cls);
   const asoma = mias.find((f) => f.a), t = enPortada ? delTitulo() : [];

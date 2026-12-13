@@ -1,6 +1,6 @@
 // navidad.js — Personajes, árbol gigante (una luz por cada día de diciembre) y escenas: Papá Noel (25 dic),
 // fuegos artificiales (31 dic y 1 ene) y Reyes Magos (6 ene). Solo se descarga en Navidad (fiestas.js lo pide).
-// Los dibujos son propios. Para probar una escena: ?dia=2026-12-25 · ?dia=2026-12-31 · ?dia=2027-01-06
+// Para probar una escena: ?dia=2026-12-25 · ?dia=2026-12-31 · ?dia=2027-01-06
 'use strict';
 const NV_B = 'stroke="#1d1b2c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
 const nvGorro = (c = '#e03131') => `<path d="M26 46C28 16 62 0 92 20c12 8 17 20 15 34-8-9-14-11-20-10l3 6z" fill="${c}" ${NV_B}/><rect x="19" y="40" width="82" height="17" rx="8.5" fill="#fff" ${NV_B}/><circle cx="108" cy="58" r="9" fill="#fff" ${NV_B}/>`;
@@ -18,6 +18,9 @@ const NV_CARAS = {
 };
 const nvCara = (k, atr = '') => `<svg viewBox="-2 -4 124 152" aria-hidden="true" ${atr}>${NV_CARAS[k][2]}</svg>`;
 const nvBoton = (k, cls = '') => `<button type="button" class="nv-cara ${cls}" data-nv-cara="${k}" aria-label="${NV_CARAS[k][0]}" title="${NV_CARAS[k][0]}">${nvCara(k)}</button>`;
+// Figuras que ve todo el mundo en Navidad (t: junto al título, dos a cada lado; a: se asoma por la derecha).
+// Si en un dispositivo hay «Mis dibujos», allí salen esos en su lugar.
+const NV_FIGURAS = [['donald', 1], ['goofy', 1], ['mickey', 1], ['minnie', 1], ['homer'], ['pluto'], ['grinch', 0, 1]].map(([n, t = 0, a = 0]) => ({ s: `figuras/${n}.webp`, t, a }));
 const NV_TITULO = ['noel', 'reno', 'nieve', 'elfa']; // junto al título, dos a cada lado
 const NV_RESTO = ['galleta', 'pinguino', 'trasgu', 'oso'];
 
