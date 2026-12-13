@@ -497,6 +497,40 @@ const C = Cesium;
 const GEOIDE = 52;           // diferencia (m) entre el nivel del mar y el elipsoide en Asturias
 const tokenCesium = TOKEN_CESIUM || localStorage.getItem("mapaAsturias.tokenCesium") || "";
 if (tokenCesium) C.Ion.defaultAccessToken = tokenCesium;
+// Dentro del visor de «Mi cole» esta página va aislada y Cesium no acepta su token (no sabe de qué web viene):
+// se le pide a la web que haga ella esa consulta (cole.js, «permiso de Cesium»).
+if (self.origin === "null" && parent !== window) {
+  // Aislado, el navegador no arranca los «workers» de módulo de Cesium (relieve, satélite y bordes): se cargan con import()
+  const Original = window.Worker;
+  window.Worker = class extends Original {
+    constructor(url, op) {
+      let modulo = null;
+      if (op?.type === "module" && String(url).startsWith("blob:")) {
+        try { const x = new XMLHttpRequest(); x.open("GET", url, false); x.send(); modulo = x.responseText.match(/import\s*\(?\s*["'](https:[^"']+)["']/)?.[1]; } catch {}
+      }
+      if (!modulo) { super(url, op); return; }
+      super(URL.createObjectURL(new Blob([`const cola = [], guardar = (e) => { e.stopImmediatePropagation(); cola.push(e.data); };
+        addEventListener("message", guardar);
+        import(${JSON.stringify(modulo)}).then(() => { removeEventListener("message", guardar); cola.forEach((data) => dispatchEvent(new MessageEvent("message", { data }))); });`], { type: "text/javascript" })));
+    }
+  };
+  const crear = C.IonResource._createEndpointResource;
+  C.IonResource._createEndpointResource = function (...a) {
+    const r = crear.apply(this, a), id = Number(a[0]);
+    r.fetchJson = () => new Promise((ok, mal) => {
+      const n = Math.random().toString(36).slice(2);
+      const fin = setTimeout(() => { removeEventListener("message", oir); mal(new Error("La web no responde")); }, 15000);
+      function oir(e) {
+        if (e.source !== parent || e.data?.miColeCesium !== n) return;
+        clearTimeout(fin); removeEventListener("message", oir);
+        e.data.datos ? ok(e.data.datos) : mal(new Error("Cesium no da permiso"));
+      }
+      addEventListener("message", oir);
+      parent.postMessage({ miColeCesium: n, id, token: tokenCesium }, "*");
+    });
+    return r;
+  };
+}
 const CENTRO = { lng: -5.86, lat: 43.30 };
 const movil = () => innerWidth <= 760;
 const claveGoogle = CLAVE_GOOGLE || localStorage.getItem("mapaAsturias.claveGoogle") || "";

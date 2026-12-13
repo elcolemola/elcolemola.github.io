@@ -1126,3 +1126,35 @@ body:not(.es-profe):not(.portada) .profe { display: none; } /* «Soy el profe» 
   .portada .seccion { margin-top: 18px; }
 }
 @media print { .entrar-profe, .cab-botones { display: none !important; } }
+
+/* ===== Decorado según la fecha (fiestas.js) ===== */
+:root[data-fiesta="navidad"], :root[data-fiesta="invierno"] { --papel: #eef6ff; }
+:root[data-fiesta="primavera"] { --papel: #fbfff2; }
+:root[data-fiesta="otono"], :root[data-fiesta="amagüestu"], :root[data-fiesta="halloween"] { --papel: #fff5e6; }
+:root[data-fiesta="verano"] { --papel: #f0fbff; }
+:root[data-tema="noche"][data-fiesta] { --papel: #17162a; }
+.fiesta-cae { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.fiesta-cae i { position: absolute; top: -40px; font-style: normal; line-height: 1; opacity: .75; animation: nevar 20s linear infinite; }
+.fiesta-cae.nieve i { color: #8ebdf0; }
+[data-tema="noche"] .fiesta-cae.nieve i { color: #dcebff; }
+@keyframes nevar { to { transform: translate(var(--x), calc(100vh + 80px)) rotate(var(--g)); } }
+body.con-visor .fiesta-cae, body.con-pizarra .fiesta-cae, body.cq-app .fiesta-cae, body.es-profe:not(.portada) .fiesta-cae { display: none; }
+.guirnalda { display: none; }
+.portada .guirnalda { display: flex; justify-content: space-between; height: 22px; margin-bottom: -22px; overflow: hidden; pointer-events: none; }
+.guirnalda i { flex: 0 0 auto; }
+.guirnalda.luces { border-top: 3px solid #2b6b45; }
+.guirnalda.luces i { width: 10px; height: 14px; margin: 1px 14px 0; background: var(--k); border: 2px solid var(--tinta); border-radius: 40% 40% 50% 50%; animation: lucir 1.75s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes lucir { 50% { filter: brightness(1.35); box-shadow: 0 0 10px 3px var(--k); } }
+.guirnalda.banderines i, .guirnalda.asturias i { width: 26px; height: 20px; margin: 0 5px; background: var(--k); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.garabato.emo { width: auto; font-size: 56px; line-height: 1; }
+.garabato.emo.g5, .garabato.emo.g6 { font-size: 40px; }
+.logo-grande { position: relative; }
+.gorro { position: absolute; width: .62em; margin-left: -.14em; margin-top: -.1em; transform: rotate(-14deg); z-index: 1; }
+.fiesta-linea { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: center; margin: -8px 0 18px; font-weight: 800; }
+.fiesta-linea button { font: inherit; font-size: .92rem; min-height: 40px; padding: 4px 14px; cursor: pointer; color: var(--tinta); background: #f7c531; border: 2.5px solid var(--linea); border-radius: 999px; box-shadow: 3px 3px 0 var(--linea); transition: transform .12s; }
+.fiesta-linea button:hover { transform: rotate(-2deg) scale(1.05); }
+.sorpresa-p { display: block; font-size: 1.2rem; font-weight: 800; margin: 4px 0 14px; }
+.sorpresa-r { margin-bottom: 14px; font-weight: 700; }
+.sorpresa-r summary { cursor: pointer; font-weight: 800; color: var(--enlace); padding: 8px 0; }
+@media (max-width: 600px) { .fiesta-linea { margin: 0 0 12px; font-size: .9rem; } .hero { padding-top: 18px; } }
+@media print { .fiesta-cae, .guirnalda, .fiesta-linea, .gorro { display: none !important; } }

@@ -702,15 +702,16 @@ function portada() {
   const filtro = pref.get('filtro', '');
   $app.innerHTML = `
 <header class="hero">
-  <svg class="garabato g1" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5l12 30 33 3-25 21 8 33-28-18-28 18 8-33L5 38l33-3z" fill="#f7c531" stroke="#1d1b2c" stroke-width="4" stroke-linejoin="round"/></svg>
+  ${dibujosFiesta() || `<svg class="garabato g1" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5l12 30 33 3-25 21 8 33-28-18-28 18 8-33L5 38l33-3z" fill="#f7c531" stroke="#1d1b2c" stroke-width="4" stroke-linejoin="round"/></svg>
   <svg class="garabato g2" viewBox="0 0 120 40" aria-hidden="true"><path d="M4 20c12-18 22 18 34 0s22 18 34 0 22 18 34 0" fill="none" stroke="#3b8fe6" stroke-width="7" stroke-linecap="round"/></svg>
   <svg class="garabato g3" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="#2ec27e" stroke="#1d1b2c" stroke-width="5"/><circle cx="50" cy="50" r="14" fill="#fffaf0" stroke="#1d1b2c" stroke-width="5"/></svg>
   <svg class="garabato g4" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8L94 88H6z" fill="#f15bb5" stroke="#1d1b2c" stroke-width="5" stroke-linejoin="round"/></svg>
   <svg class="garabato g5" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 4v52M4 30h52" stroke="#ff6b6b" stroke-width="9" stroke-linecap="round"/></svg>
-  <svg class="garabato g6" viewBox="0 0 100 100" aria-hidden="true"><path d="M20 70c0-30 60-30 60 0" fill="none" stroke="#9b5de5" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="28" r="9" fill="#ff9f43" stroke="#1d1b2c" stroke-width="4"/></svg>
+  <svg class="garabato g6" viewBox="0 0 100 100" aria-hidden="true"><path d="M20 70c0-30 60-30 60 0" fill="none" stroke="#9b5de5" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="28" r="9" fill="#ff9f43" stroke="#1d1b2c" stroke-width="4"/></svg>`}
   <p class="saludo">${esc(saludo())}</p>
-  <h1 class="logo-grande">${logo}</h1>
+  <h1 class="logo-grande">${gorroFiesta()}${logo}</h1>
   <p class="subtitulo">${esc(COLE.subtitulo)}</p>
+  ${lineaFiesta()}
   <div class="buscador"><span aria-hidden="true">🔎</span><input id="buscar" type="search" aria-label="Buscar materiales" placeholder="Busca entre ${nMat(lista().length)}…" autocomplete="off"><kbd title="Pulsa / para buscar">/</kbd></div>
   <div class="chips" role="group" aria-label="Buscar solo en un curso">
     <button type="button" class="chip${filtro ? '' : ' on'}" data-filtro="">Todos</button>
@@ -850,6 +851,20 @@ window.addEventListener('message', (e) => {
   const datos = e.data.datos;
   if (!datos || typeof datos !== 'object' || !Object.values(datos).every((v) => typeof v === 'string') || JSON.stringify(datos).length > MAX_JUEGO) return;
   pref.set('juego-' + marco.dataset.juego, datos);
+});
+
+// Permiso de Cesium: el mapa de Asturias va aislado y Cesium solo acepta su token si viene de esta web.
+// La web hace por él esa única consulta (siempre a api.cesium.com y sin datos de la sesión) y le pasa la respuesta.
+window.addEventListener('message', async (e) => {
+  const marco = document.querySelector('#visor-cuerpo iframe[data-juego]');
+  const { miColeCesium: n, id, token } = e.data || {};
+  if (!marco || e.source !== marco.contentWindow || typeof n !== 'string' || !Number.isInteger(id) || typeof token !== 'string') return;
+  let datos = null;
+  try {
+    const r = await fetch(`https://api.cesium.com/v1/assets/${id}/endpoint?access_token=${encodeURIComponent(token)}`, { credentials: 'omit' });
+    if (r.ok) datos = await r.json();
+  } catch { /* sin conexión */ }
+  e.source.postMessage({ miColeCesium: n, datos }, '*');
 });
 
 // ---------- Visor: abrir materiales sin salir de la web ----------
@@ -1658,10 +1673,13 @@ function pintarPie() {
   document.getElementById('pie').innerHTML = `<div class="prefs">
       <button class="boton peque" type="button" id="p-tema"></button>
       <button class="boton peque" type="button" id="p-letra"></button>
+      ${fiestaDe() ? `<button class="boton peque" type="button" id="p-decorado" aria-pressed="${pref.get('decorado', true)}">${pref.get('decorado', true) ? '🎈 Quitar decoración' : `🎈 Decorar: ${esc(fiestaDe().nombre)}`}</button>` : ''}
       <button class="boton peque" type="button" id="p-instalar" hidden>📲 Instalar la app</button>
     </div>
     <p>Hecho con 💛 para clase · ${esc(COLE.subtitulo)}</p>
     ${Nube.isAdmin() ? '' : '<p><button class="entrar-profe" type="button" id="p-entrar">🔐 Soy el profe</button></p>'}`;
+  const pd = document.getElementById('p-decorado');
+  if (pd) pd.onclick = () => { pref.set('decorado', !pref.get('decorado', true)); aplicarFiesta(); pintarPie(); ruta(); };
   const pe = document.getElementById('p-entrar');
   if (pe) pe.onclick = () => entrar();
   document.getElementById('p-tema').onclick = () => { pref.set('tema', document.documentElement.dataset.tema === 'noche' ? 'dia' : 'noche'); aplicarPrefs(); };
@@ -1769,6 +1787,7 @@ window.addEventListener('hashchange', () => ruta(false));
 function aplicarCole() {
   document.querySelector('.logo').textContent = '🎒 ' + COLE.titulo;
   document.querySelector('.arcoiris').innerHTML = COLE.cursos.map((c) => `<i style="background:${c.color}"></i>`).join('');
+  aplicarFiesta();
   pintarPie();
 }
 
