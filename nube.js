@@ -105,7 +105,18 @@ const Nube = (() => {
   // listaFn: (materiales) => materiales · json: { 'avisos.json': { fn: (datos) => datos, vacio: {...} } }
   // Devuelve la lista nueva de materiales (si hay listaFn) o los JSON nuevos.
   let lastCommit = null;
+  // Las páginas y juegos públicos llevan almacen.js lo primero, para poder guardar el progreso dentro del visor
+  function conAlmacen(f) {
+    if (!f.bytes || !/^archivos\/.*\.html?$/i.test(f.path)) return f;
+    let t;
+    try { t = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(f.bytes); } catch { return f; } // otra codificación: no se toca
+    if (t.includes('/almacen.js')) return f;
+    const m = t.match(/<head\b[^>]*>/i) || t.match(/<html\b[^>]*>/i) || t.match(/<!doctype[^>]*>/i);
+    const i = m ? m.index + m[0].length : 0;
+    return { ...f, bytes: new TextEncoder().encode(`${t.slice(0, i)}<script src="/almacen.js"></script>${t.slice(i)}`) };
+  }
   async function commit({ files = [], remove = [], listaFn, json = {}, message, onProgress, repo = C.repo }) {
+    if (repo === C.repo) files = files.map(conAlmacen);
     // En la web (repositorio público) no se pone el nombre del profe: su historial lo puede ver cualquiera en GitHub.
     // Quién hizo cada cambio va en la firma (su id), y solo el profe principal lo ve con nombre, en Ajustes.
     if (sesion?.nombre && repo !== C.repo) message = `${message} (por ${sesion.nombre})`;

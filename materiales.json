@@ -8,7 +8,7 @@
       "titulo": "Ruleta de letras",
       "ruta": "archivos/5-primaria/atencion-educativa/Ruleta de letras.html",
       "fecha": "2026-11-23T07:58:24.680Z",
-      "tam": 14758
+      "tam": 14793
     },
     {
       "id": "2ce63487",
@@ -78,7 +78,7 @@
       "titulo": "Viaje por tu cuerpo",
       "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/Viaje por tu cuerpo.html",
       "fecha": "2026-11-12T23:16:51.700Z",
-      "tam": 497900
+      "tam": 497935
     },
     {
       "id": "79aef6ce",
@@ -98,7 +98,7 @@
       "titulo": "El Imperio Español - la película",
       "ruta": "archivos/5-primaria/ciencias-sociales/El Imperio Español - la película.html",
       "fecha": "2026-11-30T12:11:24.620Z",
-      "tam": 21978
+      "tam": 22013
     },
     {
       "id": "18b8e0ae",
@@ -108,7 +108,7 @@
       "titulo": "El Imperio Español por épocas",
       "ruta": "archivos/5-primaria/ciencias-sociales/El Imperio Español por épocas.pdf",
       "fecha": "2026-11-25T11:59:38.270Z",
-      "tam": 19125757
+      "tam": 4636776
     },
     {
       "id": "7d05deb0",
@@ -118,7 +118,7 @@
       "titulo": "Misión Lengua 5.º",
       "ruta": "archivos/5-primaria/lengua-castellana-y-literatura/Misión Lengua 5.º.html",
       "fecha": "2026-11-24T08:52:06.370Z",
-      "tam": 138040
+      "tam": 138075
     },
     {
       "id": "f2186b4b",
@@ -175,20 +175,20 @@
       "curso": "5-primaria",
       "asig": "matematicas",
       "grupo": "Juegos",
-      "titulo": "Duelo de geometría (versión 2)",
+      "titulo": "Duelo de geometría corto (24 retos)",
       "ruta": "archivos/5-primaria/matematicas/juegos/Duelo de geometría (versión 2).html",
       "fecha": "2026-12-03T07:43:02.450Z",
-      "tam": 42979
+      "tam": 43014
     },
     {
       "id": "ef9eadbc",
       "curso": "5-primaria",
       "asig": "matematicas",
       "grupo": "Juegos",
-      "titulo": "Duelo de geometría",
+      "titulo": "Duelo de geometría largo (48 retos)",
       "ruta": "archivos/5-primaria/matematicas/juegos/Duelo de geometría.html",
       "fecha": "2026-12-03T08:29:51.150Z",
-      "tam": 52200
+      "tam": 52235
     },
     {
       "id": "c2692cfa",
@@ -198,7 +198,7 @@
       "titulo": "Ruleta de figuras (con Plástica)",
       "ruta": "archivos/5-primaria/matematicas/juegos/Ruleta de figuras (con Plástica).html",
       "fecha": "2026-11-16T08:56:29.960Z",
-      "tam": 18620
+      "tam": 18655
     },
     {
       "id": "899b6170",
@@ -218,7 +218,7 @@
       "titulo": "Tema 4 - Las figuras geométricas",
       "ruta": "archivos/5-primaria/matematicas/Tema 4 - Las figuras geométricas.html",
       "fecha": "2026-11-12T09:37:55.000Z",
-      "tam": 281719
+      "tam": 281754
     },
     {
       "id": "8e72be8f",
@@ -228,7 +228,7 @@
       "titulo": "Carrera de la Edad Moderna",
       "ruta": "archivos/5-primaria/ciencias-sociales/carrera-edad-moderna.html",
       "fecha": "2026-12-10T10:40:31.779Z",
-      "tam": 17506
+      "tam": 17541
     },
     {
       "id": "1753f0dd",
@@ -238,7 +238,7 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/1-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.055Z",
-      "tam": 112226
+      "tam": 112261
     },
     {
       "id": "f008c6db",
@@ -248,7 +248,7 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/2-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.060Z",
-      "tam": 112226
+      "tam": 112261
     },
     {
       "id": "1ab2f071",
@@ -258,7 +258,7 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/3-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.064Z",
-      "tam": 112226
+      "tam": 112261
     },
     {
       "id": "68bdd9e5",
@@ -268,7 +268,7 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/4-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.067Z",
-      "tam": 112226
+      "tam": 112261
     },
     {
       "id": "d5751c90",
@@ -278,7 +278,7 @@
       "titulo": "Elige tu camino · Historias de 5.º",
       "ruta": "archivos/5-primaria/atencion-educativa/elige-tu-camino/",
       "fecha": "2026-12-11T18:42:25.897Z",
-      "tam": 63595
+      "tam": 63630
     },
     {
       "id": "02f9a7e2",
@@ -288,7 +288,7 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/5-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.071Z",
-      "tam": 112226
+      "tam": 112261
     },
     {
       "id": "4526241f",
@@ -298,7 +298,7 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/6-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.075Z",
-      "tam": 112226
+      "tam": 112261
     }
   ]
 }

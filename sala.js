@@ -260,7 +260,7 @@ async function abrirDoc(id) {
   else if (tipo === 'Imagen' && ext !== 'heic') $c.innerHTML = `<div class="visor-img"><img src="${url}" alt="${esc(d.nombre)}"></div>`;
   else if (tipo === 'Vídeo') $c.innerHTML = `<video src="${url}" controls playsinline></video>`;
   else if (tipo === 'Audio') $c.innerHTML = `<div class="visor-aviso"><span class="visor-grande bailar">🎵</span><p><b>${esc(d.nombre)}</b></p><audio src="${url}" controls></audio></div>`;
-  else if (tipo === 'Web') $c.innerHTML = `<iframe src="${url}" sandbox="allow-scripts allow-forms allow-popups" title="${esc(d.nombre)}"></iframe>`; // sin acceso a la sesión del profe
+  else if (tipo === 'Juego') $c.innerHTML = `<iframe src="${url}" sandbox="allow-scripts allow-forms allow-popups" title="${esc(d.nombre)}"></iframe>`; // sin acceso a la sesión del profe
   else if (TEXTO.includes(ext)) $c.innerHTML = `<div class="visor-texto"><pre>${esc(new TextDecoder().decode(bytes).slice(0, 300000))}</pre></div>`;
   else $c.innerHTML = tarjeta(OFFICE.includes(ext) ? 'Los documentos de Word, Excel y PowerPoint de la sala no se pueden ver aquí porque son privados. Descárgalo para abrirlo.' : 'Este tipo de archivo no se puede ver aquí. Descárgalo para abrirlo.');
   document.getElementById('vista-bajar2')?.addEventListener('click', () => bajarBlob(blob, d.archivo));

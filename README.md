@@ -80,6 +80,9 @@ Las soluciones y solucionarios se guardan en la sala con «_» delante, así que
 - Es una página (`index.html`, `cole.js`, `nube.js`, `cole.css`) publicada con **GitHub Pages**.
 - Cursos, asignaturas, colores e iconos: `cole.json`. Materiales: `materiales.json`. Avisos: `avisos.json`. Los archivos: `archivos/`.
 - `qr.js` hace los códigos QR; `sw.js` y `manifest.webmanifest` permiten instalarla como app.
+- **Guardado de los juegos** (`almacen.js`): los juegos se abren aislados y el navegador no les deja usar `localStorage`. Al subirlos (desde la web o el Mac) se les añade `almacen.js`, que guarda el progreso en ese dispositivo y por separado para cada juego.
+- Las herramientas del profe (`sala.js`, `profe.js`, `cuaderno.js`, `ia.js`…) solo se descargan al entrar como profe (`cargarZona` en `cole.js`).
+- La web recuerda el último curso abierto y entra directamente en él; «🔀 Otro curso» y «🎒 Mi cole» llevan a la portada.
 - Cada cambio desde la web se guarda directamente en este repositorio (una versión por cambio; se pueden recuperar en el historial).
   GitHub tarda 1–2 minutos en mostrarlo.
 - Desde el Mac también se puede subir: archivos en `Colegios/Publicar/contenido/<curso>/<asignatura>/` y doble clic en

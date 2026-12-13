@@ -24,7 +24,7 @@ const pref = {
   set: (k, v) => { try { localStorage.setItem('cole-' + k, JSON.stringify(v)); } catch { /* modo privado */ } },
 };
 const TIPOS = [
-  ['PDF', '📕', ['pdf']], ['Web', '🖥️', ['html', 'htm']], ['Imagen', '🖼️', ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'heic']],
+  ['PDF', '📕', ['pdf']], ['Juego', '🎮', ['html', 'htm']], ['Imagen', '🖼️', ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'heic']],
   ['Presentación', '📊', ['pptx', 'ppt', 'key', 'odp']], ['Documento', '📄', ['docx', 'doc', 'odt', 'txt', 'rtf', 'pages', 'md']],
   ['Hoja de cálculo', '📈', ['xlsx', 'xls', 'ods', 'csv', 'numbers']], ['Vídeo', '🎬', ['mp4', 'mov', 'webm', 'm4v']],
   ['Audio', '🎵', ['mp3', 'wav', 'm4a', 'ogg']], ['Comprimido', '📦', ['zip', 'rar', '7z']],
@@ -32,10 +32,27 @@ const TIPOS = [
 const youtube = (u) => (u || '').match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/)?.[1];
 function tipoDe(m) {
   if (m.url) return youtube(m.url) ? { tipo: 'Vídeo', icono: '▶️' } : { tipo: 'Enlace', icono: '🔗' };
-  if (m.ruta.endsWith('/')) return { tipo: 'Juego o app', icono: '🚀' };
+  if (m.ruta.endsWith('/')) return { tipo: 'Juego', icono: '🎮' };
   const ext = m.ruta.split('.').pop().toLowerCase();
   const t = TIPOS.find(([, , e]) => e.includes(ext));
   return t ? { tipo: t[0], icono: t[1] } : { tipo: 'Archivo', icono: '📎' };
+}
+// El mismo material puesto en varios cursos sale una sola vez (el de tu curso, si lo tiene) y dice en cuáles está
+function sinRepetir(mats) {
+  const grupos = new Map();
+  for (const m of mats) {
+    const k = [norm(m.titulo), m.asig || '', tipoDe(m).tipo].join('|');
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(m);
+  }
+  const mio = pref.get('mi-curso', '');
+  return [...grupos.values()].map((g) => {
+    const cs = COLE.cursos.filter((c) => g.some((m) => m.curso === c.slug));
+    const m = g.find((x) => x.curso === mio) || g[0];
+    if (cs.length < 2) return { m };
+    const a = m.asig && asignatura(m.asig);
+    return { m, donde: [cs.length === COLE.cursos.length ? 'Todos los cursos' : cs.map((c) => c.nombre).join(', '), a && a.carpeta].filter(Boolean).join(' · ') };
+  });
 }
 const extDe = (m) => (m.ruta && !m.ruta.endsWith('/') ? m.ruta.split('.').pop().toLowerCase() : '');
 // 🛡️ Seguridad: los enlaces solo pueden ser http(s) (nunca «javascript:»), y las páginas web, juegos e imágenes SVG
@@ -287,10 +304,24 @@ async function cargarFresco() {
     Nube.leer('examenes.json', { examenes: EXAMENES }), Nube.leer('info.json', { info: INFO })]);
   LISTA = l; COLE = c; AVISOS = a.avisos || []; EXAMENES = ex.examenes || []; INFO = inf.info || [];
 }
+// Las herramientas del profe solo se descargan al entrar como profe: así la web abre antes a los alumnos
+const ZONA_SCRIPTS = ['sala.js', 'pizarra.js', 'profe.js', 'preparar.js', 'generar.js', 'aula.js', 'cuaderno.js', 'ia.js'];
+let zonaLista = null;
+function cargarZona() {
+  zonaLista ||= Promise.all(ZONA_SCRIPTS.map((src) => new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = false; // en este orden
+    s.onload = ok; s.onerror = () => mal(new Error('No se han podido cargar las herramientas del profe. Revisa la conexión y recarga la página.'));
+    document.head.append(s);
+  })));
+  return zonaLista;
+}
 async function alEntrar(silencioso) {
+  try { await cargarZona(); } catch (e) { toast(e.message, true); }
   if (typeof zpEstado !== 'undefined') zpEstado = null;
   try { await cargarFresco(); } catch { /* se queda lo publicado */ }
   pintarBarraProfe();
+  pintarPie();
   if (!silencioso) toast(esJefe() ? `¡Hola, ${yo().nombre}! Tienes el control de toda la web.` : `¡Hola, ${yo().nombre}! Ya puedes subir cosas${revisar() ? ' (el profe principal las revisará antes de publicarlas)' : ''}.`);
   ruta();
   return true;
@@ -312,6 +343,7 @@ async function elegirContrasena(primera = false) {
 function salir(caducada = false) {
   Nube.logout();
   pintarBarraProfe();
+  pintarPie();
   toast(caducada ? 'Tu acceso ha caducado. Vuelve a entrar.' : 'Has salido del modo profe.', caducada);
   if (location.hash.startsWith('#/ajustes')) location.hash = '#/'; else ruta();
 }
@@ -330,7 +362,7 @@ function pintarBarraProfe() {
     document.getElementById('salir').onclick = () => salir();
     document.getElementById('cambiar-pw').onclick = async () => { if (await elegirContrasena()) toast('Contraseña cambiada. La anterior ya no sirve.'); };
   } else {
-    $b.innerHTML = '<button class="boton peque" id="entrar" type="button">🔐 Soy el profe</button>';
+    $b.innerHTML = '<button class="entrar-profe" id="entrar" type="button">🔐 Soy el profe</button>';
     document.getElementById('entrar').onclick = () => entrar();
   }
 }
@@ -352,7 +384,7 @@ function anotarVisto(id) {
 const porIds = (ids) => ids.map((id) => lista().find((m) => m.id === id)).filter(Boolean);
 
 // ---------- Plantillas ----------
-function tarjeta(m, { conCurso = false, marcar = [] } = {}) {
+function tarjeta(m, { conCurso = false, marcar = [], donde = '' } = {}) {
   const { tipo, icono } = tipoDe(m);
   let titulo = esc(m.titulo);
   for (const p of marcar) if (p) titulo = titulo.replace(new RegExp(`(${p.replace(/[\\\]^-]/g, '').split('').map((ch) => `[${ch}${ch.toUpperCase()}${{ a: 'áÁ', e: 'éÉ', i: 'íÍ', o: 'óÓ', u: 'úüÚÜ', n: 'ñÑ' }[ch] || ''}]`).join('')})`, 'g'), '<mark>$1</mark>');
@@ -368,7 +400,7 @@ function tarjeta(m, { conCurso = false, marcar = [] } = {}) {
   const fav = esFav(m.id);
   return `<li><a class="material${m.destacado ? ' destacado' : ''}${m.pendiente ? ' pendiente' : ''}" href="${esc(hrefDe(m))}" data-id="${esc(m.id)}" target="_blank" rel="noopener" style="--m:${colorDe(m)}">
     <span class="ico">${icono}</span>
-    <span class="txt"><strong>${titulo}</strong><small>${esc(tipo)}${conCurso ? ` · ${esc(dondeDe(m))}` : ''}${m.fecha ? ` · ${fmtFecha(m.fecha)}` : ''}${quien}</small></span>
+    <span class="txt"><strong>${titulo}</strong><small>${esc(tipo)}${conCurso ? ` · ${esc(donde || dondeDe(m))}` : ''}${m.fecha ? ` · ${fmtFecha(m.fecha)}` : ''}${quien}</small></span>
     ${m.pendiente ? '<span class="etiqueta espera">⏳ Por revisar</span>' : m.destacado ? '<span class="etiqueta pin">📌</span>' : esNuevo(m) ? '<span class="etiqueta nuevo">¡Nuevo!</span>' : ''}
     <span class="flecha" aria-hidden="true">→</span></a>
     <button class="fav${fav ? ' on' : ''}" type="button" data-fav="${esc(m.id)}" aria-pressed="${fav}" aria-label="Favorito: ${esc(m.titulo)}" title="Guardar en favoritos">★</button>${ops}</li>`;
@@ -665,7 +697,7 @@ function portada() {
   migas([]);
   const cs = cursos();
   const logo = [...COLE.titulo].map((ch, i) => (ch === ' ' ? ' ' : `<span style="color:${COLE.cursos[i % COLE.cursos.length].color};--r:${(i % 2 ? 1 : -1) * (2 + (i % 3) * 2)}deg;--d:${i * 0.07}s">${esc(ch)}</span>`)).join('');
-  const recientes = lista().filter((m) => !m.pendiente).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).slice(0, 8);
+  const recientes = sinRepetir(lista().filter((m) => !m.pendiente).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))).slice(0, 8);
   const misFavs = porIds(favs()), vistos = porIds(pref.get('vistos', [])).slice(0, 4);
   const filtro = pref.get('filtro', '');
   $app.innerHTML = `
@@ -687,7 +719,6 @@ function portada() {
 </header>
 <section id="resultados" hidden aria-live="polite"><h2 class="seccion" id="res-titulo">Resultados</h2><ul class="materiales" id="lista"></ul><div class="vacio" id="nada" hidden><span>🤷</span><p>No hay nada que coincida.</p><p class="pista">Prueba con otra palabra o busca en todos los cursos.</p></div></section>
 <div id="inicio">
-${tarjetaInstalar()}
 ${tablon('')}
 ${tablonExamenes('', '', { limite: 6 })}
 ${tablonInfo('')}
@@ -700,9 +731,10 @@ ${cs.map((c, i) => { const n = de(c.slug).length, nuevos = de(c.slug).filter(esN
   ${nuevos ? `<span class="burbuja" title="${nuevos} nuevos">${nuevos} nuevo${nuevos > 1 ? 's' : ''}</span>` : ''}
   <span class="pegatina">${nMat(n)}</span></a></li>`; }).join('')}
 </ul>
+${tarjetaInstalar()}
 ${misFavs.length ? `<h2 class="seccion">⭐ Tus favoritos</h2><ul class="materiales">${misFavs.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
 ${vistos.length ? `<h2 class="seccion">👀 Lo que has abierto hace poco</h2><ul class="materiales">${vistos.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
-${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><ul class="materiales">${recientes.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
+${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><ul class="materiales">${recientes.map(({ m, donde }) => tarjeta(m, { conCurso: true, donde })).join('')}</ul>` : ''}
 </div>`;
   const q = document.getElementById('buscar');
   let filtroActual = filtro;
@@ -724,6 +756,7 @@ ${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><u
     animarEntrada(document.getElementById('lista'));
   };
   q.addEventListener('input', buscar);
+  q.addEventListener('focus', () => $app.querySelector('.hero')?.classList.add('buscando'), { once: true }); // en el móvil, los filtros salen al buscar
   $app.querySelectorAll('[data-filtro]').forEach((b) => (b.onclick = () => {
     filtroActual = b.dataset.filtro;
     pref.set('filtro', filtroActual);
@@ -735,7 +768,10 @@ ${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><u
 }
 
 function botonCompartir() { return '<button class="boton peque compartir" type="button" data-compartir-pagina>🔗 Compartir</button>'; }
+// Recuerda el último curso abierto: la próxima vez la web se abre directamente en él (ver «inicio»)
+const recordarCurso = (c) => { if (!c.comun && !Nube.isAdmin()) pref.set('mi-curso', c.slug); };
 function paginaCurso(c) {
+  recordarCurso(c);
   marco({ titulo: nombreCurso(c), color: c.color });
   migas([[nombreCurso(c)]]);
   const asigs = asignaturasDe(c);
@@ -743,7 +779,7 @@ function paginaCurso(c) {
   $app.innerHTML = `<header class="cabecera curso" style="--c:${c.color}">
       <span class="numero">${esc(c.comun ? '★' : c.nombre)}</span>
       <div class="cab-texto"><p class="antetitulo">${esc(c.ciclo || 'Materiales')}</p><h1>${esc(nombreCurso(c))}</h1><p class="cuenta">${nMat(de(c.slug).length)}</p></div>
-      ${botonCompartir()}</header>
+      <div class="cab-botones">${botonCompartir()}<a class="boton peque cambiar-curso" href="#/">🔀 Otro curso</a></div></header>
     ${tablon(c.slug)}
     ${c.comun ? '' : tablonExamenes(c.slug)}
     ${tablonInfo(c.slug)}
@@ -757,6 +793,7 @@ function paginaCurso(c) {
 let ZIP_ASIG = null;
 document.addEventListener('click', (e) => { if (e.target.closest('[data-zip-asig]') && ZIP_ASIG) ZIP_ASIG(); });
 function paginaAsignatura(c, a) {
+  recordarCurso(c);
   marco({ titulo: `${a.carpeta} · ${nombreCurso(c)}`, color: a.color });
   migas([[nombreCurso(c), `#/${c.slug}`], [a.carpeta]]);
   const mats = de(c.slug, a.slug);
@@ -802,6 +839,19 @@ function noEncontrado() {
   $app.innerHTML = '<div class="vacio grande"><span>🧭</span><p>Esta página no existe (o el material se ha quitado).</p><p><a class="boton principal" href="#/">🏠 Volver a la portada</a></p></div>';
 }
 
+// ---------- Guardado de los juegos ----------
+// Los juegos se abren aislados y no pueden usar localStorage. almacen.js les da uno propio: recibe lo guardado en el
+// nombre del marco y avisa aquí de los cambios. Cada juego solo ve lo suyo, y solo se guarda en este dispositivo.
+const MARCA_JUEGO = 'mi-cole-juego:', MAX_JUEGO = 300000;
+const nombreMarco = (m) => MARCA_JUEGO + JSON.stringify(pref.get('juego-' + m.id, {}));
+window.addEventListener('message', (e) => {
+  const marco = document.querySelector('#visor-cuerpo iframe[data-juego]');
+  if (!marco || e.source !== marco.contentWindow || e.data?.miColeJuego !== 1) return;
+  const datos = e.data.datos;
+  if (!datos || typeof datos !== 'object' || !Object.values(datos).every((v) => typeof v === 'string') || JSON.stringify(datos).length > MAX_JUEGO) return;
+  pref.set('juego-' + marco.dataset.juego, datos);
+});
+
 // ---------- Visor: abrir materiales sin salir de la web ----------
 const $visor = document.getElementById('visor');
 let visorDesde = null;   // página desde la que se abrió (para volver con «atrás»)
@@ -844,7 +894,7 @@ function abrirVisor(m) {
   else if (tipo === 'Imagen' && ext !== 'heic') $c.innerHTML = `<div class="visor-img"><img src="${esc(url)}" alt="${esc(m.titulo)}"></div>`;
   else if (tipo === 'Vídeo') $c.innerHTML = `<video src="${esc(url)}" controls playsinline preload="metadata"></video>`;
   else if (tipo === 'Audio') $c.innerHTML = `<div class="visor-aviso"><span class="visor-grande bailar">🎵</span><p><b>${esc(m.titulo)}</b></p><audio src="${esc(url)}" controls preload="metadata"></audio></div>`;
-  else if (tipo === 'Web' || tipo === 'Juego o app') $c.innerHTML = `<iframe src="${esc(url)}" sandbox="allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock allow-downloads" title="${esc(m.titulo)}" allow="fullscreen; autoplay"></iframe>`; // aislado: sin acceso a la sesión
+  else if (tipo === 'Juego') $c.innerHTML = `<iframe src="${esc(url)}" name="${esc(nombreMarco(m))}" data-juego="${esc(m.id)}" sandbox="allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock allow-downloads" title="${esc(m.titulo)}" allow="fullscreen; autoplay"></iframe>`; // aislado: sin acceso a la sesión
   else if (OFFICE.includes(ext) && !/^(localhost|127\.)/.test(location.hostname)) $c.innerHTML = `<iframe src="https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}" title="${esc(m.titulo)}"></iframe>`;
   else if (TEXTO.includes(ext)) {
     $c.innerHTML = '<div class="visor-texto"><p class="pista">Cargando…</p></div>';
@@ -1610,7 +1660,10 @@ function pintarPie() {
       <button class="boton peque" type="button" id="p-letra"></button>
       <button class="boton peque" type="button" id="p-instalar" hidden>📲 Instalar la app</button>
     </div>
-    <p>Hecho con 💛 para clase · ${esc(COLE.subtitulo)}</p>`;
+    <p>Hecho con 💛 para clase · ${esc(COLE.subtitulo)}</p>
+    ${Nube.isAdmin() ? '' : '<p><button class="entrar-profe" type="button" id="p-entrar">🔐 Soy el profe</button></p>'}`;
+  const pe = document.getElementById('p-entrar');
+  if (pe) pe.onclick = () => entrar();
   document.getElementById('p-tema').onclick = () => { pref.set('tema', document.documentElement.dataset.tema === 'noche' ? 'dia' : 'noche'); aplicarPrefs(); };
   document.getElementById('p-letra').onclick = () => { pref.set('letra', !pref.get('letra', false)); aplicarPrefs(); };
   const bi = document.getElementById('p-instalar');
@@ -1692,15 +1745,16 @@ function pintarPagina([cs, as], forzar) {
   const clave = [cs, as].filter(Boolean).join('/');
   if (!forzar && paginaPintada === clave) return;
   if (Nube.isAdmin()) pintarBarraProfe();
-  if (cs !== 'pizarra') salirPizarra();
-  if (cs !== 'aula') salirAula();
+  const zona = typeof ZONA_PAGINAS !== 'undefined' && typeof salirAula !== 'undefined'; // solo si ha entrado un profe
+  if (zona && cs !== 'pizarra') salirPizarra();
+  if (zona && cs !== 'aula') salirAula();
   const c = cs && curso(cs);
   const a = c && as && asignaturasDe(c).find((x) => x.slug === as);
   if (cs === 'ajustes') paginaAjustes();
   else if (cs === 'examenes' && !as) paginaExamenes();
-  else if (cs === 'sala' && !as) paginaSala();
-  else if (cs === 'pizarra') paginaPizarra(as);
-  else if (ZONA_PAGINAS[cs] && (!as || ZONA_CON_ID.includes(cs))) ZONA_PAGINAS[cs](as);
+  else if (zona && cs === 'sala' && !as) paginaSala();
+  else if (zona && cs === 'pizarra') paginaPizarra(as);
+  else if (zona && ZONA_PAGINAS[cs] && (!as || ZONA_CON_ID.includes(cs))) ZONA_PAGINAS[cs](as);
   else if (cs === 'info' && !as) paginaInfo();
   else if (a) paginaAsignatura(c, a);
   else if (c && !as) paginaCurso(c);
@@ -1719,7 +1773,6 @@ function aplicarCole() {
 }
 
 (async function inicio() {
-  // Espera a que estén cargados todos los archivos de la web (si no, a veces se pinta antes de tener aula.js, ia.js…)
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   conexion();
   try {
@@ -1734,8 +1787,14 @@ function aplicarCole() {
   aplicarCole();
   pintarBarraProfe();
   if (Nube.isAdmin()) {
+    const zona = cargarZona().catch((e) => toast(e.message, true)); // a la vez que los datos
     try { await cargarFresco(); aplicarCole(); }
-    catch (e) { if (e.status === 401) { Nube.logout(); pintarBarraProfe(); } }
+    catch (e) { if (e.status === 401) { Nube.logout(); pintarBarraProfe(); pintarPie(); } }
+    await zona;
+  } else if (!location.hash) {
+    // Al abrir la web, directo a tu curso. «Mi cole» y «Otro curso» llevan siempre a la portada (#/)
+    const mio = COLE.cursos.find((c) => c.slug === pref.get('mi-curso', ''));
+    if (mio) history.replaceState(null, '', `#/${mio.slug}`);
   }
   ruta();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
