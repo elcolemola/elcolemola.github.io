@@ -310,7 +310,7 @@ let zonaLista = null;
 function cargarZona() {
   zonaLista ||= Promise.all(ZONA_SCRIPTS.map((src) => new Promise((ok, mal) => {
     const s = document.createElement('script');
-    s.src = src; s.async = false; // en este orden
+    s.src = src + VERSION_WEB; s.async = false; // en este orden
     s.onload = ok; s.onerror = () => mal(new Error('No se han podido cargar las herramientas del profe. Revisa la conexión y recarga la página.'));
     document.head.append(s);
   })));
@@ -1793,8 +1793,23 @@ window.addEventListener('hashchange', () => ruta(false));
 function aplicarCole() {
   document.querySelector('.logo').textContent = '🎒 ' + COLE.titulo;
   document.querySelector('.arcoiris').innerHTML = COLE.cursos.map((c) => `<i style="background:${c.color}"></i>`).join('');
-  aplicarFiesta();
+  try { aplicarFiesta(); } catch (e) { console.error(e); } // el decorado nunca puede impedir que se vea la web
   pintarPie();
+}
+
+// Si algo falla al arrancar (por ejemplo, archivos viejos guardados en el navegador), se descarga todo de nuevo una vez
+async function repararWeb(error) {
+  console.error(error);
+  let ya = true;
+  try { ya = Date.now() - +(sessionStorage.getItem('cole-reparada') || 0) < 60000; sessionStorage.setItem('cole-reparada', Date.now()); } catch { /* modo privado */ }
+  if (!ya) {
+    const archivos = [...document.querySelectorAll('script[src], link[rel=stylesheet][href^="cole"]')].map((x) => x.src || x.href).filter((u) => u.startsWith(location.origin));
+    await Promise.race([Promise.all([location.href.split('#')[0], ...archivos].map((u) => fetch(u, { cache: 'reload' }).catch(() => {}))), new Promise((r) => setTimeout(r, 8000))]);
+    location.reload();
+    return;
+  }
+  $app.innerHTML = '<div class="vacio"><span>🛠️</span><p>La web no se ha cargado bien.</p><p><button class="boton principal" type="button" id="recargar">🔄 Volver a intentarlo</button></p></div>';
+  document.getElementById('recargar').onclick = () => { try { sessionStorage.removeItem('cole-reparada'); } catch { /* nada */ } location.reload(); };
 }
 
 (async function inicio() {
@@ -1809,11 +1824,11 @@ function aplicarCole() {
   }
   const [av, ex, inf] = await Promise.all(['avisos.json', 'examenes.json', 'info.json'].map((f) => Nube.publico(f).catch(() => ({}))));
   AVISOS = av.avisos || []; EXAMENES = ex.examenes || []; INFO = inf.info || [];
-  await prepararFiesta();
-  await prepararDibujos();
+  try { await prepararFiesta(); await prepararDibujos(); } catch (e) { console.error(e); }
   aplicarCole();
   pintarBarraProfe();
   if (Nube.isAdmin()) {
+    if (/^#?\/?$/.test(location.hash)) ruta(); // se ve ya lo publicado mientras llega lo último de GitHub
     const zona = cargarZona().catch((e) => toast(e.message, true)); // a la vez que los datos
     try { await cargarFresco(); aplicarCole(); }
     catch (e) { if (e.status === 401) { Nube.logout(); pintarBarraProfe(); pintarPie(); } }
@@ -1837,4 +1852,4 @@ function aplicarCole() {
       if (habia) toast('✨ Hay una versión nueva de la web.', false, { texto: '🔄 Recargar', fn: () => location.reload() });
     });
   }
-})();
+})().catch(repararWeb);

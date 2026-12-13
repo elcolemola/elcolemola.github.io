@@ -1,11 +1,11 @@
 // sw.js — Permite instalar la web como app y seguir viendo lo ya abierto aunque falle Internet.
 // Siempre intenta traer lo más nuevo; si no hay conexión, usa la última copia guardada.
-const CACHE = 'mi-cole-v29';
+const CACHE = 'mi-cole-v30';
 // Las herramientas del profe no van aquí: se guardan solas la primera vez que se usan
 const BASICO = ['./', 'index.html', 'cole.css', 'cole.js', 'fiestas.js', 'nube.js', 'qr.js', 'manifest.webmanifest', 'iconos/icono.svg', 'iconos/icono-192.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASICO)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASICO.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -28,7 +28,9 @@ self.addEventListener('fetch', (e) => {
     const esPortada = req.mode === 'navigate' && (url.href.split(/[?#]/)[0] === portada || url.pathname.endsWith('/index.html') && sinConsulta(url.href) === portada + 'index.html');
     const clave = esPortada ? portada : sinConsulta(req.url);
     try {
-      const res = await fetch(req);
+      // La página y su código se piden siempre al servidor, sin fiarse de la copia del navegador
+      const codigo = /\.(js|css|json|webmanifest)$/.test(url.pathname) && !url.pathname.includes('/archivos/');
+      const res = await (esPortada ? fetch(req.url, { cache: 'no-cache' }) : codigo ? fetch(req, { cache: 'no-cache' }) : fetch(req));
       if (res.ok && res.status === 200 && !/^(video|audio)\//.test(res.headers.get('content-type') || '')) {
         const copia = res.clone();
         caches.open(CACHE).then((c) => c.put(clave, copia));

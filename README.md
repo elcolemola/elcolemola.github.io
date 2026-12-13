@@ -103,3 +103,5 @@ Las soluciones y solucionarios se guardan en la sala con «_» delante, así que
 - **Todo es público:** la web y este repositorio los puede ver cualquiera. No subas exámenes, soluciones ni datos de alumnos.
   Lo que empieza por `_` o `.` no se sube nunca.
 - Límites: archivos de hasta 25 MB (los vídeos grandes, mejor en YouTube) y 1 GB en total.
+
+**Al cambiar el código:** subir el número `?v=` de `index.html` y el de `CACHE` en `sw.js` (el mismo). Así el navegador no mezcla archivos viejos y nuevos.
