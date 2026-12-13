@@ -711,7 +711,7 @@ function portada() {
   <p class="saludo">${esc(saludo())}</p>
   <h1 class="logo-grande">${gorroFiesta()}${logo}</h1>
   <p class="subtitulo">${esc(COLE.subtitulo)}</p>
-  ${lineaFiesta()}${pandillaFiesta()}
+  ${lineaFiesta()}${misDibujosFiesta()}${pandillaFiesta()}
   <div class="buscador"><span aria-hidden="true">🔎</span><input id="buscar" type="search" aria-label="Buscar materiales" placeholder="Busca entre ${nMat(lista().length)}…" autocomplete="off"><kbd title="Pulsa / para buscar">/</kbd></div>
   <div class="chips" role="group" aria-label="Buscar solo en un curso">
     <button type="button" class="chip${filtro ? '' : ' on'}" data-filtro="">Todos</button>
@@ -1676,10 +1676,12 @@ function pintarPie() {
       <button class="boton peque" type="button" id="p-tema"></button>
       <button class="boton peque" type="button" id="p-letra"></button>
       ${fiestaDe() ? `<button class="boton peque" type="button" id="p-decorado" aria-pressed="${pref.get('decorado', true)}">${pref.get('decorado', true) ? '🎈 Quitar decoración' : `🎈 Decorar: ${esc(fiestaDe().nombre)}`}</button>` : ''}
+      <button class="boton peque" type="button" id="p-dibujos">🖼️ Mis dibujos</button>
       <button class="boton peque" type="button" id="p-instalar" hidden>📲 Instalar la app</button>
     </div>
     <p>Hecho con 💛 para clase · ${esc(COLE.subtitulo)}</p>
     ${Nube.isAdmin() ? '' : '<p><button class="entrar-profe" type="button" id="p-entrar">🔐 Soy el profe</button></p>'}`;
+  document.getElementById('p-dibujos').onclick = () => editarDibujos();
   const pd = document.getElementById('p-decorado');
   if (pd) pd.onclick = () => { pref.set('decorado', !pref.get('decorado', true)); aplicarFiesta(); pintarPie(); ruta(); };
   const pe = document.getElementById('p-entrar');

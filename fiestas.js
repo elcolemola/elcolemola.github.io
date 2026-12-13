@@ -131,6 +131,47 @@ function lineaFiesta() {
   const [ico, txt] = t.frase(diaFiesta());
   return `<p class="fiesta-linea"><span>${ico} ${esc(txt)}</span><button type="button" data-sorpresa>${t.id === 'navidad' ? '🎁' : '✨'} Sorpresa del día</button>${enNavidad() ? `<button type="button" class="nv-verde" data-nv-arbol>🎄 Ver el árbol</button>${nvEscenaDe() ? `<button type="button" class="nv-rojo" data-nv-escena>${NV_ESC_BOTON[nvEscenaDe()]}</button>` : ''}` : ''}</p>`;
 }
+// ---------- Mis dibujos ----------
+// Dibujos elegidos en este dispositivo (por ejemplo, la pantalla de clase). Nunca se suben: se guardan solo aquí.
+const misDibujos = () => { const l = pref.get('mis-dibujos', []); return Array.isArray(l) ? l.filter((x) => /^data:image\/(webp|png|jpeg);base64,/.test(x)) : []; };
+const misDibujosFiesta = () => { const l = misDibujos(); return l.length ? `<div class="mis-dibujos">${l.map((s) => `<img src="${esc(s)}" alt="">`).join('')}</div>` : ''; };
+function guardarDibujos(l) {
+  try { localStorage.setItem('cole-mis-dibujos', JSON.stringify(l)); return true; } catch { toast('No caben más dibujos en este dispositivo. Quita alguno.', true); return false; }
+}
+function dibujoPequeno(img, giro = 0) { // reduce el dibujo y, si hace falta, lo gira un cuarto de vuelta
+  const e = Math.min(1, 480 / Math.max(img.width, img.height)), w = Math.round(img.width * e), h = Math.round(img.height * e), c = document.createElement('canvas');
+  c.width = giro ? h : w; c.height = giro ? w : h;
+  const x = c.getContext('2d');
+  if (giro) { x.translate(h, 0); x.rotate(Math.PI / 2); }
+  x.drawImage(img, 0, 0, w, h);
+  return c.toDataURL('image/webp', 0.85);
+}
+async function editarDibujos() {
+  const p = dialogo({ title: '🖼️ Mis dibujos', ok: 'Listo', sinCancelar: true, html: 'Elige imágenes de este dispositivo para decorar la portada. <b>Solo se ven aquí</b>: no se publican en la web.<span id="md-lista" class="md-lista"></span><label class="boton md-elegir">➕ Elegir imágenes<input type="file" id="md-archivos" accept="image/*" multiple></label>' });
+  const $l = document.getElementById('md-lista');
+  const pintar = () => { $l.innerHTML = misDibujos().map((s, i) => `<span><img src="${esc(s)}" alt="Dibujo ${i + 1}"><button type="button" class="boton mini" data-g="${i}" aria-label="Girar el dibujo ${i + 1}">🔄 Girar</button><button type="button" class="boton mini" data-q="${i}" aria-label="Quitar el dibujo ${i + 1}">🗑️ Quitar</button></span>`).join(''); };
+  pintar();
+  $l.onclick = async (e) => {
+    const b = e.target.closest('button'), l = misDibujos();
+    if (!b) return;
+    if (b.dataset.q) l.splice(+b.dataset.q, 1);
+    else { const im = new Image(); im.src = l[+b.dataset.g]; await im.decode(); l[+b.dataset.g] = dibujoPequeno(im, 1); }
+    if (guardarDibujos(l)) pintar();
+  };
+  document.getElementById('md-archivos').onchange = async (e) => {
+    const archivos = [...e.target.files];
+    for (const a of archivos) {
+      const l = misDibujos();
+      if (l.length >= 8) { toast('Como mucho, 8 dibujos.', true); break; }
+      try { if (!guardarDibujos([...l, dibujoPequeno(await createImageBitmap(a))])) break; } catch { toast(`No se puede abrir «${a.name}».`, true); }
+    }
+    e.target.value = '';
+    pintar();
+  };
+  await p;
+  ruta();
+}
+
 async function abrirSorpresa(dia = diaFiesta()) {
   const t = fiestaActiva();
   if (!t) return;

@@ -1199,3 +1199,13 @@ main > .fiesta-linea { margin: 20px 0 0; }
 .nv-texto h2 { font-size: clamp(2.5rem, 8vw, 5.4rem); margin: 0; color: #ffd43b; -webkit-text-stroke: 8px #1d1b2c; paint-order: stroke fill; }
 .nv-texto p { font-size: clamp(1.05rem, 2.6vw, 1.5rem); font-weight: 800; margin: 8px auto 16px; max-width: 34ch; text-shadow: 0 2px 6px #0b1030, 0 0 14px #0b1030; }
 @media print { .nv-arbol, .nv-pandilla, .nv-escena { display: none !important; } }
+
+/* ===== Mis dibujos (solo en este dispositivo) ===== */
+.mis-dibujos { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0 auto 18px; max-width: 760px; }
+.mis-dibujos img { height: clamp(110px, 20vw, 190px); max-width: 100%; object-fit: contain; background: #fff; border: 3px solid var(--linea); border-radius: 18px; box-shadow: 4px 4px 0 var(--linea); }
+.mis-dibujos img:nth-child(odd) { transform: rotate(-2deg); } .mis-dibujos img:nth-child(even) { transform: rotate(2deg); }
+.md-lista { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0; }
+.md-lista > span { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.md-lista img { height: 96px; max-width: 150px; object-fit: contain; background: #fff; border: 2px solid var(--linea); border-radius: 10px; }
+.md-elegir { position: relative; }
+.md-elegir input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }

@@ -22,7 +22,20 @@ const nvDibujos = () => ['noel', 'reno', 'trasgu', 'nieve', 'galleta', 'pinguino
 const nvPandilla = () => `<div class="nv-pandilla">${['noel', 'reno', 'nieve', 'trasgu', 'elfa', 'oso'].map((k) => nvBoton(k)).join('')}</div>`;
 
 // ---------- Árbol gigante ----------
-const nvLuces = (f) => (f.slice(5, 7) === '12' ? +f.slice(8) : 31); // en enero, todas encendidas
+// Cada luz se enciende a las 9:30 de su día, con los niños ya en clase. En enero están todas encendidas.
+// Para probarlo: ?dia=2026-12-14&hora=09:29 (con ?dia y sin hora, la luz de ese día sale encendida)
+const NV_HORA = 9.5 * 3600;
+const nvSegundos = () => { // segundos desde medianoche
+  const q = new URLSearchParams(location.search), h = (q.get('hora') || '').match(/^(\d\d):(\d\d)$/);
+  if (h) return h[1] * 3600 + h[2] * 60 + performance.now() / 1000;
+  if (q.get('dia')) return 86399;
+  const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+};
+const nvLuces = (f) => (f.slice(5, 7) !== '12' ? 31 : +f.slice(8) - (nvSegundos() < NV_HORA ? 1 : 0));
+function nvEspera() { // lo que falta para la luz de hoy
+  const s = Math.max(0, Math.ceil(NV_HORA - nvSegundos())), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h} h ${m} min` : m ? `${m} min ${s % 60} s` : `${s} s`;
+}
 const NV_FILAS = [[178, 1, 0], [226, 2, 34], [288, 3, 68], [352, 4, 112], [418, 4, 96], [484, 5, 148], [550, 6, 196], [616, 6, 205]]; // y, cuántas, mitad del ancho (31 en total)
 function nvArbol() {
   const f = diaFiesta(), n = nvLuces(f), enero = f.slice(5, 7) === '01';
@@ -30,7 +43,7 @@ function nvArbol() {
   let d = 0;
   const bolas = NV_FILAS.map(([y, c, w]) => Array.from({ length: c }, (_, i) => {
     d++;
-    const x = 450 + (c === 1 ? 0 : -w + (2 * w * i) / (c - 1)), k = colores[d % colores.length], on = d <= n, es = d === n && !enero;
+    const x = 450 + (c === 1 ? 0 : -w + (2 * w * i) / (c - 1)), k = colores[d % colores.length], on = d <= n, es = d === n && d === +f.slice(8) && !enero;
     const yy = y + (c > 2 ? 10 * Math.sin((Math.PI * i) / (c - 1)) : 0);
     return `<g class="nv-luz${on ? ' on' : ''}${es ? ' hoy' : ''}" style="--k:${k};--d:${(d * 0.37) % 2}s" data-nv-luz="${d}" role="button" tabindex="0" aria-label="Día ${d} de diciembre${on ? ', encendida' : ', apagada'}">
       ${on ? `<circle class="halo" cx="${x}" cy="${yy}" r="33" fill="${k}"/>` : ''}<rect x="${x - 6}" y="${yy - 28}" width="12" height="10" rx="2" fill="${on ? '#f1c40f' : '#52705c'}" stroke="#1d1b2c" stroke-width="2.5"/><circle cx="${x}" cy="${yy}" r="20" fill="${on ? k : '#21483a'}" stroke="#1d1b2c" stroke-width="3"/><text x="${x}" y="${yy + 7}" text-anchor="middle" font-size="19" font-weight="700" fill="${on ? '#1d1b2c' : '#8fb3a0'}">${d}</text></g>`;
@@ -41,7 +54,7 @@ function nvArbol() {
   const estrellas = Array.from({ length: 46 }, (_, i) => `<circle cx="${(i * 197) % 900}" cy="${(i * 89) % 520}" r="${1 + (i % 3)}" fill="#fff" opacity="${0.35 + (i % 4) * 0.15}"/>`).join('');
   const ultima = n >= 25;
   return `<section class="nv-arbol" id="arbol"><h2 class="seccion">🎄 El árbol de Navidad gigante</h2>
-    <p class="nv-arbol-txt">${enero || n === 31 ? '¡Todas las luces están encendidas!' : `Cada día de diciembre se enciende una luz. Hoy, la <b>${n}</b>${n < 25 ? '. El día 25 brillará la estrella.' : '. ¡Y la estrella ya brilla!'}`} Toca una luz encendida para ver su sorpresa.</p>
+    <p class="nv-arbol-txt">${!enero && n < +f.slice(8) ? `⏰ La luz <b>${n + 1}</b> se enciende hoy a las <b>9:30</b>. Faltan <b id="nv-espera">${nvEspera()}</b>.` : enero || n === 31 ? '¡Todas las luces están encendidas!' : `Cada día de diciembre se enciende una luz. Hoy, la <b>${n}</b>${n < 25 ? '. El día 25 brillará la estrella.' : '. ¡Y la estrella ya brilla!'}`} Toca una luz encendida para ver su sorpresa.</p>
     <div class="nv-marco"><svg viewBox="0 0 900 800" preserveAspectRatio="xMidYMid slice" role="group" aria-label="Árbol de Navidad con ${n} de 31 luces encendidas">
       <rect width="900" height="800" fill="#14234a"/>${estrellas}<circle cx="775" cy="115" r="46" fill="#fff3bf"/><circle cx="757" cy="103" r="40" fill="#14234a"/>
       <path d="M0 690Q180 610 420 680T900 650V800H0z" fill="#cfe3fb"/><path d="M0 730Q240 680 470 725T900 715V800H0z" fill="#fff"/>
@@ -174,9 +187,26 @@ function nvVerArbol() {
   location.hash = '#/';
   setTimeout(ir, 350);
 }
+// Con la web abierta, la luz se enciende sola a su hora, con confeti
+let nvAntes = null;
+setInterval(() => {
+  const $a = document.getElementById('arbol'), f = diaFiesta(), n = nvLuces(f), antes = nvAntes;
+  nvAntes = [f, n].join();
+  if (!$a || !enNavidad()) return;
+  const $e = document.getElementById('nv-espera');
+  if ($e) $e.textContent = nvEspera();
+  if (!antes || antes === nvAntes) return;
+  $a.outerHTML = nvArbol();
+  const [fa, na] = antes.split(',');
+  if (fa === f && n > +na && f.slice(5, 7) === '12') {
+    confeti();
+    toast(`💡 ¡Se ha encendido la luz ${n}!${n === 25 ? ' ¡Y la estrella!' : ''}`);
+    document.querySelector(`[data-nv-luz="${n}"] .halo`)?.animate([{ r: '0px', opacity: 1 }, { r: '95px', opacity: 0.8 }, { r: '33px', opacity: 0.6 }], { duration: 1600, easing: 'ease-out' });
+  }
+}, 1000);
 function nvPulsarLuz(g) {
   const d = +g.dataset.nvLuz, f = diaFiesta();
-  if (!g.classList.contains('on')) { toast(`🔒 La luz ${d} se enciende el ${d} de diciembre.`); return; }
+  if (!g.classList.contains('on')) { toast(`🔒 La luz ${d} se enciende ${d === +f.slice(8) ? 'hoy' : `el ${d} de diciembre`} a las 9:30.`); return; }
   abrirSorpresa(`${f.slice(5, 7) === '01' ? +f.slice(0, 4) - 1 : f.slice(0, 4)}-12-${String(d).padStart(2, '0')}`);
 }
 document.addEventListener('click', (e) => {
