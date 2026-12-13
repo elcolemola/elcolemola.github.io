@@ -94,10 +94,12 @@ function prepararFiesta() {
 const enNavidad = () => fiestaActiva()?.id === 'navidad' && typeof nvArbol !== 'undefined';
 const GORRO = '<svg class="gorro" viewBox="0 0 100 80" aria-hidden="true"><path d="M12 62C16 26 42 4 78 18c8 3 12 10 12 22-10-8-16-8-20-4 4 8 6 16 6 26z" fill="#e03131" stroke="#1d1b2c" stroke-width="4" stroke-linejoin="round"/><rect x="5" y="56" width="78" height="19" rx="9.5" fill="#fff" stroke="#1d1b2c" stroke-width="4"/><circle cx="90" cy="44" r="9" fill="#fff" stroke="#1d1b2c" stroke-width="4"/></svg>';
 function aplicarFiesta() {
+  if (typeof nvPararNieve !== 'undefined') nvPararNieve?.();
   document.querySelectorAll('.fiesta-cae, .guirnalda').forEach((x) => x.remove());
   const t = fiestaActiva();
   if (t) document.documentElement.dataset.fiesta = t.id; else delete document.documentElement.dataset.fiesta;
   if (!t) return;
+  if (enNavidad()) { nvNieve(); nvGuirnalda(); return; }
   const colores = COLE.cursos.map((c) => colorOk(c.color, '#3b8fe6'));
   {
     const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches; // sin movimiento: repartido por el fondo

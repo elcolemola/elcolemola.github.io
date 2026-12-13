@@ -1243,3 +1243,16 @@ html { overflow-x: clip; }
 @media (min-width: 1100px) { .lateral { display: block; } .nv-marco { max-width: min(calc(94vh * 1.125), 100% - 236px); } }
 @media (max-width: 900px) { .titulo-figuras .nv-cara svg { height: 12vw; } .fila-figuras .figuras { flex: none; padding: 0 10px 0 0; } }
 @media (max-width: 600px) { .titulo-figuras .nv-cara svg { height: 12.4vw; } }
+/* Bombillas y nieve de Navidad (navidad.js) */
+.portada .guirnalda.bombillas { display: block; height: 76px; margin-bottom: -34px; overflow: visible; }
+.guirnalda.bombillas svg { display: block; overflow: hidden; }
+.bombilla { transform-box: view-box; animation: mecer 4s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes mecer { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.bombilla .vidrio { fill: var(--o); stroke: #1d1b2c; stroke-width: 1.8; transition: fill .3s; }
+.bombilla .brillo { opacity: 0; transition: opacity .3s; }
+.bombilla .reflejo { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; opacity: .35; }
+.bombilla.on .vidrio { fill: var(--k); } .bombilla.on .brillo { opacity: 1; } .bombilla.on .reflejo { opacity: .9; }
+canvas.fiesta-cae { width: 100%; }
+canvas.nv-cuajada { inset: auto 0 0; z-index: 11; }
+[data-fiesta="navidad"] body { padding-bottom: 90px; }
+.portada .guirnalda.bombillas ~ .profe { top: 62px; }

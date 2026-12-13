@@ -223,3 +223,125 @@ document.addEventListener('click', (e) => {
   else if (e.target.closest('[data-nv-escena]')) nvEscena(nvEscenaDe());
 });
 document.addEventListener('keydown', (e) => { const l = e.target.closest?.('[data-nv-luz]'); if (l && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); nvPulsarLuz(l); } });
+
+// ---------- Guirnalda de bombillas ----------
+// Se enciende por pasos cambiando clases, así que también funciona en equipos con «reducir movimiento».
+const NV_BOMBILLAS = [['#ff3b3b', '#8f1d1d'], ['#ffc21a', '#8a6410'], ['#25c45a', '#125c2b'], ['#2f8dff', '#153f78'], ['#ff5fb0', '#82295a']];
+let nvReloj = null;
+function nvGuirnalda() {
+  clearInterval(nvReloj);
+  document.querySelector('.guirnalda')?.remove();
+  const g = document.createElement('div'), W = innerWidth, tramos = Math.max(2, Math.round(W / (W < 600 ? 125 : 190))), a = W / tramos, caida = W < 600 ? 17 : 24, n = W < 600 ? 4 : 6, e = W < 600 ? 0.8 : 1;
+  g.className = 'guirnalda bombillas';
+  g.setAttribute('aria-hidden', 'true');
+  const y = (t) => 5 + caida * 4 * t * (1 - t);
+  let cable = 'M0 5', luces = '', k = 0;
+  for (let i = 0; i < tramos; i++) {
+    cable += `Q${(i + 0.5) * a} ${5 + caida * 2} ${(i + 1) * a} 5`;
+    for (let j = 0; j < n; j++, k++) {
+      const t = (j + 0.5) / n, c = k % NV_BOMBILLAS.length, giro = (0.5 - t) * 26;
+      luces += `<g transform="translate(${((i + t) * a).toFixed(1)} ${y(t).toFixed(1)}) rotate(${giro.toFixed(1)}) scale(${e})"><g class="bombilla" style="--k:${NV_BOMBILLAS[c][0]};--o:${NV_BOMBILLAS[c][1]};--d:${(k % 7) * -0.5}s"><circle class="brillo" cy="19" r="25" fill="url(#nv-b${c})"/><path class="vidrio" d="M-5.5 8C-10 15-8.5 25 0 32 8.5 25 10 15 5.5 8z"/><path class="reflejo" d="M-4 13q-2.5 5 0 10"/><rect x="-5.5" y="-2" width="11" height="11" rx="2.5" fill="#1f5135" stroke="#12301f" stroke-width="1.5"/><path d="M-5 2h10M-5 5.5h10" stroke="#3b8058" stroke-width="1.2"/></g></g>`;
+    }
+  }
+  const ganchos = Array.from({ length: tramos + 1 }, (_, i) => `<circle cx="${i * a}" cy="5" r="4" fill="#c9a227" stroke="#5c4a10" stroke-width="1.5"/>`).join('');
+  g.innerHTML = `<svg width="${W}" height="76" viewBox="0 0 ${W} 76"><defs>${NV_BOMBILLAS.map(([c], i) => `<radialGradient id="nv-b${i}"><stop offset="0" stop-color="${c}" stop-opacity=".85"/><stop offset=".45" stop-color="${c}" stop-opacity=".32"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs><path d="${cable}" fill="none" stroke="#12301f" stroke-width="4"/><path d="${cable}" fill="none" stroke="#3b8058" stroke-width="1.8" stroke-dasharray="5 4"/>${luces}${ganchos}</svg>`;
+  document.querySelector('.arcoiris').after(g);
+  const bs = [...g.querySelectorAll('.bombilla')];
+  const dibujos = [(i, p) => (i + p) % 2 === 0, (i, p) => (i + 300 - p) % 3 !== 0, (i, p) => i % 5 !== p % 5, (i, p) => Math.floor(i / n) % 2 === p % 2, () => true];
+  let p = 0;
+  const paso = () => { const d = dibujos[Math.floor(p / 12) % dibujos.length]; bs.forEach((b, i) => b.classList.toggle('on', d(i, p))); p++; };
+  paso();
+  nvReloj = setInterval(() => { if (!document.hidden) paso(); }, 650);
+}
+
+// ---------- Nieve que se acumula y quitanieves ----------
+// Cae por detrás de la página, cuaja abajo y, cuando hay mucha, pasa la quitanieves y vuelta a empezar.
+// Se apaga con «🎈 Quitar decoración». Para verlo deprisa: ?nieve=rapida
+const NV_QUITANIEVES = `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300" viewBox="0 0 260 150"><g ${NV_B}>
+  <path d="M10 62l12-22h70l8 22z" fill="#e9eef5"/><path d="M14 46q18-18 36-8 20-12 40 6l8 18H10z" fill="#fff"/><path d="M6 60h100l-6 46H12z" fill="#ff922b"/><path d="M30 62l3 42M56 62v42M82 62l-3 42"/>
+  <path d="M104 106V34q0-10 10-10h44q8 0 11 8l12 32h22q10 0 10 10v32z" fill="#ffd43b"/><path d="M118 36h36q5 0 7 5l9 25h-52z" fill="#cfeaff"/>
+  <path d="M104 88h109" stroke-width="3"/><path d="M196 74h12v9h-12z" fill="#fff3bf"/><rect x="122" y="12" width="20" height="12" rx="5" fill="#ff922b"/>
+  <path d="M8 104h206v12H8z" fill="#495057"/><path d="M212 100l22-6M212 112l22 4" stroke-width="7"/><path d="M232 66q-16 30 2 66l20 4q-14-34 0-74z" fill="#e03131"/><path d="M240 74q-9 26 2 54" fill="none" stroke="#ffc9c9" stroke-width="4"/>
+  ${[42, 84, 180].map((x) => `<circle cx="${x}" cy="126" r="20" fill="#343a40"/><circle cx="${x}" cy="126" r="9" fill="#ced4da"/><path d="M${x - 6} 126h12M${x} 120v12" stroke-width="3"/>`).join('')}</g>
+  <svg x="122" y="24" width="38" height="46" viewBox="-2 -4 124 152">${NV_CARAS.elfa[2]}</svg><path d="M118 62h51" stroke="#1d1b2c" stroke-width="4"/></svg>`;
+let nvPararNieve = null;
+function nvNieve() {
+  nvPararNieve?.();
+  const fondo = document.createElement('canvas'), suelo = document.createElement('canvas');
+  fondo.className = 'fiesta-cae nv-copos'; suelo.className = 'fiesta-cae nv-cuajada';
+  [fondo, suelo].forEach((c) => c.setAttribute('aria-hidden', 'true'));
+  document.body.prepend(fondo, suelo);
+  const x = fondo.getContext('2d'), s = suelo.getContext('2d'), COL = 4, rapida = new URLSearchParams(location.search).get('nieve') === 'rapida' ? 8 : 1;
+  const camion = new Image(); camion.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(NV_QUITANIEVES)}`;
+  const copo = (crist) => { // dibujo de un copo, una sola vez
+    const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = 64; q.translate(32, 32);
+    if (crist) { q.strokeStyle = '#7fb2ea'; q.lineWidth = 4.5; q.lineCap = 'round'; for (let i = 0; i < 6; i++) { q.rotate(Math.PI / 3); q.beginPath(); q.moveTo(0, 0); q.lineTo(0, 27); q.moveTo(-7, 24); q.lineTo(0, 16); q.lineTo(7, 24); q.stroke(); } } else { const g = q.createRadialGradient(0, 0, 4, 0, 0, 30); g.addColorStop(0, '#d3e6fb'); g.addColorStop(0.45, '#bcd9f7'); g.addColorStop(0.75, 'rgba(175,209,245,.45)'); g.addColorStop(1, 'rgba(150,195,240,0)'); q.fillStyle = g; q.fillRect(-32, -32, 64, 64); }
+    return c;
+  };
+  const dibs = [copo(0), copo(1)];
+  let W, H, HS, tope, h, copos = [], polvo = [], maq = null, vivo = true, antes = 0, t = 0, lento = 0, ruido = [];
+  const nuevo = (arriba) => { const z = Math.random(); return { x: Math.random() * W, y: arriba ? -20 : Math.random() * H, z, r: 2.5 + z * z * 9, v: 34 + z * 70, f: Math.random() * 7, a: Math.random() * 6, g: Math.random() - 0.5, d: z > 0.45 && Math.random() < 0.45 ? 1 : 0 }; };
+  const medir = () => {
+    const viejo = h, e = Math.min(devicePixelRatio || 1, 1.5);
+    W = innerWidth; H = innerHeight; tope = W < 600 ? 46 : 74; HS = tope + (W < 600 ? 120 : 170);
+    [[fondo, H, x], [suelo, HS, s]].forEach(([c, al, q]) => { c.width = W * e; c.height = al * e; c.style.height = `${al}px`; q.setTransform(e, 0, 0, e, 0, 0); });
+    const n = Math.ceil(W / COL) + 1;
+    h = Float32Array.from({ length: n }, (_, i) => viejo?.[Math.floor(i * viejo.length / n)] ?? 0);
+    ruido = Array.from({ length: n }, (_, i) => 0.8 + 0.2 * Math.sin(i * 0.021 + 1) + 0.14 * Math.sin(i * 0.057) + 0.05 * Math.sin(i * 0.19));
+    const total = Math.round(Math.min(150, Math.max(45, W * H / 8500)));
+    copos = Array.from({ length: total }, (_, i) => copos[i] || nuevo(false));
+  };
+  const trozo = (px, py, vx, vy, r) => { if (polvo.length < 260) polvo.push({ x: px, y: py, vx, vy, r, t: 0 }); };
+  const cuadro = (ahora) => {
+    if (!vivo) return;
+    requestAnimationFrame(cuadro);
+    const dt = Math.min(0.05, (ahora - antes) / 1000 || 0); antes = ahora;
+    if (!suelo.offsetWidth) return; // oculta (visor, pizarra…)
+    t += dt;
+    if (dt > 0.034) { if (++lento > 90 && copos.length > 40) { copos.length = Math.round(copos.length * 0.6); lento = 0; } } else if (lento) lento--;
+    const viento = 16 * Math.sin(t * 0.23) + 9 * Math.sin(t * 0.71), noche = document.documentElement.dataset.tema === 'noche';
+    // copos
+    x.clearRect(0, 0, W, H);
+    for (const c of copos) {
+      c.y += c.v * dt; c.x += (viento * (0.4 + c.z) + Math.sin(t * 1.3 + c.f) * 14) * dt; c.a += c.g * dt * 1.6;
+      if (c.x < -20) c.x += W + 40; else if (c.x > W + 20) c.x -= W + 40;
+      if (c.y > H - h[Math.max(0, Math.min(h.length - 1, Math.round(c.x / COL)))]) { const i = Math.round(c.x / COL); for (let k = -5; k <= 5; k++) if (h[i + k] < tope * 1.3) h[i + k] += c.r * 0.05 * (1 - Math.abs(k) / 6); Object.assign(c, nuevo(true)); continue; }
+      x.globalAlpha = 0.55 + c.z * 0.45; x.save(); x.translate(c.x, c.y); x.rotate(c.a); const d = c.r * 2.4; x.drawImage(dibs[c.d], -d / 2, -d / 2, d, d); x.restore();
+    }
+    // va cuajando (unos 50 segundos hasta que hace falta la quitanieves)
+    const sube = (tope / 50) * dt * rapida, n = h.length;
+    let suma = 0;
+    for (let i = 0; i < n; i++) {
+      if (!(maq && i * COL < maq.x + maq.w)) h[i] += sube * ruido[i] * (h[i] > tope * 1.25 ? 0 : 1); else if (i * COL < maq.x) h[i] += sube * ruido[i] * 0.4;
+      suma += h[i];
+    }
+    for (let i = 1; i < n - 1; i++) { const m = (h[i - 1] + h[i + 1]) / 2 - h[i]; if (Math.abs(m) > 0.25 && !(maq && Math.abs(i * COL - maq.x - maq.w) < 60)) h[i] += m * 0.12; }
+    if (!maq && suma / n > tope * 0.8 && camion.complete) { const w = W < 600 ? 150 : 250; maq = { x: -w - 20, w, al: w * 150 / 260, carga: 0 }; }
+    s.clearRect(0, 0, W, HS);
+    let pala = 0;
+    if (maq) {
+      maq.x += Math.max(95, W / 9) * dt; pala = maq.x + maq.w * 0.95;
+      for (let i = Math.max(0, Math.floor((pala - 80) / COL)); i < n && i * COL < pala; i++) if (h[i] > 3) { maq.carga = Math.min(1, maq.carga + h[i] / 4500); h[i] = 2 + Math.random(); }
+      if (pala < W + 20) for (let k = 0; k < 3; k++) trozo(pala + Math.random() * 14, HS - 12 - Math.random() * tope * 0.8, 70 + Math.random() * 190, -90 - Math.random() * 190, 1.5 + Math.random() * 3.5);
+    }
+    // nieve cuajada, con el montón que empuja la pala
+    const alto = (i) => { const d = i * COL - pala; return h[i] + (maq && d >= 0 && d < 120 ? (18 + 40 * maq.carga) * (tope / 74) * Math.pow(Math.sin(Math.min(1, (d + 22) / 142) * Math.PI), 0.8) : 0); };
+    s.beginPath(); s.moveTo(-6, HS + 6);
+    for (let i = 0; i < n; i++) s.lineTo(i * COL, HS - alto(i));
+    s.lineTo(W + 6, HS + 6); s.closePath();
+    const g = s.createLinearGradient(0, HS - tope * 1.2, 0, HS); g.addColorStop(0, noche ? '#eaf2fd' : '#ffffff'); g.addColorStop(1, noche ? '#a9bfdd' : '#cfe3fa');
+    s.fillStyle = g; s.fill(); s.strokeStyle = noche ? '#8fa9cc' : '#8dbbec'; s.lineWidth = 2.5; s.lineJoin = 'round'; s.stroke();
+    if (maq) {
+      const bote = Math.sin(t * 17) * 0.9;
+      s.drawImage(camion, maq.x, HS - maq.al + bote + 1, maq.w, maq.al);
+      if (Math.sin(t * 7) > 0) { const lx = maq.x + maq.w * 0.508, ly = HS - maq.al * 0.88, l = s.createRadialGradient(lx, ly, 2, lx, ly, maq.w * 0.16); l.addColorStop(0, 'rgba(255,190,60,.95)'); l.addColorStop(1, 'rgba(255,170,40,0)'); s.fillStyle = l; s.fillRect(lx - 50, ly - 50, 100, 100); }
+      if (maq.x > W + 40) maq = null;
+    }
+    s.fillStyle = noche ? '#dfeafa' : '#d5e7fb';
+    for (let i = polvo.length - 1; i >= 0; i--) { const p = polvo[i]; p.t += dt; p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.y > HS || p.t > 2) { polvo.splice(i, 1); continue; } s.beginPath(); s.arc(p.x, p.y, p.r, 0, 7); s.fill(); }
+  };
+  let espera = 0, ancho = innerWidth;
+  const alCambiar = () => { clearTimeout(espera); espera = setTimeout(() => { medir(); if (innerWidth !== ancho) { ancho = innerWidth; nvGuirnalda(); } }, 150); };
+  medir(); addEventListener('resize', alCambiar); requestAnimationFrame(cuadro);
+  nvPararNieve = () => { vivo = false; nvPararNieve = null; clearTimeout(espera); clearInterval(nvReloj); removeEventListener('resize', alCambiar); fondo.remove(); suelo.remove(); };
+}
