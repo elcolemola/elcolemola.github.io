@@ -18,9 +18,8 @@ const NV_CARAS = {
 };
 const nvCara = (k, atr = '') => `<svg viewBox="-2 -4 124 152" aria-hidden="true" ${atr}>${NV_CARAS[k][2]}</svg>`;
 const nvBoton = (k, cls = '') => `<button type="button" class="nv-cara ${cls}" data-nv-cara="${k}" aria-label="${NV_CARAS[k][0]}" title="${NV_CARAS[k][0]}">${nvCara(k)}</button>`;
-const NV_HEROE = ['noel', 'reno', 'trasgu', 'nieve', 'galleta', 'pinguino'];
-const nvDibujos = () => NV_HEROE.map((k, i) => nvBoton(k, `garabato g${i + 1}`)).join('');
-const nvPandilla = () => `<div class="nv-pandilla">${['noel', 'reno', 'nieve', 'trasgu', 'elfa', 'oso'].map((k) => nvBoton(k)).join('')}</div>`;
+const NV_TITULO = ['noel', 'reno', 'nieve', 'elfa']; // junto al título, dos a cada lado
+const NV_RESTO = ['galleta', 'pinguino', 'trasgu', 'oso'];
 
 // ---------- Árbol gigante ----------
 // Cada luz se enciende a las 9:30 de su día, con los niños ya en clase. En enero están todas encendidas.

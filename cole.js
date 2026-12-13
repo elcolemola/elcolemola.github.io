@@ -709,9 +709,9 @@ function portada() {
   <svg class="garabato g5" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 4v52M4 30h52" stroke="#ff6b6b" stroke-width="9" stroke-linecap="round"/></svg>
   <svg class="garabato g6" viewBox="0 0 100 100" aria-hidden="true"><path d="M20 70c0-30 60-30 60 0" fill="none" stroke="#9b5de5" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="28" r="9" fill="#ff9f43" stroke="#1d1b2c" stroke-width="4"/></svg>`}
   <p class="saludo">${esc(saludo())}</p>
-  <h1 class="logo-grande">${gorroFiesta()}${logo}</h1>
+  ${tituloFiesta(`<h1 class="logo-grande">${gorroFiesta()}${logo}</h1>`)}
   <p class="subtitulo">${esc(COLE.subtitulo)}</p>
-  ${lineaFiesta()}${pandillaFiesta()}
+  ${lineaFiesta()}
   <div class="buscador"><span aria-hidden="true">🔎</span><input id="buscar" type="search" aria-label="Buscar materiales" placeholder="Busca entre ${nMat(lista().length)}…" autocomplete="off"><kbd title="Pulsa / para buscar">/</kbd></div>
   <div class="chips" role="group" aria-label="Buscar solo en un curso">
     <button type="button" class="chip${filtro ? '' : ' on'}" data-filtro="">Todos</button>
@@ -738,7 +738,7 @@ ${misFavs.length ? `<h2 class="seccion">⭐ Tus favoritos</h2><ul class="materia
 ${vistos.length ? `<h2 class="seccion">👀 Lo que has abierto hace poco</h2><ul class="materiales">${vistos.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
 ${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><ul class="materiales">${recientes.map(({ m, donde }) => tarjeta(m, { conCurso: true, donde })).join('')}</ul>` : ''}
 </div>`;
-  repartirFiguras('heroe');
+  repartirFiguras(true);
   const q = document.getElementById('buscar');
   let filtroActual = filtro;
   const buscar = () => {
@@ -1810,6 +1810,7 @@ function aplicarCole() {
   const [av, ex, inf] = await Promise.all(['avisos.json', 'examenes.json', 'info.json'].map((f) => Nube.publico(f).catch(() => ({}))));
   AVISOS = av.avisos || []; EXAMENES = ex.examenes || []; INFO = inf.info || [];
   await prepararFiesta();
+  await prepararDibujos();
   aplicarCole();
   pintarBarraProfe();
   if (Nube.isAdmin()) {

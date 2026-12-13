@@ -1165,9 +1165,6 @@ body.con-visor .fiesta-cae, body.con-pizarra .fiesta-cae, body.cq-app .fiesta-ca
 .nv-cara.garabato { width: 104px; z-index: 2; }
 .nv-cara.g1, .nv-cara.g2 { top: 26px; width: 122px; } .nv-cara.g5 { top: 40%; left: 0; width: 88px; } .nv-cara.g6 { top: 42%; right: 0; width: 92px; }
 .nv-cara.g3 { bottom: 4px; left: 9%; } .nv-cara.g4 { bottom: 4px; right: 9%; }
-.nv-pandilla { display: none; justify-content: center; gap: 6px; margin: 0 auto 10px; max-width: 430px; }
-.nv-pandilla .nv-cara { flex: 1 1 0; min-width: 0; }
-@media (max-width: 900px) { .nv-pandilla { display: flex; } }
 .fiesta-linea .nv-verde { background: #69db7c; } .fiesta-linea .nv-rojo { background: #ff8787; }
 main > .fiesta-linea { margin: 20px 0 0; }
 .nv-arbol { scroll-margin-top: 10px; }
@@ -1198,7 +1195,7 @@ main > .fiesta-linea { margin: 20px 0 0; }
 .nv-escena.reyes .nv-texto { top: 31%; } .nv-escena.reyes .nv-texto h2 { font-size: clamp(2.3rem, 6vw, 4rem); }
 .nv-texto h2 { font-size: clamp(2.5rem, 8vw, 5.4rem); margin: 0; color: #ffd43b; -webkit-text-stroke: 8px #1d1b2c; paint-order: stroke fill; }
 .nv-texto p { font-size: clamp(1.05rem, 2.6vw, 1.5rem); font-weight: 800; margin: 8px auto 16px; max-width: 34ch; text-shadow: 0 2px 6px #0b1030, 0 0 14px #0b1030; }
-@media print { .nv-arbol, .nv-pandilla, .nv-escena { display: none !important; } }
+@media print { .nv-arbol, .nv-escena { display: none !important; } }
 
 /* ===== Mis dibujos (solo en este dispositivo) ===== */
 html { overflow-x: clip; }
@@ -1217,7 +1214,6 @@ html { overflow-x: clip; }
 .figuras { display: flex; align-items: flex-end; gap: 18px; margin: 0 18px -12px 0; flex: none; }
 .figuras .suelta img, .figuras .nv-cara svg { height: 104px; width: auto; }
 .figuras .emo { font-size: 46px; line-height: 1; }
-.nv-pandilla.mia .mi-figura img { height: 70px; margin: 0 auto; object-fit: contain; }
 @media (max-width: 900px) { .hero .mi-figura.garabato, .hero .nv-cara.garabato, .asoma { display: none; } }
 @media (max-width: 600px) { .figuras { gap: 6px; margin-right: 4px; } .figuras .suelta img, .figuras .nv-cara svg { height: 62px; } .figuras > :nth-child(n+3) { display: none; } }
 @media print { .mi-figura, .figuras { display: none !important; } }
@@ -1226,3 +1222,24 @@ html { overflow-x: clip; }
 .md-lista img { height: 96px; max-width: 150px; object-fit: contain; background: #fff; border: 2px solid var(--linea); border-radius: 10px; }
 .md-elegir { position: relative; }
 .md-elegir input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.titulo-figuras { display: flex; justify-content: center; align-items: center; gap: 26px; }
+.titulo-figuras .logo-grande { flex: none; }
+.lado { display: flex; align-items: center; gap: 10px; }
+.titulo-figuras .mi-figura img { height: 158px; max-width: 132px; object-fit: contain; }
+.lado .mi-figura:nth-child(odd) { transform: rotate(-5deg); } .lado .mi-figura:nth-child(even) { transform: rotate(5deg) translateY(8px); }
+.hero:has(.titulo-figuras) .asoma { top: 52%; }
+@media (max-width: 900px) { .titulo-figuras { gap: 10px; } .lado { gap: 4px; } .titulo-figuras .mi-figura img { height: 12vw; max-width: 10.5vw; } }
+@media (max-width: 600px) { .titulo-figuras { gap: 6px; } .lado { gap: 1px; } .titulo-figuras .mi-figura img { height: 15.5vw; max-width: 10.6vw; } }
+@media (max-width: 1180px) { .hero:has(.titulo-figuras) .asoma { top: 37%; } .hero:has(.titulo-figuras) .asoma img { height: 125px; } }
+/* Figuras sueltas: cada una en un sitio distinto */
+.titulo-figuras .nv-cara svg { height: 140px; width: auto; }
+.lado .nv-cara:nth-child(odd) { transform: rotate(-5deg); } .lado .nv-cara:nth-child(even) { transform: rotate(5deg) translateY(8px); }
+.figuras { flex: 1; justify-content: space-around; margin: 0 0 -12px; }
+.p1 .figuras { justify-content: space-between; padding: 0 12% 0 4%; } .p2 .figuras { justify-content: space-evenly; }
+.nv-arbol { position: relative; }
+.lateral { display: none; position: absolute; width: 104px; animation: flotar 6s ease-in-out infinite; }
+.lateral img { max-height: 170px; margin: 0 auto; }
+.lateral.izq { left: 0; bottom: 34%; } .lateral.der { right: 0; bottom: 60%; animation-delay: -3s; }
+@media (min-width: 1100px) { .lateral { display: block; } .nv-marco { max-width: min(calc(94vh * 1.125), 100% - 236px); } }
+@media (max-width: 900px) { .titulo-figuras .nv-cara svg { height: 12vw; } .fila-figuras .figuras { flex: none; padding: 0 10px 0 0; } }
+@media (max-width: 600px) { .titulo-figuras .nv-cara svg { height: 12.4vw; } }

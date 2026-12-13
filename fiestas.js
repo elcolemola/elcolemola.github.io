@@ -122,8 +122,7 @@ function aplicarFiesta() {
 }
 // Trozos que usa la portada (cole.js)
 const arbolFiesta = () => (enNavidad() ? nvArbol() : '');
-const pandillaFiesta = () => (misDibujos().length ? `<div class="nv-pandilla mia">${misDibujos().filter((f) => !f.a).slice(0, 6).map((f) => miFigura(f)).join('')}</div>` : enNavidad() ? nvPandilla() : '');
-const dibujosFiesta = () => { const m = heroeFiguras(); if (m) return m; if (enNavidad()) return nvDibujos(); const t = fiestaActiva(); return t && t.dibujos.map((d, i) => `<span class="garabato emo g${i + 1}" aria-hidden="true">${d}</span>`).join(''); };
+const dibujosFiesta = () => { const m = heroeFiguras(); if (m !== null) return m || ' '; const t = fiestaActiva(); return t && t.dibujos.map((d, i) => `<span class="garabato emo g${i + 1}" aria-hidden="true">${d}</span>`).join(''); };
 const gorroFiesta = () => (fiestaActiva()?.id === 'navidad' ? GORRO : '');
 function lineaFiesta() {
   const t = fiestaActiva();
@@ -170,52 +169,80 @@ function figura(img, giro = 0) {
   const lisa = [x0 + y0 * W, x1 + y0 * W, x0 + y1 * W, x1 + y1 * W].every((p) => im.data[p * 4 + 3] > 200); // foto entera, sin recortar
   c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
   x.putImageData(im, -x0, -y0);
-  return { s: c.toDataURL('image/webp', 0.88), a: !lisa && borde > (y1 - y0) * 0.35 ? 1 : 0 };
+  return { r: c.width / c.height, s: c.toDataURL('image/webp', 0.88), a: !lisa && borde > (y1 - y0) * 0.35 ? 1 : 0 };
 }
-// Reparte por la página las figuras de este dispositivo mezcladas con las de la fiesta
+// Cuatro figuras acompañan al título, dos a cada lado (t: 1). Se eligen solas, sin contar las muy altas ni la que se asoma,
+// y se cambian en «Mis dibujos» con «⭐ Título».
+const delTitulo = () => misDibujos().filter((f) => f.t && !f.a).slice(0, 4);
+function elegirTitulo(l) {
+  let n = l.filter((f) => f.t).length;
+  l.forEach((f) => { if (f.t === undefined) { f.t = n < 4 && !f.a && f.r > 0.5 ? 1 : 0; n += f.t; } });
+  return l;
+}
+async function prepararDibujos() { // figuras guardadas antes de que existiera el título
+  const l = misDibujos();
+  if (l.every((f) => f.t !== undefined)) return;
+  for (const f of l) if (!f.r) { const im = new Image(); im.src = f.s; try { await im.decode(); f.r = im.width / im.height; } catch { f.r = 0; } }
+  guardarDibujos(elegirTitulo(l));
+}
+// Reparte las figuras: cuatro junto al título y el resto, de una en una, por distintos sitios de la página.
+// Mezcla las de este dispositivo con las de la fiesta; sin ninguna propia, en Navidad salen las de la web.
 const miFigura = (f, cls = '') => `<button type="button" class="mi-figura ${cls}" data-mi-figura aria-label="Dibujo"><img src="${esc(f.s)}" alt=""></button>`;
-function figurasPagina() {
-  const mias = misDibujos();
-  if (!mias.length) return null;
-  const otras = enNavidad() ? NV_HEROE.map((k) => (cls) => nvBoton(k, cls)) : (fiestaActiva()?.dibujos || []).map((d) => (cls) => `<span class="${cls} emo" aria-hidden="true">${d}</span>`);
-  const asoma = mias.find((f) => f.a), resto = mias.filter((f) => f !== asoma).map((f) => (cls) => miFigura(f, cls)), todas = [];
+function figurasPagina(enPortada = true) {
+  const mias = misDibujos(), nav = enNavidad();
+  if (!mias.length && !nav) return null;
+  const propia = (f) => (cls) => miFigura(f, cls), deNavidad = (k) => (cls) => nvBoton(k, cls);
+  const asoma = mias.find((f) => f.a), t = enPortada ? delTitulo() : [];
+  const titulo = t.length ? t.map(propia) : enPortada && nav ? NV_TITULO.map(deNavidad) : [];
+  const resto = mias.filter((f) => f !== asoma && !t.some((x) => x.s === f.s)).map(propia), todas = [];
+  const otras = nav ? (t.length || !enPortada ? [...NV_RESTO, ...NV_TITULO] : NV_RESTO).map(deNavidad) : (fiestaActiva()?.dibujos || []).map((d) => (cls) => `<span class="${cls} emo" aria-hidden="true">${d}</span>`);
   while (resto.length || otras.length) { if (resto.length) todas.push(resto.shift()); if (otras.length) todas.push(otras.shift()); }
-  return { asoma, todas };
+  return { asoma, titulo, todas };
 }
-const huecosHeroe = (f) => [1, 4, 2, 3, 5, 6].filter((n) => !(n === 6 && f.asoma));
+function tituloFiesta(h1) {
+  const t = figurasPagina()?.titulo || [], mitad = Math.ceil(t.length / 2), lado = (l) => `<span class="lado">${l.map((x) => x('')).join('')}</span>`;
+  return t.length ? `<div class="titulo-figuras">${lado(t.slice(0, mitad))}${h1}${lado(t.slice(mitad))}</div>` : h1;
+}
+const estrecha = () => matchMedia('(max-width: 900px)').matches; // ahí no hay sitio a los lados
+const huecosHeroe = (f) => (f.titulo.length ? [3, 4] : [1, 4, 2, 3, 5, 6]).filter((n) => !(n === 6 && f.asoma));
 function heroeFiguras() {
   const f = figurasPagina();
-  return f && huecosHeroe(f).map((n, i) => f.todas[i]?.(`garabato g${n}`) || '').join('') + (f.asoma ? miFigura(f.asoma, 'asoma') : '');
+  return f && (estrecha() ? '' : huecosHeroe(f).map((n, i) => f.todas[i]?.(`garabato g${n}`) || '').join('')) + (f.asoma ? miFigura(f.asoma, 'asoma') : '');
 }
-function repartirFiguras(desde = 0) { // las que no caben arriba, sobre los títulos de la página
-  const f = figurasPagina();
+function repartirFiguras(portada = false) { // las que no van en la cabecera: a los lados del árbol y sobre los títulos
+  const f = figurasPagina(portada);
   if (!f) return;
-  const quedan = f.todas.slice(desde === 'heroe' ? huecosHeroe(f).length : desde), hs = [...$app.querySelectorAll('h2.seccion')].filter((h) => !h.closest('#resultados, .tablon-cab, .fila-figuras'));
-  if (!hs.length || !quedan.length) return;
-  const porFila = Math.min(4, Math.ceil(quedan.length / hs.length));
-  hs.forEach((h) => {
-    const g = quedan.splice(0, porFila);
-    if (!g.length) return;
+  const quedan = portada && !estrecha() ? f.todas.slice(huecosHeroe(f).length) : f.todas;
+  const hs = [...$app.querySelectorAll('h2.seccion')].filter((h) => !h.closest('#resultados, .tablon-cab, .fila-figuras'));
+  const arbol = document.getElementById('arbol'), filas = hs.map(() => []);
+  if (arbol && !estrecha()) ['izq', 'der'].forEach((l) => { const x = quedan.shift(); if (x) arbol.insertAdjacentHTML('beforeend', x(`lateral ${l}`)); });
+  for (let v = 0; v < (estrecha() ? 1 : 2); v++) filas.forEach((l) => { const x = quedan.shift(); if (x) l.push(x); }); // una por sitio, y luego otra vuelta
+  hs.forEach((h, i) => {
+    if (!filas[i].length) return;
     const d = document.createElement('div');
-    d.className = 'fila-figuras';
+    d.className = `fila-figuras p${i % 3}`;
     h.before(d);
     d.append(h);
-    d.insertAdjacentHTML('beforeend', `<span class="figuras">${g.map((x) => x('suelta')).join('')}</span>`);
+    d.insertAdjacentHTML('beforeend', `<span class="figuras">${filas[i].map((x) => x('suelta')).join('')}</span>`);
   });
 }
 document.addEventListener('click', (e) => {
   e.target.closest('[data-mi-figura]')?.firstElementChild.animate([{ transform: 'none' }, { transform: 'translateY(-22px) rotate(-12deg) scale(1.15)' }, { transform: 'translateY(0) rotate(8deg)' }, { transform: 'none' }], { duration: 600, easing: 'ease-out' });
 });
 async function editarDibujos() {
-  const p = dialogo({ title: '🖼️ Mis dibujos', ok: 'Listo', sinCancelar: true, html: 'Elige imágenes de este dispositivo: se les quita el fondo liso y las figuras se reparten por la página. <b>Solo se ven aquí</b>: no se publican en la web.<span id="md-lista" class="md-lista"></span><label class="boton md-elegir">➕ Elegir imágenes<input type="file" id="md-archivos" accept="image/*" multiple></label>' });
+  const p = dialogo({ title: '🖼️ Mis dibujos', ok: 'Listo', sinCancelar: true, html: 'Elige imágenes de este dispositivo: se les quita el fondo liso y las figuras se reparten por la página. Las cuatro con ⭐ van junto al título, dos a cada lado. <b>Solo se ven aquí</b>: no se publican en la web.<span id="md-lista" class="md-lista"></span><label class="boton md-elegir">➕ Elegir imágenes<input type="file" id="md-archivos" accept="image/*" multiple></label>' });
   const $l = document.getElementById('md-lista');
-  const pintar = () => { $l.innerHTML = misDibujos().map((s, i) => `<span><img src="${esc(s.s)}" alt="Dibujo ${i + 1}"><button type="button" class="boton mini" data-g="${i}" aria-label="Girar el dibujo ${i + 1}">🔄 Girar</button><button type="button" class="boton mini" data-q="${i}" aria-label="Quitar el dibujo ${i + 1}">🗑️ Quitar</button></span>`).join(''); };
+  const pintar = () => { $l.innerHTML = misDibujos().map((s, i) => `<span><img src="${esc(s.s)}" alt="Dibujo ${i + 1}"><button type="button" class="boton mini${s.t ? ' on' : ''}" data-t="${i}" aria-pressed="${!!s.t}" aria-label="Dibujo ${i + 1} junto al título">${s.t ? '⭐' : '☆'} Título</button><button type="button" class="boton mini" data-g="${i}" aria-label="Girar el dibujo ${i + 1}">🔄 Girar</button><button type="button" class="boton mini" data-q="${i}" aria-label="Quitar el dibujo ${i + 1}">🗑️ Quitar</button></span>`).join(''); };
   pintar();
   $l.onclick = async (e) => {
     const b = e.target.closest('button'), l = misDibujos();
     if (!b) return;
     if (b.dataset.q) l.splice(+b.dataset.q, 1);
-    else { const im = new Image(); im.src = l[+b.dataset.g].s; await im.decode(); l[+b.dataset.g] = figura(im, 1); }
+    else if (b.dataset.t) {
+      const f = l[+b.dataset.t];
+      if (!f.t && l.filter((x) => x.t).length >= 4) { toast('Junto al título caben 4. Quita antes la estrella a otro.', true); return; }
+      f.t = f.t ? 0 : 1; if (f.t) f.a = 0;
+    } else { const im = new Image(); im.src = l[+b.dataset.g].s; await im.decode(); l[+b.dataset.g] = { ...figura(im, 1), t: l[+b.dataset.g].t }; }
     if (guardarDibujos(l)) pintar();
   };
   document.getElementById('md-archivos').onchange = async (e) => {
@@ -223,7 +250,7 @@ async function editarDibujos() {
     for (const a of archivos) {
       const l = misDibujos();
       if (l.length >= 12) { toast('Como mucho, 12 dibujos.', true); break; }
-      try { if (!guardarDibujos([...l, figura(await createImageBitmap(a))])) break; } catch { toast(`No se puede abrir «${a.name}».`, true); }
+      try { if (!guardarDibujos(elegirTitulo([...l, figura(await createImageBitmap(a))]))) break; } catch { toast(`No se puede abrir «${a.name}».`, true); }
     }
     e.target.value = '';
     pintar();
