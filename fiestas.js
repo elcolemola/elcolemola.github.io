@@ -122,8 +122,8 @@ function aplicarFiesta() {
 }
 // Trozos que usa la portada (cole.js)
 const arbolFiesta = () => (enNavidad() ? nvArbol() : '');
-const pandillaFiesta = () => (enNavidad() ? nvPandilla() : '');
-const dibujosFiesta = () => { if (enNavidad()) return nvDibujos(); const t = fiestaActiva(); return t && t.dibujos.map((d, i) => `<span class="garabato emo g${i + 1}" aria-hidden="true">${d}</span>`).join(''); };
+const pandillaFiesta = () => (misDibujos().length ? `<div class="nv-pandilla mia">${misDibujos().filter((f) => !f.a).slice(0, 6).map((f) => miFigura(f)).join('')}</div>` : enNavidad() ? nvPandilla() : '');
+const dibujosFiesta = () => { const m = heroeFiguras(); if (m) return m; if (enNavidad()) return nvDibujos(); const t = fiestaActiva(); return t && t.dibujos.map((d, i) => `<span class="garabato emo g${i + 1}" aria-hidden="true">${d}</span>`).join(''); };
 const gorroFiesta = () => (fiestaActiva()?.id === 'navidad' ? GORRO : '');
 function lineaFiesta() {
   const t = fiestaActiva();
@@ -133,37 +133,97 @@ function lineaFiesta() {
 }
 // ---------- Mis dibujos ----------
 // Dibujos elegidos en este dispositivo (por ejemplo, la pantalla de clase). Nunca se suben: se guardan solo aquí.
-const misDibujos = () => { const l = pref.get('mis-dibujos', []); return Array.isArray(l) ? l.filter((x) => /^data:image\/(webp|png|jpeg);base64,/.test(x)) : []; };
-const misDibujosFiesta = () => { const l = misDibujos(); return l.length ? `<div class="mis-dibujos">${l.map((s) => `<img src="${esc(s)}" alt="">`).join('')}</div>` : ''; };
+const misDibujos = () => { const l = pref.get('mis-figuras', []); return Array.isArray(l) ? l.filter((x) => /^data:image\/(webp|png|jpeg);base64,/.test(x?.s)) : []; };
 function guardarDibujos(l) {
-  try { localStorage.setItem('cole-mis-dibujos', JSON.stringify(l)); return true; } catch { toast('No caben más dibujos en este dispositivo. Quita alguno.', true); return false; }
+  try { localStorage.setItem('cole-mis-figuras', JSON.stringify(l)); return true; } catch { toast('No caben más dibujos en este dispositivo. Quita alguno.', true); return false; }
 }
-function dibujoPequeno(img, giro = 0) { // reduce el dibujo y, si hace falta, lo gira un cuarto de vuelta
+// Quita el fondo liso (desde los bordes hacia dentro) y deja solo la figura. Si el fondo no es liso, no toca nada.
+function quitarFondo(im, w, h) {
+  const d = im.data, N = w * h, dist = (p, c) => Math.hypot(d[p * 4] - c[0], d[p * 4 + 1] - c[1], d[p * 4 + 2] - c[2]);
+  const esq = [0, w - 1, N - w, N - 1];
+  if (esq.some((p) => d[p * 4 + 3] < 200)) return; // ya viene recortada
+  const c = [0, 1, 2].map((k) => esq.map((p) => d[p * 4 + k]).sort((a, b) => a - b)).map((v) => (v[1] + v[2]) / 2);
+  if (esq.filter((p) => dist(p, c) < 60).length < 3) return;
+  const fuera = new Uint8Array(N), cola = [];
+  const mete = (p) => { if (!fuera[p] && dist(p, c) < 75) { fuera[p] = 1; cola.push(p); } };
+  for (let x = 0; x < w; x++) { mete(x); mete(N - w + x); }
+  for (let y = 0; y < h; y++) { mete(y * w); mete(y * w + w - 1); }
+  const n = (p) => { const x = p % w, v = []; if (x) v.push(p - 1); if (x < w - 1) v.push(p + 1); if (p >= w) v.push(p - w); if (p < N - w) v.push(p + w); return v; };
+  while (cola.length) n(cola.pop()).forEach(mete);
+  if (fuera.reduce((a, b) => a + b, 0) > N * 0.97) return;
+  for (let p = 0; p < N; p++) d[p * 4 + 3] = fuera[p] ? 0 : n(p).some((q) => fuera[q]) ? 110 : 255;
+}
+// Reduce el dibujo, lo recorta y, si hace falta, lo gira un cuarto de vuelta. «a»: cortado por la derecha, se asoma por el borde
+function figura(img, giro = 0) {
   const e = Math.min(1, 480 / Math.max(img.width, img.height)), w = Math.round(img.width * e), h = Math.round(img.height * e), c = document.createElement('canvas');
   c.width = giro ? h : w; c.height = giro ? w : h;
-  const x = c.getContext('2d');
+  const x = c.getContext('2d', { willReadFrequently: true }), W = c.width, H = c.height;
   if (giro) { x.translate(h, 0); x.rotate(Math.PI / 2); }
   x.drawImage(img, 0, 0, w, h);
-  return c.toDataURL('image/webp', 0.85);
+  const im = x.getImageData(0, 0, W, H);
+  quitarFondo(im, W, H);
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let p = 0; p < W * H; p++) if (im.data[p * 4 + 3] > 40) { const a = p % W, b = (p - a) / W; x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
+  if (x1 < 0) throw new Error('vacía');
+  let borde = 0;
+  for (let b = y0; b <= y1; b++) if (im.data[(b * W + x1) * 4 + 3] > 40) borde++;
+  const lisa = [x0 + y0 * W, x1 + y0 * W, x0 + y1 * W, x1 + y1 * W].every((p) => im.data[p * 4 + 3] > 200); // foto entera, sin recortar
+  c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
+  x.putImageData(im, -x0, -y0);
+  return { s: c.toDataURL('image/webp', 0.88), a: !lisa && borde > (y1 - y0) * 0.35 ? 1 : 0 };
 }
+// Reparte por la página las figuras de este dispositivo mezcladas con las de la fiesta
+const miFigura = (f, cls = '') => `<button type="button" class="mi-figura ${cls}" data-mi-figura aria-label="Dibujo"><img src="${esc(f.s)}" alt=""></button>`;
+function figurasPagina() {
+  const mias = misDibujos();
+  if (!mias.length) return null;
+  const otras = enNavidad() ? NV_HEROE.map((k) => (cls) => nvBoton(k, cls)) : (fiestaActiva()?.dibujos || []).map((d) => (cls) => `<span class="${cls} emo" aria-hidden="true">${d}</span>`);
+  const asoma = mias.find((f) => f.a), resto = mias.filter((f) => f !== asoma).map((f) => (cls) => miFigura(f, cls)), todas = [];
+  while (resto.length || otras.length) { if (resto.length) todas.push(resto.shift()); if (otras.length) todas.push(otras.shift()); }
+  return { asoma, todas };
+}
+const huecosHeroe = (f) => [1, 4, 2, 3, 5, 6].filter((n) => !(n === 6 && f.asoma));
+function heroeFiguras() {
+  const f = figurasPagina();
+  return f && huecosHeroe(f).map((n, i) => f.todas[i]?.(`garabato g${n}`) || '').join('') + (f.asoma ? miFigura(f.asoma, 'asoma') : '');
+}
+function repartirFiguras(desde = 0) { // las que no caben arriba, sobre los títulos de la página
+  const f = figurasPagina();
+  if (!f) return;
+  const quedan = f.todas.slice(desde === 'heroe' ? huecosHeroe(f).length : desde), hs = [...$app.querySelectorAll('h2.seccion')].filter((h) => !h.closest('#resultados, .tablon-cab, .fila-figuras'));
+  if (!hs.length || !quedan.length) return;
+  const porFila = Math.min(4, Math.ceil(quedan.length / hs.length));
+  hs.forEach((h) => {
+    const g = quedan.splice(0, porFila);
+    if (!g.length) return;
+    const d = document.createElement('div');
+    d.className = 'fila-figuras';
+    h.before(d);
+    d.append(h);
+    d.insertAdjacentHTML('beforeend', `<span class="figuras">${g.map((x) => x('suelta')).join('')}</span>`);
+  });
+}
+document.addEventListener('click', (e) => {
+  e.target.closest('[data-mi-figura]')?.firstElementChild.animate([{ transform: 'none' }, { transform: 'translateY(-22px) rotate(-12deg) scale(1.15)' }, { transform: 'translateY(0) rotate(8deg)' }, { transform: 'none' }], { duration: 600, easing: 'ease-out' });
+});
 async function editarDibujos() {
-  const p = dialogo({ title: '🖼️ Mis dibujos', ok: 'Listo', sinCancelar: true, html: 'Elige imágenes de este dispositivo para decorar la portada. <b>Solo se ven aquí</b>: no se publican en la web.<span id="md-lista" class="md-lista"></span><label class="boton md-elegir">➕ Elegir imágenes<input type="file" id="md-archivos" accept="image/*" multiple></label>' });
+  const p = dialogo({ title: '🖼️ Mis dibujos', ok: 'Listo', sinCancelar: true, html: 'Elige imágenes de este dispositivo: se les quita el fondo liso y las figuras se reparten por la página. <b>Solo se ven aquí</b>: no se publican en la web.<span id="md-lista" class="md-lista"></span><label class="boton md-elegir">➕ Elegir imágenes<input type="file" id="md-archivos" accept="image/*" multiple></label>' });
   const $l = document.getElementById('md-lista');
-  const pintar = () => { $l.innerHTML = misDibujos().map((s, i) => `<span><img src="${esc(s)}" alt="Dibujo ${i + 1}"><button type="button" class="boton mini" data-g="${i}" aria-label="Girar el dibujo ${i + 1}">🔄 Girar</button><button type="button" class="boton mini" data-q="${i}" aria-label="Quitar el dibujo ${i + 1}">🗑️ Quitar</button></span>`).join(''); };
+  const pintar = () => { $l.innerHTML = misDibujos().map((s, i) => `<span><img src="${esc(s.s)}" alt="Dibujo ${i + 1}"><button type="button" class="boton mini" data-g="${i}" aria-label="Girar el dibujo ${i + 1}">🔄 Girar</button><button type="button" class="boton mini" data-q="${i}" aria-label="Quitar el dibujo ${i + 1}">🗑️ Quitar</button></span>`).join(''); };
   pintar();
   $l.onclick = async (e) => {
     const b = e.target.closest('button'), l = misDibujos();
     if (!b) return;
     if (b.dataset.q) l.splice(+b.dataset.q, 1);
-    else { const im = new Image(); im.src = l[+b.dataset.g]; await im.decode(); l[+b.dataset.g] = dibujoPequeno(im, 1); }
+    else { const im = new Image(); im.src = l[+b.dataset.g].s; await im.decode(); l[+b.dataset.g] = figura(im, 1); }
     if (guardarDibujos(l)) pintar();
   };
   document.getElementById('md-archivos').onchange = async (e) => {
     const archivos = [...e.target.files];
     for (const a of archivos) {
       const l = misDibujos();
-      if (l.length >= 8) { toast('Como mucho, 8 dibujos.', true); break; }
-      try { if (!guardarDibujos([...l, dibujoPequeno(await createImageBitmap(a))])) break; } catch { toast(`No se puede abrir «${a.name}».`, true); }
+      if (l.length >= 12) { toast('Como mucho, 12 dibujos.', true); break; }
+      try { if (!guardarDibujos([...l, figura(await createImageBitmap(a))])) break; } catch { toast(`No se puede abrir «${a.name}».`, true); }
     }
     e.target.value = '';
     pintar();

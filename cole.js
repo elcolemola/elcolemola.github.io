@@ -711,7 +711,7 @@ function portada() {
   <p class="saludo">${esc(saludo())}</p>
   <h1 class="logo-grande">${gorroFiesta()}${logo}</h1>
   <p class="subtitulo">${esc(COLE.subtitulo)}</p>
-  ${lineaFiesta()}${misDibujosFiesta()}${pandillaFiesta()}
+  ${lineaFiesta()}${pandillaFiesta()}
   <div class="buscador"><span aria-hidden="true">🔎</span><input id="buscar" type="search" aria-label="Buscar materiales" placeholder="Busca entre ${nMat(lista().length)}…" autocomplete="off"><kbd title="Pulsa / para buscar">/</kbd></div>
   <div class="chips" role="group" aria-label="Buscar solo en un curso">
     <button type="button" class="chip${filtro ? '' : ' on'}" data-filtro="">Todos</button>
@@ -738,6 +738,7 @@ ${misFavs.length ? `<h2 class="seccion">⭐ Tus favoritos</h2><ul class="materia
 ${vistos.length ? `<h2 class="seccion">👀 Lo que has abierto hace poco</h2><ul class="materiales">${vistos.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
 ${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><ul class="materiales">${recientes.map(({ m, donde }) => tarjeta(m, { conCurso: true, donde })).join('')}</ul>` : ''}
 </div>`;
+  repartirFiguras('heroe');
   const q = document.getElementById('buscar');
   let filtroActual = filtro;
   const buscar = () => {
@@ -790,6 +791,7 @@ function paginaCurso(c) {
       <span class="emoji">${esc(a.icono)}</span><strong>${esc(a.carpeta)}</strong><small>${n ? nMat(n) : 'vacía'}</small>${nuevos ? '<span class="punto" title="Hay cosas nuevas"></span>' : ''}</a></li>`; }).join('')}</ul>` : ''}
     ${c.comun ? subida(c, null) : ''}
     ${sueltos.length ? `<h2 class="seccion">${c.comun ? '🗂️ Materiales' : '🗂️ Otros materiales del curso'}</h2>${listaAgrupada(sueltos)}` : c.comun ? vacio() : ''}`;
+  repartirFiguras();
   if (c.comun) activarSubida(c, null);
 }
 

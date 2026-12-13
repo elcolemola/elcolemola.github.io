@@ -1201,9 +1201,26 @@ main > .fiesta-linea { margin: 20px 0 0; }
 @media print { .nv-arbol, .nv-pandilla, .nv-escena { display: none !important; } }
 
 /* ===== Mis dibujos (solo en este dispositivo) ===== */
-.mis-dibujos { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 0 auto 18px; max-width: 760px; }
-.mis-dibujos img { height: clamp(110px, 20vw, 190px); max-width: 100%; object-fit: contain; background: #fff; border: 3px solid var(--linea); border-radius: 18px; box-shadow: 4px 4px 0 var(--linea); }
-.mis-dibujos img:nth-child(odd) { transform: rotate(-2deg); } .mis-dibujos img:nth-child(even) { transform: rotate(2deg); }
+html { overflow-x: clip; }
+.mi-figura { padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; pointer-events: auto; }
+.mi-figura img { display: block; width: auto; height: auto; max-width: 100%; }
+.mi-figura.garabato { width: auto; z-index: 2; }
+.mi-figura.garabato img { height: 150px; max-width: 170px; object-fit: contain; }
+.mi-figura.g1 { top: 6px; left: 5%; } .mi-figura.g1 img { height: 190px; }
+.mi-figura.g2 { top: 14px; right: 6%; } .mi-figura.g3 { bottom: -6px; left: 8%; } .mi-figura.g4 { bottom: -6px; right: 8%; }
+.mi-figura.g5 { top: 44%; left: 0; } .mi-figura.g6 { top: 42%; right: 0; } .mi-figura.g5 img, .mi-figura.g6 img { height: 116px; }
+.asoma { position: absolute; right: calc(50% - 50vw); top: 34%; z-index: 2; animation: asomar 6s ease-in-out infinite; }
+.asoma img { height: 190px; }
+@keyframes asomar { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(26px); } }
+.fila-figuras { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin: 26px 0 10px; }
+.fila-figuras > .seccion { margin: 0 0 6px; }
+.figuras { display: flex; align-items: flex-end; gap: 18px; margin: 0 18px -12px 0; flex: none; }
+.figuras .suelta img, .figuras .nv-cara svg { height: 104px; width: auto; }
+.figuras .emo { font-size: 46px; line-height: 1; }
+.nv-pandilla.mia .mi-figura img { height: 70px; margin: 0 auto; object-fit: contain; }
+@media (max-width: 900px) { .hero .mi-figura.garabato, .hero .nv-cara.garabato, .asoma { display: none; } }
+@media (max-width: 600px) { .figuras { gap: 6px; margin-right: 4px; } .figuras .suelta img, .figuras .nv-cara svg { height: 62px; } .figuras > :nth-child(n+3) { display: none; } }
+@media print { .mi-figura, .figuras { display: none !important; } }
 .md-lista { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0; }
 .md-lista > span { display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .md-lista img { height: 96px; max-width: 150px; object-fit: contain; background: #fff; border: 2px solid var(--linea); border-radius: 10px; }

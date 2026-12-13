@@ -18,7 +18,8 @@ const NV_CARAS = {
 };
 const nvCara = (k, atr = '') => `<svg viewBox="-2 -4 124 152" aria-hidden="true" ${atr}>${NV_CARAS[k][2]}</svg>`;
 const nvBoton = (k, cls = '') => `<button type="button" class="nv-cara ${cls}" data-nv-cara="${k}" aria-label="${NV_CARAS[k][0]}" title="${NV_CARAS[k][0]}">${nvCara(k)}</button>`;
-const nvDibujos = () => ['noel', 'reno', 'trasgu', 'nieve', 'galleta', 'pinguino'].map((k, i) => nvBoton(k, `garabato g${i + 1}`)).join('');
+const NV_HEROE = ['noel', 'reno', 'trasgu', 'nieve', 'galleta', 'pinguino'];
+const nvDibujos = () => NV_HEROE.map((k, i) => nvBoton(k, `garabato g${i + 1}`)).join('');
 const nvPandilla = () => `<div class="nv-pandilla">${['noel', 'reno', 'nieve', 'trasgu', 'elfa', 'oso'].map((k) => nvBoton(k)).join('')}</div>`;
 
 // ---------- Árbol gigante ----------
@@ -196,7 +197,8 @@ setInterval(() => {
   const $e = document.getElementById('nv-espera');
   if ($e) $e.textContent = nvEspera();
   if (!antes || antes === nvAntes) return;
-  $a.outerHTML = nvArbol();
+  const $n = document.createElement('div'); $n.innerHTML = nvArbol(); // sin tocar el título, que puede llevar figuras
+  ['.nv-arbol-txt', '.nv-marco'].forEach((s) => $a.querySelector(s).replaceWith($n.querySelector(s)));
   const [fa, na] = antes.split(',');
   if (fa === f && n > +na && f.slice(5, 7) === '12') {
     confeti();
