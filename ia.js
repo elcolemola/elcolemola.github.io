@@ -4,6 +4,18 @@
 const IA_API = 'https://generativelanguage.googleapis.com/v1beta';
 const IA = { conv: [], tarea: null, ultimo: '', titulo: '', ocupado: false, parar: null };
 const iaClave = () => pref.get('ia-clave', '');
+// Google da claves de dos tipos: las de antes (AIza…) y las nuevas (AQ.…, con un punto). Se quitan espacios y saltos que se cuelan al copiar
+const iaLimpiar = (t) => String(t || '').replace(/[\s\u200b-\u200d\ufeff"'«»]/g, '');
+const iaPareceClave = (t) => /^[\w.~+/=-]{30,}$/.test(t);
+async function iaPorQue(r) { // qué ha dicho Google, en claro
+  const det = await r.text().catch(() => '');
+  if (/API_KEY_INVALID|API key not valid|API key expired|ACCESS_TOKEN|UNAUTHENTICATED/i.test(det) || r.status === 401) return 'Google no acepta esa clave: está mal copiada, caducada o borrada. Crea otra en Google AI Studio y cópiala con su botón de copiar.';
+  if (/REFERRER|API_KEY_HTTP|IP_ADDRESS_BLOCKED/i.test(det)) return 'Esa clave está limitada y no deja usarla desde esta web. Crea otra sin restricciones en Google AI Studio.';
+  if (/SERVICE_DISABLED|API_KEY_SERVICE_BLOCKED/i.test(det)) return 'Esa clave no tiene activado Gemini. Créala en Google AI Studio, no en otra página de Google.';
+  if (/location is not supported/i.test(det)) return 'Google no permite usar Gemini desde este lugar o esta red.';
+  if (r.status === 403) return 'Google no da permiso a esa cuenta para usar Gemini. Las cuentas del cole o de Educastur suelen tenerlo bloqueado: prueba con una cuenta personal.';
+  return r.status === 429 ? 'Has gastado las preguntas gratis por ahora. Espera un rato y vuelve a intentarlo.' : `Google ha respondido con un error (${r.status}). Vuelve a intentarlo en un rato.`;
+}
 
 // ---------- Hablar con Gemini ----------
 // Modelos gratis disponibles con la clave: se preguntan a Google (cambian a menudo) y se ordenan del mejor al más ligero
@@ -13,7 +25,7 @@ async function iaModelos(clave = iaClave(), forzar = false) {
   let r;
   try { r = await fetch(`${IA_API}/models?pageSize=200`, { headers: { 'x-goog-api-key': clave } }); }
   catch { throw new Error('No hay conexión con Google. Comprueba Internet.'); }
-  if (!r.ok) throw new Error(r.status === 400 || r.status === 403 ? 'Google no acepta esa clave. Cópiala otra vez de Google AI Studio.' : `Google ha respondido con un error (${r.status}).`);
+  if (!r.ok) throw new Error(await iaPorQue(r));
   const lista = ((await r.json()).models || [])
     .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
     .map((m) => m.name.replace(/^models\//, ''))
@@ -43,8 +55,8 @@ async function iaPedir({ sistema, mensajes, alTexto, json = false }) {
     try { r = await fetch(`${IA_API}/models/${m}:streamGenerateContent?alt=sse`, { method: 'POST', headers: { 'x-goog-api-key': clave, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo), signal: ctl.signal }); }
     catch (e) { if (e.name === 'AbortError') return ''; throw new Error('No hay conexión con Google. Comprueba Internet.'); }
     if (!r.ok) {
-      const det = await r.text().catch(() => '');
-      if (r.status === 400 && /API key|API_KEY/i.test(det)) throw new Error('Google no acepta esa clave. Cópiala otra vez de Google AI Studio.');
+      const det = await r.clone().text().catch(() => '');
+      if (r.status === 401 || (r.status === 400 && /API key|API_KEY/i.test(det))) throw new Error(await iaPorQue(r));
       ultimoError = r.status === 429 ? 'cupo' : `${r.status}`;
       if ([429, 404, 403, 500, 503, 400].includes(r.status)) continue; // a probar con el siguiente modelo
       throw new Error(`Google ha respondido con un error (${r.status}).`);
@@ -140,9 +152,9 @@ function iaPintarAlta($c, error = '') {
     <ol class="ia-pasos">
       <li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → API keys</a> y entra con tu cuenta de Google.</li>
       <li>Pulsa <b>«Create API key»</b> (Crear clave de API) y acepta.</li>
-      <li>Copia la clave (empieza por <code>AIza</code>) y pégala aquí abajo.</li></ol>
+      <li>Copia la clave (empieza por <code>AQ.</code> o por <code>AIza</code>) y pégala aquí abajo.</li></ol>
     <form id="ia-alta" class="ia-alta-form"><label for="ia-clave-in">Tu clave de Gemini</label>
-      <div class="ia-fila"><input id="ia-clave-in" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…" required><button class="boton principal">Activar</button></div>
+      <div class="ia-fila"><input id="ia-clave-in" type="password" autocomplete="off" spellcheck="false" placeholder="AQ.… o AIza…" required><button class="boton principal">Activar</button></div>
       ${error ? `<p class="error-campo">${esc(error)}</p>` : ''}</form>
     <ul class="ia-avisos">
       <li>🔒 La clave se guarda <b>solo en este dispositivo</b>. No se sube a la web ni la ve nadie más. En otro dispositivo tendrás que ponerla otra vez.</li>
@@ -224,8 +236,8 @@ document.addEventListener('submit', async (e) => {
   const $f = e.target;
   if ($f.id === 'ia-alta') {
     e.preventDefault();
-    const clave = document.getElementById('ia-clave-in').value.trim();
-    if (!/^[\w-]{30,}$/.test(clave)) return iaPintarAlta(document.getElementById('zp-cuerpo'), 'Eso no parece una clave de Gemini. Cópiala entera (empieza por AIza).');
+    const clave = iaLimpiar(document.getElementById('ia-clave-in').value);
+    if (!iaPareceClave(clave)) return iaPintarAlta(document.getElementById('zp-cuerpo'), 'Eso no parece una clave de Gemini. Cópiala entera con el botón de copiar de Google AI Studio (empieza por AQ. o por AIza).');
     const b = $f.querySelector('button'); b.disabled = true; b.textContent = 'Comprobando…';
     try { await iaModelos(clave, true); }
     catch (err) { return iaPintarAlta(document.getElementById('zp-cuerpo'), err.message); }
@@ -274,8 +286,9 @@ document.addEventListener('click', async (e) => {
     const v = await dialogo({ title: '🔑 Tu clave de Gemini', html: '<p>Está guardada solo en este dispositivo.</p>', check: 'Quitar la clave de este dispositivo', fields: [{ name: 'clave', label: 'Nueva clave (déjalo vacío para no cambiarla)', type: 'password', value: '', optional: true }], ok: 'Guardar', validate: () => '' });
     if (!v) return;
     if (v.check) { pref.set('ia-clave', ''); pref.set('ia-modelos', null); pref.set('ia-modelo-ok', ''); toast('Clave quitada.'); return iaPintarAlta(document.getElementById('zp-cuerpo')); }
-    if (v.clave.trim()) {
-      try { await iaModelos(v.clave.trim(), true); pref.set('ia-clave', v.clave.trim()); pref.set('ia-modelo-ok', ''); toast('Clave cambiada.'); }
+    const nueva = iaLimpiar(v.clave);
+    if (nueva) {
+      try { await iaModelos(nueva, true); pref.set('ia-clave', nueva); pref.set('ia-modelo-ok', ''); toast('Clave cambiada.'); }
       catch (err) { toast(err.message, true); }
     }
   }
