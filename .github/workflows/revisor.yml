@@ -209,10 +209,12 @@ jobs:
             if (t.length < 40 && !foto.length) return { r: "duda", motivo: "El robot no ha podido leerlo por dentro." };
             const corto = t.length > 5000 ? `${t.slice(0, 3500)}\n[…]\n${t.slice(t.length / 2, t.length / 2 + 1500)}` : t;
             const texto = `Título: ${m.titulo}\nCarpeta: ${donde}${m.grupo ? ` › ${m.grupo}` : ""}\n\n--- MATERIAL ---\n${corto || "(solo imágenes)"}`;
-            const v = await preguntar(texto, foto);
+            // Los juegos se leen desde su código: sin esta explicación, la IA duda de casi todos
+            const juego = m.ruta && (/\.html?$/i.test(m.ruta) || m.ruta.endsWith("/")) ? "\nEste material es un juego, vídeo o página interactiva. Su texto se ha sacado del código, así que es normal que salga desordenado, incompleto o con palabras de programación, instrucciones, puntos o premios: no dudes por eso. Fíjate solo en el tema: si trata de algo que se aprende en Primaria (lengua, mates, ciencias, historia, inclusión, arte…), el veredicto es \"ok\"." : "";
+            const v = await preguntar(texto, foto, juego);
             let r = v.veredicto;
             // Para apartar algo tiene que decirlo dos veces; si a la segunda cambia de idea, se queda en duda
-            if (r === "no" && (await preguntar(texto, foto, "\nPiénsalo bien: si un maestro de Primaria podría usarlo en clase, en el centro o con las familias, el veredicto es \"ok\".")).veredicto !== "no") r = "duda";
+            if (r === "no" && (await preguntar(texto, foto, juego + "\nPiénsalo bien: si un maestro de Primaria podría usarlo en clase, en el centro o con las familias, el veredicto es \"ok\".")).veredicto !== "no") r = "duda";
             return { r, motivo: r === "ok" ? "" : String(v.motivo || "").replace(/\s+/g, " ").slice(0, 200) };
           }
 
@@ -221,7 +223,9 @@ jobs:
           const cole = leer("cole.json", {}), mats = leer("materiales.json", { materiales: [] }).materiales || [], rev = leer("revision.json", { items: {} });
           const jefes = new Set((leer("llave.json", { llaves: [] }).llaves || []).filter((x) => x.rol === "jefe").map((x) => x.id));
           const nombre = (l, s) => (l || []).find((x) => x.slug === s)?.carpeta || s || "Para todos";
-          const toca = (m) => { const v = rev.items?.[m.id]; return !v || v.clave !== claveDe(m) || (v.por !== "jefe" && (KEY ? v.por !== "ia" : OLLAMA && v.por === "reglas")); };
+          const VERSION = 2; // al mejorar la IA propia se sube, y vuelve a mirar sus dudas
+          const repasa = (v) => v?.por === "propia" && v.r === "duda" && v.v !== VERSION;
+          const toca = (m) => { const v = rev.items?.[m.id]; return !v || v.clave !== claveDe(m) || (OLLAMA && repasa(v)) || (v.por !== "jefe" && (KEY ? v.por !== "ia" : OLLAMA && v.por === "reglas")); };
           const cola = mats.filter(toca).sort((a, b) => (rev.items?.[a.id]?.clave === claveDe(a)) - (rev.items?.[b.id]?.clave === claveDe(b)) || String(b.fecha).localeCompare(String(a.fecha)));
           console.log(`${mats.length} materiales, ${cola.length} por mirar. ${KEY ? "Con la IA de Google." : "Con la IA propia."}`);
           const nuevos = {}; let conIA = !!KEY, seguidos = 0, leidos = 0, propia = null, fallos = 0;
@@ -238,7 +242,7 @@ jobs:
               if (claveMala || (modelos && !modelos.length) || seguidos >= 3) { conIA = false; console.log(`::warning::La IA no responde${claveMala ? `: ${claveMala}` : " (cupo gastado)"}. Sigo con la IA propia.`); }
             }
             let por = v ? "ia" : "reglas";
-            if (!v && !(mismo && antes.por === "propia") && (propia ??= await arrancarPropia())) {
+            if (!v && !(mismo && antes.por === "propia" && !repasa(antes)) && (propia ??= await arrancarPropia())) {
               try { v = await iaPropia(m, c, `${nombre(cole.cursos, m.curso)} › ${nombre(cole.asignaturas, m.asig)}`); por = "propia"; fallos = 0; }
               catch (e) { console.log("   IA propia:", e.message); if (++fallos >= 3) propia = false; }
             }
@@ -246,7 +250,7 @@ jobs:
             v ||= reglas(m, c.texto);
             if (c.ciego && v.r === "ok" && por === "reglas") v = { r: "duda", motivo: "El robot no puede leer este tipo de archivo." };
             if (v.r === "no" && (!m.autor || jefes.has(m.autor))) v.r = "duda"; // lo del profe principal nunca se aparta
-            nuevos[m.id] = { clave: claveDe(m), r: v.r, ...(v.motivo ? { motivo: v.motivo } : {}), por, fecha: new Date().toISOString() };
+            nuevos[m.id] = { clave: claveDe(m), r: v.r, ...(v.motivo ? { motivo: v.motivo } : {}), por, ...(por === "propia" ? { v: VERSION } : {}), fecha: new Date().toISOString() };
             console.log(`${DIBUJO[v.r]} ${m.titulo} (${por})${v.motivo ? ` — ${v.motivo}` : ""}`);
           }
           const estado = Object.values(nuevos).some((x) => x.por === "ia") ? "sí" : propia ? "propia" : propia === false ? "reglas" : claveMala ? "clave mala" : rev.ia || "reglas";
