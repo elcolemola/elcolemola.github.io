@@ -9,10 +9,10 @@
   },
   "49345bd0": {
    "clave": "archivos/5-primaria/atencion-educativa/Ruleta de letras.html|14793|2026-11-23T07:58:24.680Z",
-   "r": "duda",
-   "motivo": "El material es una descripción de un juego y no contiene información educativa directamente evaluable. Se necesita ver el juego en funcionamiento para determinar su adecuación.",
+   "r": "ok",
    "por": "propia",
-   "fecha": "2026-12-14T12:43:41.353Z"
+   "v": 2,
+   "fecha": "2026-12-14T13:00:37.529Z"
   },
   "2ce63487": {
    "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/Esquema - Los órganos de la función de relación.png|365477|2026-11-11T11:44:10.000Z",
@@ -65,9 +65,10 @@
   "e1994f74": {
    "clave": "archivos/5-primaria/ciencias-sociales/El Imperio Español - la película.html|22013|2026-11-30T12:11:24.620Z",
    "r": "duda",
-   "motivo": "El material es una película, no un documento educativo. Aunque trata un tema relevante para la asignatura de Ciencias Sociales, su formato (guion, instrucciones de reproducción) impide su uso directo ",
+   "motivo": "El material es una película, no un documento educativo. Aunque trata un tema de historia, su formato es inapropiado para un uso escolar y contiene elementos de interfaz de usuario (botones, iconos, et",
    "por": "propia",
-   "fecha": "2026-12-14T12:39:23.113Z"
+   "v": 2,
+   "fecha": "2026-12-14T13:00:14.611Z"
   },
   "18b8e0ae": {
    "clave": "archivos/5-primaria/ciencias-sociales/El Imperio Español por épocas.pdf|4636776|2026-11-25T11:59:38.270Z",
@@ -137,10 +138,10 @@
   },
   "8e72be8f": {
    "clave": "archivos/5-primaria/ciencias-sociales/carrera-edad-moderna.html|17541|2026-12-10T10:40:31.779Z",
-   "r": "duda",
-   "motivo": "La actividad parece ser un juego digital con elementos de gamificación. Necesito más información sobre el contenido específico de los retos y preguntas para evaluar su adecuación y si incluye algún te",
+   "r": "ok",
    "por": "propia",
-   "fecha": "2026-12-14T12:33:31.094Z"
+   "v": 2,
+   "fecha": "2026-12-14T12:58:58.315Z"
   },
   "1753f0dd": {
    "clave": "archivos/1-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.055Z",
@@ -198,10 +199,10 @@
   },
   "4b1fe18a": {
    "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/braille/Reto Braille_ ¡equipos al ataque!.html|16419|2026-12-14T11:33:28.755Z",
-   "r": "duda",
-   "motivo": "El material contiene instrucciones de juego y elementos de programación (cheat codes, variables) que no son apropiados para un entorno educativo y podrían ser malinterpretados.",
+   "r": "ok",
    "por": "propia",
-   "fecha": "2026-12-14T12:22:41.967Z"
+   "v": 2,
+   "fecha": "2026-12-14T12:58:18.575Z"
   }
  }
 }
