@@ -49,6 +49,19 @@
       "fiv": "GrvKnmoRIaZauzEE",
       "fdata": "H/aST7NG031/Ujmzy5YudwfbvdhQs2NLpeaBkMVeUHtEDaeFA4FRTfdY7ZijjK2A",
       "updatedAt": "2026-12-11T08:42:33.975Z"
+    },
+    {
+      "id": "67276705",
+      "nombre": "ElenaBascoy",
+      "rol": "profe",
+      "iter": 600000,
+      "salt": "+T1YCUydnO9XP4BBF7jCaA==",
+      "iv": "Yx0kkq7v+zFIHEVe",
+      "data": "PJBwjqmOFpuSRTiKwCizMhhAQ4/4djB0bmvyuxPtolKd53eVzgy+4hfrTqoua71ehWhREzls0YRbHFCfcBdBvAh136Fe/2zFU4d8lLH/h2A6g1W8wjHOkR9WEot8xD56Ghajn1ADLOlgdqQAGA==",
+      "pub": "NwRQ-RiI5BDTPxfIYI3Z4zq4A4-hU37FQu-RzbzAMHY",
+      "fiv": "jGBkZigQa8e/S0Uy",
+      "fdata": "e0urlUtNqvyzMcOCxniLHlawys04Immbrl+Vh+Cl2hg7ruAFnk+e322YT3vruiDl",
+      "updatedAt": "2026-12-14T10:32:36.402Z"
     }
   ]
 }
