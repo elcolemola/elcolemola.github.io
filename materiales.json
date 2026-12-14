@@ -309,6 +309,32 @@
       "ruta": "archivos/5-primaria/educacion-en-valores-civicos-y-eticos/manos-que-hablan/",
       "fecha": "2026-12-14T09:28:26.070Z",
       "tam": 171501
+    },
+    {
+      "id": "0b5cfabf",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "BRAILLE",
+      "titulo": "Alfabeto_Braille_5_Primaria",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/braille/Alfabeto_Braille_5_Primaria.pdf",
+      "fecha": "2026-12-14T10:37:46.385Z",
+      "tam": 47150,
+      "autor": "b65411fd",
+      "por": "Sonia",
+      "pendiente": true
+    },
+    {
+      "id": "4b1fe18a",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "BRAILLE",
+      "titulo": "Reto Braille_ ¡equipos al ataque!",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/braille/Reto Braille_ ¡equipos al ataque!.html",
+      "fecha": "2026-12-14T10:37:46.385Z",
+      "tam": 16419,
+      "autor": "b65411fd",
+      "por": "Sonia",
+      "pendiente": true
     }
   ]
 }
