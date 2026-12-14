@@ -1,208 +1,206 @@
 {
- "ia": "propia",
- "items": {
-  "31644487": {
-   "clave": "archivos/5-primaria/matematicas/fichas/Ficha de rectas y simetría.pdf|28617|2026-12-01T08:18:31.220Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:38:22.384Z"
-  },
-  "49345bd0": {
-   "clave": "archivos/5-primaria/atencion-educativa/Ruleta de letras.html|14793|2026-11-23T07:58:24.680Z",
-   "r": "ok",
-   "por": "propia",
-   "v": 2,
-   "fecha": "2026-12-14T13:00:37.529Z"
-  },
-  "2ce63487": {
-   "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/Esquema - Los órganos de la función de relación.png|365477|2026-11-11T11:44:10.000Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:52:04.374Z"
-  },
-  "dc476591": {
-   "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/gusto/Ficha del gusto.pdf|75407|2026-12-02T08:33:12.330Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:36:21.085Z"
-  },
-  "1ae1f37d": {
-   "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/oido/Ficha del oído.pdf|767474|2026-11-30T08:48:56.060Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:41:14.989Z"
-  },
-  "7354201e": {
-   "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/olfato/Ficha del olfato.pdf|211652|2026-11-30T11:39:10.610Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:40:01.434Z"
-  },
-  "d8179e07": {
-   "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/sistema-nervioso/Ficha de la neurona.pdf|150134|2026-11-16T07:17:27.100Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:49:01.315Z"
-  },
-  "d483ab80": {
-   "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/tacto/Ficha de la piel.pdf|201594|2026-11-30T11:38:42.960Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:40:37.155Z"
-  },
-  "f4c94f16": {
-   "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/Viaje por tu cuerpo.html|497935|2026-11-12T23:16:51.700Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:50:02.303Z"
-  },
-  "79aef6ce": {
-   "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/vista/Ficha de la vista.pdf|434243|2026-11-17T23:03:14.610Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:47:52.986Z"
-  },
-  "e1994f74": {
-   "clave": "archivos/5-primaria/ciencias-sociales/El Imperio Español - la película.html|22013|2026-11-30T12:11:24.620Z",
-   "r": "duda",
-   "motivo": "El material es una película, no un documento educativo. Aunque trata un tema de historia, su formato es inapropiado para un uso escolar y contiene elementos de interfaz de usuario (botones, iconos, et",
-   "por": "propia",
-   "v": 2,
-   "fecha": "2026-12-14T13:00:14.611Z"
-  },
-  "18b8e0ae": {
-   "clave": "archivos/5-primaria/ciencias-sociales/El Imperio Español por épocas.pdf|4636776|2026-11-25T11:59:38.270Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:42:16.182Z"
-  },
-  "7d05deb0": {
-   "clave": "archivos/5-primaria/lengua-castellana-y-literatura/Misión Lengua 5.º.html|138075|2026-11-24T08:52:06.370Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:43:19.739Z"
-  },
-  "f2186b4b": {
-   "clave": "archivos/5-primaria/matematicas/fichas/Ficha 1 - Triángulos y cuadriláteros.pdf|14285|2026-11-19T21:37:19.850Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:46:45.393Z"
-  },
-  "c903f143": {
-   "clave": "archivos/5-primaria/matematicas/fichas/Ficha 2 - Detective de triángulos.pdf|115483|2026-11-20T09:30:56.710Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:44:45.949Z"
-  },
-  "2a261f28": {
-   "clave": "archivos/5-primaria/matematicas/fichas/Ficha 3 - Repaso del tema.pdf|40652|2026-11-20T09:16:27.630Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:45:52.455Z"
-  },
-  "5aabf09c": {
-   "clave": "archivos/5-primaria/matematicas/fichas-antes-del-examen/Misión geométrica.pdf|125977|2026-12-02T08:24:57.180Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:37:29.741Z"
-  },
-  "0b3aea83": {
-   "clave": "archivos/5-primaria/matematicas/juegos/Duelo de geometría (versión 2).html|43014|2026-12-03T07:43:02.450Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:35:55.123Z"
-  },
-  "ef9eadbc": {
-   "clave": "archivos/5-primaria/matematicas/juegos/Duelo de geometría.html|52235|2026-12-03T08:29:51.150Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:34:43.331Z"
-  },
-  "c2692cfa": {
-   "clave": "archivos/5-primaria/matematicas/juegos/Ruleta de figuras (con Plástica).html|18655|2026-11-16T08:56:29.960Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:48:33.528Z"
-  },
-  "899b6170": {
-   "clave": "archivos/5-primaria/matematicas/Resumen del tema 4.pdf|14544|2026-11-11T09:26:19.000Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:53:06.062Z"
-  },
-  "abbaeb04": {
-   "clave": "archivos/5-primaria/matematicas/Tema 4 - Las figuras geométricas.html|281754|2026-11-12T09:37:55.000Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:51:01.186Z"
-  },
-  "8e72be8f": {
-   "clave": "archivos/5-primaria/ciencias-sociales/carrera-edad-moderna.html|17541|2026-12-10T10:40:31.779Z",
-   "r": "ok",
-   "por": "propia",
-   "v": 2,
-   "fecha": "2026-12-14T12:58:58.315Z"
-  },
-  "1753f0dd": {
-   "clave": "archivos/1-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.055Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:32:51.187Z"
-  },
-  "f008c6db": {
-   "clave": "archivos/2-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.060Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:31:41.190Z"
-  },
-  "1ab2f071": {
-   "clave": "archivos/3-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.064Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:30:33.279Z"
-  },
-  "68bdd9e5": {
-   "clave": "archivos/4-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.067Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:29:21.733Z"
-  },
-  "d5751c90": {
-   "clave": "archivos/5-primaria/atencion-educativa/elige-tu-camino/|63630|2026-12-11T18:42:25.897Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:25:53.423Z"
-  },
-  "02f9a7e2": {
-   "clave": "archivos/5-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.071Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:28:11.645Z"
-  },
-  "4526241f": {
-   "clave": "archivos/6-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.075Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:27:01.585Z"
-  },
-  "801668c1": {
-   "clave": "archivos/5-primaria/educacion-en-valores-civicos-y-eticos/manos-que-hablan/|171501|2026-12-14T09:28:26.070Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:24:48.293Z"
-  },
-  "0b5cfabf": {
-   "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/braille/Alfabeto_Braille_5_Primaria.pdf|47150|2026-12-14T11:33:23.977Z",
-   "r": "ok",
-   "por": "propia",
-   "fecha": "2026-12-14T12:23:41.807Z"
-  },
-  "4b1fe18a": {
-   "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/braille/Reto Braille_ ¡equipos al ataque!.html|16419|2026-12-14T11:33:28.755Z",
-   "r": "ok",
-   "por": "propia",
-   "v": 2,
-   "fecha": "2026-12-14T12:58:18.575Z"
+  "ia": "propia",
+  "items": {
+    "31644487": {
+      "clave": "archivos/5-primaria/matematicas/fichas/Ficha de rectas y simetría.pdf|28617|2026-12-01T08:18:31.220Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:38:22.384Z"
+    },
+    "49345bd0": {
+      "clave": "archivos/5-primaria/atencion-educativa/Ruleta de letras.html|14793|2026-11-23T07:58:24.680Z",
+      "r": "ok",
+      "por": "propia",
+      "v": 2,
+      "fecha": "2026-12-14T13:00:37.529Z"
+    },
+    "2ce63487": {
+      "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/Esquema - Los órganos de la función de relación.png|365477|2026-11-11T11:44:10.000Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:52:04.374Z"
+    },
+    "dc476591": {
+      "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/gusto/Ficha del gusto.pdf|75407|2026-12-02T08:33:12.330Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:36:21.085Z"
+    },
+    "1ae1f37d": {
+      "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/oido/Ficha del oído.pdf|767474|2026-11-30T08:48:56.060Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:41:14.989Z"
+    },
+    "7354201e": {
+      "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/olfato/Ficha del olfato.pdf|211652|2026-11-30T11:39:10.610Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:40:01.434Z"
+    },
+    "d8179e07": {
+      "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/sistema-nervioso/Ficha de la neurona.pdf|150134|2026-11-16T07:17:27.100Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:49:01.315Z"
+    },
+    "d483ab80": {
+      "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/tacto/Ficha de la piel.pdf|201594|2026-11-30T11:38:42.960Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:40:37.155Z"
+    },
+    "f4c94f16": {
+      "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/Viaje por tu cuerpo.html|497935|2026-11-12T23:16:51.700Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:50:02.303Z"
+    },
+    "79aef6ce": {
+      "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/vista/Ficha de la vista.pdf|434243|2026-11-17T23:03:14.610Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:47:52.986Z"
+    },
+    "e1994f74": {
+      "clave": "archivos/5-primaria/ciencias-sociales/El Imperio Español - la película.html|22013|2026-11-30T12:11:24.620Z",
+      "r": "ok",
+      "por": "jefe",
+      "fecha": "2026-12-14T13:26:56.863Z"
+    },
+    "18b8e0ae": {
+      "clave": "archivos/5-primaria/ciencias-sociales/El Imperio Español por épocas.pdf|4636776|2026-11-25T11:59:38.270Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:42:16.182Z"
+    },
+    "7d05deb0": {
+      "clave": "archivos/5-primaria/lengua-castellana-y-literatura/Misión Lengua 5.º.html|138075|2026-11-24T08:52:06.370Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:43:19.739Z"
+    },
+    "f2186b4b": {
+      "clave": "archivos/5-primaria/matematicas/fichas/Ficha 1 - Triángulos y cuadriláteros.pdf|14285|2026-11-19T21:37:19.850Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:46:45.393Z"
+    },
+    "c903f143": {
+      "clave": "archivos/5-primaria/matematicas/fichas/Ficha 2 - Detective de triángulos.pdf|115483|2026-11-20T09:30:56.710Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:44:45.949Z"
+    },
+    "2a261f28": {
+      "clave": "archivos/5-primaria/matematicas/fichas/Ficha 3 - Repaso del tema.pdf|40652|2026-11-20T09:16:27.630Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:45:52.455Z"
+    },
+    "5aabf09c": {
+      "clave": "archivos/5-primaria/matematicas/fichas-antes-del-examen/Misión geométrica.pdf|125977|2026-12-02T08:24:57.180Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:37:29.741Z"
+    },
+    "0b3aea83": {
+      "clave": "archivos/5-primaria/matematicas/juegos/Duelo de geometría (versión 2).html|43014|2026-12-03T07:43:02.450Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:35:55.123Z"
+    },
+    "ef9eadbc": {
+      "clave": "archivos/5-primaria/matematicas/juegos/Duelo de geometría.html|52235|2026-12-03T08:29:51.150Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:34:43.331Z"
+    },
+    "c2692cfa": {
+      "clave": "archivos/5-primaria/matematicas/juegos/Ruleta de figuras (con Plástica).html|18655|2026-11-16T08:56:29.960Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:48:33.528Z"
+    },
+    "899b6170": {
+      "clave": "archivos/5-primaria/matematicas/Resumen del tema 4.pdf|14544|2026-11-11T09:26:19.000Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:53:06.062Z"
+    },
+    "abbaeb04": {
+      "clave": "archivos/5-primaria/matematicas/Tema 4 - Las figuras geométricas.html|281754|2026-11-12T09:37:55.000Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:51:01.186Z"
+    },
+    "8e72be8f": {
+      "clave": "archivos/5-primaria/ciencias-sociales/carrera-edad-moderna.html|17541|2026-12-10T10:40:31.779Z",
+      "r": "ok",
+      "por": "propia",
+      "v": 2,
+      "fecha": "2026-12-14T12:58:58.315Z"
+    },
+    "1753f0dd": {
+      "clave": "archivos/1-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.055Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:32:51.187Z"
+    },
+    "f008c6db": {
+      "clave": "archivos/2-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.060Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:31:41.190Z"
+    },
+    "1ab2f071": {
+      "clave": "archivos/3-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.064Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:30:33.279Z"
+    },
+    "68bdd9e5": {
+      "clave": "archivos/4-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.067Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:29:21.733Z"
+    },
+    "d5751c90": {
+      "clave": "archivos/5-primaria/atencion-educativa/elige-tu-camino/|63630|2026-12-11T18:42:25.897Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:25:53.423Z"
+    },
+    "02f9a7e2": {
+      "clave": "archivos/5-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.071Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:28:11.645Z"
+    },
+    "4526241f": {
+      "clave": "archivos/6-primaria/cultura-asturiana/mapa-de-asturias-en-3d/|114258|2026-12-11T18:29:06.075Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:27:01.585Z"
+    },
+    "801668c1": {
+      "clave": "archivos/5-primaria/educacion-en-valores-civicos-y-eticos/manos-que-hablan/|171501|2026-12-14T09:28:26.070Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:24:48.293Z"
+    },
+    "0b5cfabf": {
+      "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/braille/Alfabeto_Braille_5_Primaria.pdf|47150|2026-12-14T11:33:23.977Z",
+      "r": "ok",
+      "por": "propia",
+      "fecha": "2026-12-14T12:23:41.807Z"
+    },
+    "4b1fe18a": {
+      "clave": "archivos/5-primaria/ciencias-de-la-naturaleza/braille/Reto Braille_ ¡equipos al ataque!.html|16419|2026-12-14T11:33:28.755Z",
+      "r": "ok",
+      "por": "propia",
+      "v": 2,
+      "fecha": "2026-12-14T12:58:18.575Z"
+    }
   }
- }
 }
