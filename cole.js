@@ -17,7 +17,7 @@ const fmtFecha = (t) => new Date(t).toLocaleDateString('es-ES', { day: 'numeric'
 const fmtDia = (d) => new Date(d + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
 const hoy = () => new Date().toLocaleDateString('sv');
 const sinExt = (f) => f.replace(/\.[^./]+$/, '');
-const esNuevo = (m) => m.fecha && Date.now() - new Date(m.fecha) < 14 * 864e5;
+const esNuevo = (m) => m.fecha && Date.now() - new Date(m.fecha) < 5 * 864e5;
 const enlazar = (s) => esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, '<br>');
 const pref = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem('cole-' + k)) ?? d; } catch { return d; } },
@@ -394,6 +394,25 @@ function anotarVisto(id) {
 const porIds = (ids) => ids.map((id) => lista().find((m) => m.id === id)).filter(Boolean);
 
 // ---------- Plantillas ----------
+// Miniatura del material (la hace Publicar/portadas.mjs al subir desde el Mac). Si no tiene, se ve el icono de siempre
+const conPortada = (m) => /^portadas\/[\w-]+\.jpg$/.test(m.portada || '');
+const icoDe = (m, icono) => (conPortada(m) ? `<span class="mini-portada"><img src="${esc(m.portada)}?${encodeURIComponent(m.tam || '')}" alt="" loading="lazy" width="84" height="84"><i aria-hidden="true">${icono}</i></span>` : `<span class="ico">${icono}</span>`);
+// Muchas imágenes de la misma carpeta seguidas (p. ej. las fotos del belén) salen en una sola tarjeta
+function juntarFotos(items) {
+  const clave = (m) => (m.grupo && !m.url && tipoDe(m).tipo === 'Imagen' ? [m.curso, m.asig || '', m.grupo].join('|') : '');
+  const n = new Map(), vistos = new Set();
+  for (const { m } of items) if (clave(m)) n.set(clave(m), (n.get(clave(m)) || 0) + 1);
+  return items.flatMap((x) => {
+    const k = clave(x.m);
+    if (!k || n.get(k) < 3) return [x];
+    if (vistos.has(k)) return [];
+    vistos.add(k);
+    return [{ ...x, fotos: n.get(k) }];
+  });
+}
+const tarjetaFotos = (m, n) => `<li><a class="material" href="${esc(paginaDe(m))}" style="--m:${colorDe(m)}">${icoDe(m, '🖼️')}
+    <span class="txt"><strong>${esc(m.grupo)}</strong><span class="frase">${n} imágenes</span><small>${esc(dondeDe(m))}${m.fecha ? ` · ${fmtFecha(m.fecha)}` : ''}</small></span>
+    ${esNuevo(m) ? '<span class="etiqueta nuevo">¡Nuevo!</span>' : ''}<span class="flecha" aria-hidden="true">→</span></a></li>`;
 function tarjeta(m, { conCurso = false, marcar = [], donde = '' } = {}) {
   const { tipo, icono } = tipoDe(m);
   let titulo = esc(m.titulo);
@@ -411,8 +430,8 @@ function tarjeta(m, { conCurso = false, marcar = [], donde = '' } = {}) {
   const quien = Nube.isAdmin() && m.por ? ` · por ${esc(m.por)}` : '';
   const fav = esFav(m.id);
   return `<li><a class="material${m.destacado ? ' destacado' : ''}${m.pendiente || apartado(m) ? ' pendiente' : ''}" href="${esc(hrefDe(m))}" data-id="${esc(m.id)}" target="_blank" rel="noopener" style="--m:${colorDe(m)}">
-    <span class="ico">${icono}</span>
-    <span class="txt"><strong>${titulo}</strong><small>${esc(tipo)}${conCurso ? ` · ${esc(donde || dondeDe(m))}` : ''}${m.fecha ? ` · ${fmtFecha(m.fecha)}` : ''}${quien}</small></span>
+    ${icoDe(m, icono)}
+    <span class="txt"><strong>${titulo}</strong>${m.frase ? `<span class="frase">${esc(m.frase)}</span>` : ''}<small>${esc(tipo)}${conCurso ? ` · ${esc(donde || dondeDe(m))}` : ''}${m.fecha ? ` · ${fmtFecha(m.fecha)}` : ''}${quien}</small></span>
     ${m.pendiente ? '<span class="etiqueta espera">⏳ Por revisar</span>' : apartado(m) ? '<span class="etiqueta espera">🤖 Apartado</span>' : m.destacado ? '<span class="etiqueta pin">📌</span>' : esNuevo(m) ? '<span class="etiqueta nuevo">¡Nuevo!</span>' : ''}
     <span class="flecha" aria-hidden="true">→</span></a>
     <button class="fav${fav ? ' on' : ''}" type="button" data-fav="${esc(m.id)}" aria-pressed="${fav}" aria-label="Favorito: ${esc(m.titulo)}" title="Guardar en favoritos">★</button>${ops}</li>`;
@@ -709,7 +728,7 @@ function portada() {
   migas([]);
   const cs = cursos();
   const logo = [...COLE.titulo].map((ch, i) => (ch === ' ' ? ' ' : `<span style="color:${COLE.cursos[i % COLE.cursos.length].color};--r:${(i % 2 ? 1 : -1) * (2 + (i % 3) * 2)}deg;--d:${i * 0.07}s">${esc(ch)}</span>`)).join('');
-  const recientes = sinRepetir(lista().filter((m) => !m.pendiente && !apartado(m)).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))).slice(0, 8);
+  const recientes = juntarFotos(sinRepetir(lista().filter((m) => !m.pendiente && !apartado(m)).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')))).slice(0, 8);
   const misFavs = porIds(favs()), vistos = porIds(pref.get('vistos', [])).slice(0, 4);
   const filtro = pref.get('filtro', '');
   $app.innerHTML = `
@@ -748,7 +767,7 @@ ${arbolFiesta()}
 ${tarjetaInstalar()}
 ${misFavs.length ? `<h2 class="seccion">⭐ Tus favoritos</h2><ul class="materiales">${misFavs.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
 ${vistos.length ? `<h2 class="seccion">👀 Lo que has abierto hace poco</h2><ul class="materiales">${vistos.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>` : ''}
-${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><ul class="materiales">${recientes.map(({ m, donde }) => tarjeta(m, { conCurso: true, donde })).join('')}</ul>` : ''}
+${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><ul class="materiales">${recientes.map(({ m, donde, fotos }) => (fotos ? tarjetaFotos(m, fotos) : tarjeta(m, { conCurso: true, donde }))).join('')}</ul>` : ''}
 </div>`;
   repartirFiguras(true);
   const q = document.getElementById('buscar');
@@ -761,7 +780,7 @@ ${recientes.length ? `<h2 class="seccion">✨ Lo último que se ha subido</h2><u
     const palabras = t.split(/\s+/);
     const r = lista().filter((m) => {
       if (filtroActual && m.curso !== filtroActual) return false;
-      const s = norm([m.titulo, tipoDe(m).tipo, dondeDe(m), m.grupo].filter(Boolean).join(' '));
+      const s = norm([m.titulo, m.frase, tipoDe(m).tipo, dondeDe(m), m.grupo].filter(Boolean).join(' '));
       return palabras.every((p) => s.includes(p));
     }).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
     const c = filtroActual && curso(filtroActual);
@@ -799,6 +818,7 @@ function paginaCurso(c) {
     ${tablon(c.slug)}
     ${c.comun ? '' : tablonExamenes(c.slug)}
     ${tablonInfo(c.slug)}
+    ${enlacesRepaso(c.slug)}
     ${asigs.length ? `<h2 class="seccion">📚 Asignaturas</h2><ul class="asignaturas">${asigs.map((a, i) => { const ms = de(c.slug, a.slug), n = ms.length, nuevos = ms.filter(esNuevo).length; return `<li><a href="#/${c.slug}/${a.slug}" style="--a:${a.color};--r:${(i % 2 ? 1 : -1) * 0.8}deg" class="${n ? '' : 'sin'}">
       <span class="emoji">${esc(a.icono)}</span><strong>${esc(a.carpeta)}</strong><small>${n ? nMat(n) : 'vacía'}</small>${nuevos ? '<span class="punto" title="Hay cosas nuevas"></span>' : ''}</a></li>`; }).join('')}</ul>` : ''}
     ${c.comun ? subida(c, null) : ''}
@@ -820,6 +840,7 @@ function paginaAsignatura(c, a) {
       <div class="cab-texto"><p class="antetitulo">${esc(nombreCurso(c))}</p><h1>${esc(a.carpeta)}</h1><p class="cuenta">${nMat(mats.length)}</p></div>
       ${botonCompartir()}</header>
     ${tablonExamenes(c.slug, a.slug)}
+    ${enlacesRepaso(c.slug, a.slug)}
     ${subida(c, a)}
     ${mats.length > 3 ? `<div class="herramientas">
       <div class="buscador mini"><span aria-hidden="true">🔎</span><input id="filtrar" type="search" placeholder="Buscar en ${esc(a.carpeta)}…" aria-label="Buscar en esta asignatura" autocomplete="off"></div>
@@ -832,7 +853,7 @@ function paginaAsignatura(c, a) {
   const pintar = () => {
     const t = norm(document.getElementById('filtrar')?.value.trim() || '');
     const ord = document.getElementById('orden')?.value || 'carpetas';
-    const r = mats.filter((m) => (!tipo || tipoDe(m).tipo === tipo) && (!t || t.split(/\s+/).every((p) => norm(`${m.titulo} ${m.grupo || ''}`).includes(p))));
+    const r = mats.filter((m) => (!tipo || tipoDe(m).tipo === tipo) && (!t || t.split(/\s+/).every((p) => norm(`${m.titulo} ${m.frase || ''} ${m.grupo || ''}`).includes(p))));
     const $l = document.getElementById('lista-asig');
     ultimos = r;
     const nZip = r.filter(esArchivo).length;
@@ -848,6 +869,35 @@ function paginaAsignatura(c, a) {
   $app.querySelectorAll('[data-tipo]').forEach((b) => (b.onclick = () => { tipo = b.dataset.tipo; $app.querySelectorAll('[data-tipo]').forEach((x) => x.classList.toggle('on', x === b)); pintar(); }));
   pintar();
   activarSubida(c, a);
+}
+
+// ---------- Para repasar el examen ----------
+// Los temas están en cole.json → repasos: [{ id, curso, asig, titulo, pasos: [{ titulo, ids: [id de cada material] }] }]
+// Lo que cada niño marca como hecho solo se guarda en su dispositivo.
+const repasos = () => (Array.isArray(COLE.repasos) ? COLE.repasos : []);
+const pasosRepaso = (r) => r.pasos.map((p) => ({ titulo: p.titulo, mats: porIds(p.ids) })).filter((p) => p.mats.length);
+const hechosRepaso = (r) => { const h = pref.get('repaso-' + r.id, []), todos = pasosRepaso(r).flatMap((p) => p.mats.map((m) => m.id)); return { h: h.filter((x) => todos.includes(x)), n: todos.length }; };
+const enlacesRepaso = (cs, as) => repasos().filter((r) => r.curso === cs && (!as || r.asig === as) && pasosRepaso(r).length).map((r) => {
+  const a = asignatura(r.asig), { h, n } = hechosRepaso(r);
+  return `<a class="repaso-enlace" href="#/repaso/${esc(r.id)}" style="--c:${a?.color || '#3b8fe6'}"><span class="emoji" aria-hidden="true">🎯</span><span><strong>Para repasar el examen</strong><small>${esc(as ? r.titulo : `${a?.carpeta || ''} · ${r.titulo}`)}</small></span><b>${h.length} de ${n}</b></a>`;
+}).join('');
+function paginaRepaso(r) {
+  const c = curso(r.curso), a = asignatura(r.asig), pasos = pasosRepaso(r);
+  marco({ titulo: `Repaso · ${r.titulo}`, color: a.color });
+  migas([[nombreCurso(c), `#/${c.slug}`], [a.carpeta, `#/${c.slug}/${a.slug}`], ['Repaso']]);
+  const item = (m) => { const si = hechosRepaso(r).h.includes(m.id); return tarjeta(m).replace(/<\/li>$/, `<button class="boton mini hecho${si ? ' on' : ''}" type="button" data-hecho="${esc(m.id)}" aria-pressed="${si}" aria-label="Hecho: ${esc(m.titulo)}">${si ? '✅ Hecho' : '⬜ Marcar como hecho'}</button></li>`); };
+  $app.innerHTML = `<header class="cabecera asig" style="--c:${a.color}"><span class="emoji grande">🎯</span>
+      <div class="cab-texto"><p class="antetitulo">Para repasar el examen · ${esc(a.carpeta)}</p><h1>${esc(r.titulo)}</h1><p class="cuenta" id="repaso-cuenta"></p></div>${botonCompartir()}</header>
+    <div class="repaso-barra" aria-hidden="true"><i id="repaso-barra"></i></div>
+    ${pasos.map((p, i) => `<h2 class="seccion"><span class="paso-n">${i + 1}</span> ${esc(p.titulo)}</h2><ul class="materiales">${p.mats.map(item).join('')}</ul>`).join('')}`;
+  const contar = () => { const { h, n } = hechosRepaso(r); document.getElementById('repaso-cuenta').textContent = `${h.length} de ${n} hechos`; document.getElementById('repaso-barra').style.width = `${(100 * h.length) / n}%`; return h.length === n; };
+  contar();
+  $app.querySelectorAll('[data-hecho]').forEach((b) => (b.onclick = () => {
+    const l = hechosRepaso(r).h, si = !l.includes(b.dataset.hecho);
+    pref.set('repaso-' + r.id, si ? [...l, b.dataset.hecho] : l.filter((x) => x !== b.dataset.hecho));
+    b.classList.toggle('on', si); b.setAttribute('aria-pressed', si); b.textContent = si ? '✅ Hecho' : '⬜ Marcar como hecho';
+    if (contar() && si) { confeti(); toast('🎉 ¡Repaso terminado!'); }
+  }));
 }
 
 function noEncontrado() {
@@ -1189,6 +1239,7 @@ async function editar(id) {
     title: 'Cambiar material',
     fields: [
       { name: 'titulo', label: 'Nombre que se ve', value: m.titulo },
+      { name: 'frase', label: 'Frase corta (de qué va)', value: m.frase || '', optional: true },
       { name: 'grupo', label: 'Carpeta', value: m.grupo || '', optional: true, list: gruposDe(c, m.asig && asignatura(m.asig)) },
       { name: 'asig', label: c.comun ? 'Sección' : 'Asignatura', type: 'select', value: m.asig || '', options: opciones },
       ...(m.url ? [{ name: 'url', label: 'Dirección (enlace)', type: 'url', value: m.url }] : []),
@@ -1198,7 +1249,7 @@ async function editar(id) {
   if (!r) return;
   try {
     const nuevaUrl = m.url && r.url !== m.url && revisar() && !esJefe();
-    await guardarLista(`Cambia «${m.titulo}»`, (l) => l.map((x) => (x.id === id ? { ...x, titulo: r.titulo.slice(0, 120), grupo: r.grupo.slice(0, 80), asig: r.asig, ...(m.url ? { url: r.url } : {}), ...(nuevaUrl ? { pendiente: true } : {}) } : x)));
+    await guardarLista(`Cambia «${m.titulo}»`, (l) => l.map((x) => (x.id === id ? { ...x, titulo: r.titulo.slice(0, 120), frase: r.frase.slice(0, 100) || undefined, grupo: r.grupo.slice(0, 80), asig: r.asig, ...(m.url ? { url: r.url } : {}), ...(nuevaUrl ? { pendiente: true } : {}) } : x)));
     toast('Cambiado.');
   } catch (e) { toast(e.message, true); }
 }
@@ -1820,6 +1871,7 @@ function pintarPagina([cs, as], forzar) {
   else if (zona && cs === 'pizarra') paginaPizarra(as);
   else if (zona && ZONA_PAGINAS[cs] && (!as || ZONA_CON_ID.includes(cs))) ZONA_PAGINAS[cs](as);
   else if (cs === 'info' && !as) paginaInfo();
+  else if (cs === 'repaso' && repasos().some((r) => r.id === as)) paginaRepaso(repasos().find((r) => r.id === as));
   else if (a) paginaAsignatura(c, a);
   else if (c && !as) paginaCurso(c);
   else if (!cs) portada();
@@ -1827,6 +1879,8 @@ function pintarPagina([cs, as], forzar) {
   if (paginaPintada !== clave) window.scrollTo(0, 0);
   paginaPintada = clave;
   animarEntrada();
+  esconderPanda(!cs ? 'portada' : a ? 'asignatura' : c && !as ? 'curso' : '');
+  if (!cs && typeof nvVigilarLuz !== 'undefined') nvVigilarLuz();
 }
 window.addEventListener('hashchange', () => ruta(false));
 

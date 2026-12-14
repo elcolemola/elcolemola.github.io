@@ -57,7 +57,7 @@ function nvArbol() {
   const estrellas = Array.from({ length: 46 }, (_, i) => `<circle cx="${(i * 197) % 900}" cy="${(i * 89) % 520}" r="${1 + (i % 3)}" fill="#fff" opacity="${0.35 + (i % 4) * 0.15}"/>`).join('');
   const ultima = n >= 25;
   return `<section class="nv-arbol" id="arbol"><h2 class="seccion">🎄 El árbol de Navidad gigante</h2>
-    <p class="nv-arbol-txt">${!enero && n < +f.slice(8) ? `⏰ La luz <b>${n + 1}</b> se enciende hoy a las <b>9:30</b>. Faltan <b id="nv-espera">${nvEspera()}</b>.` : enero || n === 31 ? '¡Todas las luces están encendidas!' : `Cada día de diciembre se enciende una luz. Hoy, la <b>${n}</b>${n < 25 ? '. El día 25 brillará la estrella.' : '. ¡Y la estrella ya brilla!'}`} Toca una luz encendida para ver su sorpresa.</p>
+    <p class="nv-arbol-txt">${!enero && n < +f.slice(8) ? `⏰ La luz <b>${n + 1}</b> se enciende hoy a las <b>9:30</b>. Faltan <b id="nv-espera">${nvEspera()}</b>.` : enero || n === 31 ? '¡Todas las luces están encendidas!' : `Cada día de diciembre se enciende una luz. Hoy, la <b>${n}</b>${n < 25 ? '. El día 25 brillará la estrella.' : '. ¡Y la estrella ya brilla!'}`} Toca una luz encendida para ver su sorpresa.${n ? ' <button type="button" class="boton peque nv-ver" data-nv-encender>✨ Ver cómo se enciende</button>' : ''}</p>
     <div class="nv-marco"><svg viewBox="0 0 900 800" preserveAspectRatio="xMidYMid slice" role="group" aria-label="Árbol de Navidad con ${n} de 31 luces encendidas">
       <rect width="900" height="800" fill="#14234a"/>${estrellas}<circle cx="775" cy="115" r="46" fill="#fff3bf"/><circle cx="757" cy="103" r="40" fill="#14234a"/>
       <path d="M0 690Q180 610 420 680T900 650V800H0z" fill="#cfe3fb"/><path d="M0 730Q240 680 470 725T900 715V800H0z" fill="#fff"/>
@@ -190,7 +190,110 @@ function nvVerArbol() {
   location.hash = '#/';
   setTimeout(ir, 350);
 }
-// Con la web abierta, la luz se enciende sola a su hora, con confeti
+// ---------- Encendido de la luz del día ----------
+// Se hace de noche, una estrella fugaz baja en espiral desde la punta del árbol despertando las luces de los días
+// anteriores y, al llegar a la de hoy, la enciende con un destello que recorre todo el árbol.
+// Se ve a las 9:30 si el árbol está en pantalla; si no, la primera vez que se llega al árbol ese día.
+// En equipos con «reducir movimiento» sale sola una versión tranquila (solo luces que se encienden); el botón da la completa.
+let nvApagarMagia = null, nvOjo = null;
+const nvQuieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function nvArbolALaVista() {
+  const r = document.querySelector('.nv-marco')?.getBoundingClientRect();
+  return !!r && r.height > 0 && !document.querySelector('dialog[open]') && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > Math.min(r.height, innerHeight) * 0.5;
+}
+function nvVigilarLuz() {
+  nvOjo?.disconnect(); nvOjo = null;
+  const $m = document.querySelector('.nv-marco'), f = diaFiesta(), n = nvLuces(f);
+  if (!$m || f.slice(5, 7) !== '12' || n !== +f.slice(8) || pref.get('luz-vista', '') === f) return;
+  nvOjo = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting) || !nvArbolALaVista()) return;
+    nvOjo.disconnect(); nvOjo = null;
+    pref.set('luz-vista', f);
+    nvEncender(n);
+  }, { threshold: [0.5, 0.6, 0.75, 0.9] });
+  nvOjo.observe($m);
+}
+function nvEncender(n, completa = !nvQuieto()) {
+  nvApagarMagia?.();
+  const $m = document.querySelector('.nv-marco'), $hoy = $m?.querySelector(`[data-nv-luz="${n}"]`);
+  if (!$hoy) return;
+  const aviso = () => toast(`💡 ¡Se ha encendido la luz ${n}!${n === 25 ? ' ¡Y la estrella!' : ''}`);
+  const centro = (g) => { const c = g.querySelector('circle:last-of-type'); return [+c.getAttribute('cx'), +c.getAttribute('cy')]; };
+  const [hx, hy] = centro($hoy), color = $hoy.style.getPropertyValue('--k');
+  const luces = [...$m.querySelectorAll('.nv-luz.on')].filter((g) => g !== $hoy).map((g) => { const [x, y] = centro(g); return { g, x, y, d: Math.hypot(x - hx, y - hy), dormida: true }; });
+  const $estrella = $m.querySelector('.nv-estrella');
+  const cv = document.createElement('canvas'), x = cv.getContext('2d');
+  cv.className = 'nv-magia'; cv.setAttribute('aria-hidden', 'true');
+  const W = $m.clientWidth, H = $m.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2), esc2 = Math.max(W / 900, H / 800); // como el «slice» del dibujo
+  cv.width = W * dpr; cv.height = H * dpr;
+  $m.append(cv);
+  $hoy.classList.add('dormida'); luces.forEach((l) => l.g.classList.add('dormida')); $estrella.classList.add('dormida');
+  const salto = (g, k = 1.45) => completa && g.animate([{ transform: 'scale(1)' }, { transform: `scale(${k})` }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }], { duration: 650, easing: 'ease-out' });
+  // brillo redondo ya dibujado: mucho más rápido que hacer un degradado por chispa
+  const bola = (c) => { const b = document.createElement('canvas'); b.width = b.height = 64; const z = b.getContext('2d'), g = z.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(0.22, c); g.addColorStop(1, c + '00'); z.fillStyle = g; z.fillRect(0, 0, 64, 64); return b; };
+  const oro = bola('#ffd43b'), suya = bola(color), blanca = bola('#dbeafe');
+  const brilla = (b, px, py, r, a) => { if (a <= 0) return; x.globalAlpha = Math.min(1, a); x.drawImage(b, px - r, py - r, r * 2, r * 2); };
+  const chispas = [], BAJA = 700, LLEGA = 3500, FIN = 6800;
+  const chispa = (px, py, vx, vy, vida, r, b, g = 60) => { if (completa && chispas.length < 620) chispas.push({ px, py, vx, vy, vida, t: 0, r, b, g, f: Math.random() * 7 }); };
+  const sitio = (p) => { // espiral de la punta del árbol a la luz de hoy
+    const s = p * p * (3 - 2 * p), y = 78 + (hy - 78) * s, vueltas = 1.5 + Math.round((hy - 78) / 170), fin = Math.atan2(0, 1);
+    const ang = fin + (1 - s) * vueltas * 2 * Math.PI, ancho = (40 + (y - 78) * 0.46) * Math.sin(Math.PI * Math.min(1, (1 - s) * 2.2) / 2);
+    return [450 + (hx - 450) * s + Math.sin(ang) * ancho, y + Math.cos(ang) * 9 * (1 - s), Math.cos(ang)]; // el tercero: delante (1) o detrás (-1)
+  };
+  let t0 = null, antes = 0, llego = false, pedido = 0, vivo = true, ux = 450, uy = 78;
+  const acabar = () => { if (!vivo) return; vivo = false; cancelAnimationFrame(pedido); cv.remove(); $m.querySelectorAll('.dormida').forEach((g) => g.classList.remove('dormida')); nvApagarMagia = null; };
+  nvApagarMagia = acabar;
+  const cuadro = (ahora) => {
+    if (!vivo) return;
+    if (!$m.isConnected) return acabar();
+    t0 ??= ahora;
+    const t = ahora - t0, dt = Math.min(0.05, (t - antes) / 1000); antes = t;
+    if (t > FIN) return acabar();
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, W, H);
+    const noche = 0.5 * Math.min(1, t / BAJA) * (t < LLEGA ? 1 : Math.max(0, 1 - (t - LLEGA) / 900));
+    if (noche > 0) { x.fillStyle = `rgba(6,10,32,${noche})`; x.fillRect(0, 0, W, H); }
+    x.setTransform(dpr * esc2, 0, 0, dpr * esc2, (dpr * (W - 900 * esc2)) / 2, (dpr * (H - 800 * esc2)) / 2);
+    x.globalCompositeOperation = 'lighter';
+    if (!completa && t < LLEGA) luces.forEach((l) => { if (l.dormida && t > BAJA + (LLEGA - BAJA) * 0.85 * ((l.y - 78) / (hy - 78 || 1))) { l.dormida = false; l.g.classList.remove('dormida'); } });
+    else if (t < BAJA) { const p = t / BAJA; brilla(oro, 450, 78, 20 + 70 * p, p); brilla(blanca, 450, 78, 12 + 20 * p, p); } // la punta se carga de luz
+    else if (t < LLEGA) {
+      const [cx, cy, z] = sitio((t - BAJA) / (LLEGA - BAJA)), cerca = 0.72 + 0.28 * z;
+      for (let i = 1; i <= 5; i++) { const q = i / 5; chispa(ux + (cx - ux) * q + (Math.random() - 0.5) * 8, uy + (cy - uy) * q + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 26, Math.random() * 18, 0.7 + Math.random() * 0.9, (2.5 + Math.random() * 5) * cerca, i % 3 ? oro : suya, 34); }
+      brilla(oro, cx, cy, 52 * cerca, 0.9); brilla(blanca, cx, cy, 20 * cerca, 1);
+      for (const l of luces) if (l.dormida && cy > l.y - 12) { l.dormida = false; l.g.classList.remove('dormida'); salto(l.g, 1.3); for (let i = 0; i < 5; i++) chispa(l.x, l.y, (Math.random() - 0.5) * 120, (Math.random() - 0.7) * 110, 0.6, 5, blanca); }
+      ux = cx; uy = cy;
+    } else {
+      const s = (t - LLEGA) / 1000;
+      if (!llego) {
+        llego = true;
+        $hoy.classList.remove('dormida'); salto($hoy, 2);
+        luces.forEach((l) => { l.g.classList.remove('dormida'); setTimeout(() => vivo && salto(l.g, 1.35), 160 + l.d * 2); }); // la onda recorre el árbol
+        for (let i = 0; i < 110; i++) { const a = Math.random() * 2 * Math.PI, v = 60 + Math.random() * 270; chispa(hx, hy, Math.cos(a) * v, Math.sin(a) * v - 40, 0.9 + Math.random() * 1.5, 3 + Math.random() * 7, i % 3 === 0 ? blanca : i % 3 === 1 ? oro : suya, 95); }
+        if ($estrella.classList.contains('on')) for (let i = 0; i < 60; i++) { const a = Math.random() * 2 * Math.PI, v = 50 + Math.random() * 170; chispa(450, 78, Math.cos(a) * v, Math.sin(a) * v, 1 + Math.random() * 1.3, 3 + Math.random() * 6, oro, 60); }
+        $estrella.classList.remove('dormida');
+        aviso();
+      }
+      if (completa) brilla(blanca, hx, hy, 60 + 260 * s, 0.9 - s * 1.7);
+      brilla(suya, hx, hy, completa ? 130 - 30 * Math.min(1, s) : 110, completa ? 0.75 - s * 0.26 : 0.7 * Math.sin(Math.PI * Math.min(1, s / 3.2)));
+      if (completa && s < 1.5) { // rayos que giran despacio
+        x.save(); x.translate(hx, hy); x.rotate(s * 0.5); x.fillStyle = color;
+        for (let i = 0; i < 12; i++) { x.rotate(Math.PI / 6); const l = (i % 2 ? 110 : 165) * Math.min(1, s * 3.2); x.globalAlpha = 0.34 * (1 - s / 1.5); x.beginPath(); x.moveTo(24, -4); x.lineTo(24 + l, 0); x.lineTo(24, 4); x.fill(); }
+        x.restore();
+      }
+      if (completa) for (const [tarde, b] of [[0, color], [0.22, '#ffe8a3']]) { const q = s - tarde; if (q > 0 && q < 1.5) { x.globalAlpha = 0.65 * (1 - q / 1.5); x.strokeStyle = b; x.lineWidth = 7 * (1 - q / 1.5) + 1; x.beginPath(); x.arc(hx, hy, 24 + 430 * (1 - Math.pow(1 - q / 1.5, 2)), 0, 2 * Math.PI); x.stroke(); } }
+    }
+    for (let i = chispas.length - 1; i >= 0; i--) {
+      const c = chispas[i];
+      c.t += dt; if (c.t >= c.vida) { chispas.splice(i, 1); continue; }
+      c.vx *= 1 - 1.1 * dt; c.vy = c.vy * (1 - 1.1 * dt) + c.g * dt; c.px += c.vx * dt; c.py += c.vy * dt;
+      const q = 1 - c.t / c.vida;
+      brilla(c.b, c.px, c.py, c.r * (0.6 + q), q * (0.65 + 0.35 * Math.sin(c.t * 16 + c.f)));
+    }
+    pedido = requestAnimationFrame(cuadro);
+  };
+  pedido = requestAnimationFrame(cuadro);
+}
+// Con la web abierta, la luz se enciende sola a su hora
 let nvAntes = null;
 setInterval(() => {
   const $a = document.getElementById('arbol'), f = diaFiesta(), n = nvLuces(f), antes = nvAntes;
@@ -200,12 +303,12 @@ setInterval(() => {
   if ($e) $e.textContent = nvEspera();
   if (!antes || antes === nvAntes) return;
   const $n = document.createElement('div'); $n.innerHTML = nvArbol(); // sin tocar el título, que puede llevar figuras
+  nvApagarMagia?.();
   ['.nv-arbol-txt', '.nv-marco'].forEach((s) => $a.querySelector(s).replaceWith($n.querySelector(s)));
+  esconderPanda('portada');
   const [fa, na] = antes.split(',');
   if (fa === f && n > +na && f.slice(5, 7) === '12') {
-    confeti();
-    toast(`💡 ¡Se ha encendido la luz ${n}!${n === 25 ? ' ¡Y la estrella!' : ''}`);
-    document.querySelector(`[data-nv-luz="${n}"] .halo`)?.animate([{ r: '0px', opacity: 1 }, { r: '95px', opacity: 0.8 }, { r: '33px', opacity: 0.6 }], { duration: 1600, easing: 'ease-out' });
+    if (nvArbolALaVista()) { pref.set('luz-vista', f); nvEncender(n); } else { toast(`💡 ¡Se ha encendido la luz ${n}! Baja hasta el árbol para verla.`); nvVigilarLuz(); }
   }
 }, 1000);
 function nvPulsarLuz(g) {
@@ -219,6 +322,7 @@ document.addEventListener('click', (e) => {
     toast(`${NV_CARAS[c.dataset.nvCara][0]}: «${NV_CARAS[c.dataset.nvCara][1]}»`);
     c.firstElementChild.animate([{ transform: 'none' }, { transform: 'translateY(-22px) rotate(-12deg) scale(1.15)' }, { transform: 'translateY(0) rotate(8deg)' }, { transform: 'none' }], { duration: 600, easing: 'ease-out' });
   } else if (l) nvPulsarLuz(l);
+  else if (e.target.closest('[data-nv-encender]')) { document.querySelector('.nv-marco').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => nvEncender(nvLuces(diaFiesta()), true), 450); }
   else if (e.target.closest('[data-nv-arbol]')) nvVerArbol();
   else if (e.target.closest('[data-nv-escena]')) nvEscena(nvEscenaDe());
 });
@@ -251,7 +355,7 @@ function nvGuirnalda() {
   let p = 0;
   const paso = () => { const d = dibujos[Math.floor(p / 12) % dibujos.length]; bs.forEach((b, i) => b.classList.toggle('on', d(i, p))); p++; };
   paso();
-  nvReloj = setInterval(() => { if (!document.hidden) paso(); }, 650);
+  nvReloj = setInterval(() => { if (!document.hidden) paso(); }, 1150);
 }
 
 // ---------- Nieve que se acumula y quitanieves ----------

@@ -153,5 +153,39 @@
       "5-primaria/tutoria-y-general",
       "5-primaria/"
     ]
-  }
+  },
+  "repasos": [
+    {
+      "id": "mates-tema-4",
+      "curso": "5-primaria",
+      "asig": "matematicas",
+      "titulo": "Tema 4: Las figuras geométricas",
+      "pasos": [
+        {
+          "titulo": "Repasa lo que hay que saber",
+          "ids": [
+            "899b6170",
+            "abbaeb04"
+          ]
+        },
+        {
+          "titulo": "Practica con las fichas",
+          "ids": [
+            "f2186b4b",
+            "c903f143",
+            "31644487",
+            "2a261f28",
+            "5aabf09c"
+          ]
+        },
+        {
+          "titulo": "Ponte a prueba jugando",
+          "ids": [
+            "0b3aea83",
+            "ef9eadbc"
+          ]
+        }
+      ]
+    }
+  ]
 }

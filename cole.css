@@ -1256,11 +1256,51 @@ html { overflow-x: clip; }
 .guirnalda.bombillas svg { display: block; overflow: hidden; }
 .bombilla { transform-box: view-box; animation: mecer 4s ease-in-out infinite; animation-delay: var(--d); }
 @keyframes mecer { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
-.bombilla .vidrio { fill: var(--o); stroke: #1d1b2c; stroke-width: 1.8; transition: fill .3s; }
-.bombilla .brillo { opacity: 0; transition: opacity .3s; }
+.bombilla .vidrio { fill: var(--o); stroke: #1d1b2c; stroke-width: 1.8; transition: fill .9s ease-in-out; }
+.bombilla .brillo { opacity: 0; transition: opacity .9s ease-in-out; }
 .bombilla .reflejo { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; opacity: .35; }
 .bombilla.on .vidrio { fill: var(--k); } .bombilla.on .brillo { opacity: 1; } .bombilla.on .reflejo { opacity: .9; }
 canvas.fiesta-cae { width: 100%; }
 canvas.nv-cuajada { inset: auto 0 0; z-index: 11; }
 [data-fiesta="navidad"] body { padding-bottom: 90px; }
 .portada .guirnalda.bombillas ~ .profe { top: 62px; }
+
+/* Encendido de la luz del día (navidad.js) */
+.nv-marco { position: relative; }
+.nv-magia { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.nv-ver { margin-left: 6px; }
+.nv-luz { transform-box: fill-box; transform-origin: center; }
+.nv-luz > circle, .nv-luz > text { transition: fill .5s; }
+.nv-luz.dormida > circle:last-of-type { fill: #21483a; } .nv-luz.dormida > text { fill: #8fb3a0; }
+.nv-luz.dormida .halo, .nv-estrella.dormida .halo { animation: none; opacity: 0; }
+
+/* Miniaturas y frases de los materiales */
+.mini-portada { position: relative; flex: none; width: 84px; height: 84px; }
+.mini-portada img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; background: #fff; border: 2px solid var(--linea); border-radius: 10px; transition: transform .25s; }
+.material:hover .mini-portada img { transform: scale(1.06) rotate(-2deg); }
+.mini-portada i { position: absolute; right: -9px; bottom: -7px; width: 30px; height: 30px; display: grid; place-items: center; font-style: normal; font-size: 1rem; background: var(--blanco); border: 2px solid var(--linea); border-radius: 50%; }
+.material .frase { font-size: .9rem; line-height: 1.3; margin: 2px 0 3px; }
+.material strong { line-height: 1.25; }
+
+/* Para repasar el examen */
+.repaso-enlace { display: flex; align-items: center; gap: 14px; margin: 22px 0 6px; padding: 12px 18px; text-decoration: none; color: var(--texto); background: color-mix(in srgb, var(--c) 16%, var(--blanco)); border: 2.5px solid var(--linea); border-radius: 18px; box-shadow: var(--sombra); transition: transform .15s; }
+.repaso-enlace:hover, .repaso-enlace:focus-visible { transform: translateY(-3px); }
+.repaso-enlace .emoji { font-size: 1.9rem; }
+.repaso-enlace > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.repaso-enlace strong { font-family: var(--titulo); font-size: 1.15rem; line-height: 1.2; } .repaso-enlace small { font-weight: 700; color: var(--suave); }
+.repaso-enlace b { white-space: nowrap; }
+.repaso-barra { height: 16px; overflow: hidden; background: var(--hueco); border: 2.5px solid var(--linea); border-radius: 999px; }
+.repaso-barra i { display: block; width: 0; height: 100%; background: #2ec27e; transition: width .5s; }
+.paso-n { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; color: var(--tinta); background: #f7c531; border: 2.5px solid var(--linea); border-radius: 50%; font-size: .85em; }
+.hecho { align-self: flex-start; } .hecho.on { background: #b2f2bb; color: var(--tinta); }
+
+/* El panda escondido (panda.js) */
+.con-panda { position: relative; isolation: isolate; }
+.panda { position: absolute; width: 30px; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; transition: transform .35s cubic-bezier(.2,.8,.3,1.3), opacity .35s; }
+.panda svg { display: block; width: 100%; }
+.panda.tras { right: auto; top: -10px; z-index: -1; opacity: .6; animation: none; }
+.panda.dentro { bottom: 8px; width: 24px; opacity: .2; z-index: 1; }
+.panda.visto { opacity: 1; } .panda.tras.visto { transform: translateY(-15px); } .panda.dentro.visto { transform: scale(1.7); }
+@media print { .panda, .repaso-barra, .hecho { display: none !important; } }
+.material:has(.mini-portada) { padding-right: 34px; } .material:has(.mini-portada) .flecha { display: none; }
+.materiales { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }

@@ -1,8 +1,8 @@
 // sw.js — Permite instalar la web como app y seguir viendo lo ya abierto aunque falle Internet.
 // Siempre intenta traer lo más nuevo; si no hay conexión, usa la última copia guardada.
-const CACHE = 'mi-cole-v35';
+const CACHE = 'mi-cole-v36';
 // Las herramientas del profe no van aquí: se guardan solas la primera vez que se usan
-const BASICO = ['./', 'index.html', 'cole.css', 'cole.js', 'fiestas.js', 'nube.js', 'qr.js', 'manifest.webmanifest', 'iconos/icono.svg', 'iconos/icono-192.png'];
+const BASICO = ['./', 'index.html', 'cole.css', 'cole.js', 'fiestas.js', 'panda.js', 'nube.js', 'qr.js', 'manifest.webmanifest', 'iconos/icono.svg', 'iconos/icono-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASICO.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

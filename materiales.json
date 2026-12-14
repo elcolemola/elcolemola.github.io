@@ -8,7 +8,9 @@
       "titulo": "Ruleta de letras",
       "ruta": "archivos/5-primaria/atencion-educativa/Ruleta de letras.html",
       "fecha": "2026-11-23T07:58:24.680Z",
-      "tam": 14793
+      "tam": 14793,
+      "portada": "portadas/49345bd0.jpg",
+      "frase": "Gira la ruleta y mira qué letra te toca."
     },
     {
       "id": "2ce63487",
@@ -18,37 +20,45 @@
       "titulo": "Esquema - Los órganos de la función de relación",
       "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/Esquema - Los órganos de la función de relación.png",
       "fecha": "2026-11-11T11:44:10.000Z",
-      "tam": 365477
+      "tam": 365477,
+      "portada": "portadas/2ce63487.jpg",
+      "frase": "Sentidos, sistema nervioso y aparato locomotor en una sola página."
     },
     {
       "id": "dc476591",
       "curso": "5-primaria",
       "asig": "ciencias-de-la-naturaleza",
-      "grupo": "Gusto",
+      "grupo": "Los sentidos",
       "titulo": "Ficha del gusto",
       "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/gusto/Ficha del gusto.pdf",
       "fecha": "2026-12-02T08:33:12.330Z",
-      "tam": 75407
+      "tam": 75407,
+      "portada": "portadas/dc476591.jpg",
+      "frase": "Las partes de la lengua y los cinco sabores."
     },
     {
       "id": "1ae1f37d",
       "curso": "5-primaria",
       "asig": "ciencias-de-la-naturaleza",
-      "grupo": "Oído",
+      "grupo": "Los sentidos",
       "titulo": "Ficha del oído",
       "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/oido/Ficha del oído.pdf",
       "fecha": "2026-11-30T08:48:56.060Z",
-      "tam": 767474
+      "tam": 767474,
+      "portada": "portadas/1ae1f37d.jpg",
+      "frase": "Un experimento con sonidos y las partes del oído."
     },
     {
       "id": "7354201e",
       "curso": "5-primaria",
       "asig": "ciencias-de-la-naturaleza",
-      "grupo": "Olfato",
+      "grupo": "Los sentidos",
       "titulo": "Ficha del olfato",
       "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/olfato/Ficha del olfato.pdf",
       "fecha": "2026-11-30T11:39:10.610Z",
-      "tam": 211652
+      "tam": 211652,
+      "portada": "portadas/7354201e.jpg",
+      "frase": "Las partes de la nariz y el camino de un olor."
     },
     {
       "id": "d8179e07",
@@ -58,17 +68,21 @@
       "titulo": "Ficha de la neurona",
       "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/sistema-nervioso/Ficha de la neurona.pdf",
       "fecha": "2026-11-16T07:17:27.100Z",
-      "tam": 150134
+      "tam": 150134,
+      "portada": "portadas/d8179e07.jpg",
+      "frase": "Las partes de la neurona y cómo viaja el mensaje."
     },
     {
       "id": "d483ab80",
       "curso": "5-primaria",
       "asig": "ciencias-de-la-naturaleza",
-      "grupo": "Tacto",
+      "grupo": "Los sentidos",
       "titulo": "Ficha de la piel",
       "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/tacto/Ficha de la piel.pdf",
       "fecha": "2026-11-30T11:38:42.960Z",
-      "tam": 201594
+      "tam": 201594,
+      "portada": "portadas/d483ab80.jpg",
+      "frase": "Las partes de la piel y sus receptores."
     },
     {
       "id": "f4c94f16",
@@ -78,17 +92,21 @@
       "titulo": "Viaje por tu cuerpo",
       "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/Viaje por tu cuerpo.html",
       "fecha": "2026-11-12T23:16:51.700Z",
-      "tam": 497935
+      "tam": 497935,
+      "portada": "portadas/f4c94f16.jpg",
+      "frase": "Gira el cerebro y los huesos en 3D y haz los ejercicios."
     },
     {
       "id": "79aef6ce",
       "curso": "5-primaria",
       "asig": "ciencias-de-la-naturaleza",
-      "grupo": "Vista",
+      "grupo": "Los sentidos",
       "titulo": "Ficha de la vista",
       "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/vista/Ficha de la vista.pdf",
       "fecha": "2026-11-17T23:03:14.610Z",
-      "tam": 434243
+      "tam": 434243,
+      "portada": "portadas/79aef6ce.jpg",
+      "frase": "Las partes del ojo y el camino de la luz."
     },
     {
       "id": "e1994f74",
@@ -98,7 +116,9 @@
       "titulo": "El Imperio Español - la película",
       "ruta": "archivos/5-primaria/ciencias-sociales/El Imperio Español - la película.html",
       "fecha": "2026-11-30T12:11:24.620Z",
-      "tam": 22013
+      "tam": 22013,
+      "portada": "portadas/e1994f74.jpg",
+      "frase": "De 1492 a 1898 en una película con mapas."
     },
     {
       "id": "18b8e0ae",
@@ -108,7 +128,9 @@
       "titulo": "El Imperio Español por épocas",
       "ruta": "archivos/5-primaria/ciencias-sociales/El Imperio Español por épocas.pdf",
       "fecha": "2026-11-25T11:59:38.270Z",
-      "tam": 4636776
+      "tam": 4636776,
+      "portada": "portadas/18b8e0ae.jpg",
+      "frase": "Cinco mapas para completar, uno por época."
     },
     {
       "id": "7d05deb0",
@@ -118,7 +140,9 @@
       "titulo": "Misión Lengua 5.º",
       "ruta": "archivos/5-primaria/lengua-castellana-y-literatura/Misión Lengua 5.º.html",
       "fecha": "2026-11-24T08:52:06.370Z",
-      "tam": 138075
+      "tam": 138075,
+      "portada": "portadas/7d05deb0.jpg",
+      "frase": "Retos de las cuatro primeras unidades para ganar estrellas."
     },
     {
       "id": "f2186b4b",
@@ -128,7 +152,9 @@
       "titulo": "Ficha 1 - Triángulos y cuadriláteros",
       "ruta": "archivos/5-primaria/matematicas/fichas/Ficha 1 - Triángulos y cuadriláteros.pdf",
       "fecha": "2026-11-19T21:37:19.850Z",
-      "tam": 14285
+      "tam": 14285,
+      "portada": "portadas/f2186b4b.jpg",
+      "frase": "Pon nombre a cada triángulo y a cada cuadrilátero."
     },
     {
       "id": "c903f143",
@@ -138,7 +164,9 @@
       "titulo": "Ficha 2 - Detective de triángulos",
       "ruta": "archivos/5-primaria/matematicas/fichas/Ficha 2 - Detective de triángulos.pdf",
       "fecha": "2026-11-20T09:30:56.710Z",
-      "tam": 115483
+      "tam": 115483,
+      "portada": "portadas/c903f143.jpg",
+      "frase": "Mide los lados y descubre qué triángulo es cada sospechoso."
     },
     {
       "id": "2a261f28",
@@ -148,7 +176,9 @@
       "titulo": "Ficha 3 - Repaso del tema",
       "ruta": "archivos/5-primaria/matematicas/fichas/Ficha 3 - Repaso del tema.pdf",
       "fecha": "2026-11-20T09:16:27.630Z",
-      "tam": 40652
+      "tam": 40652,
+      "portada": "portadas/2a261f28.jpg",
+      "frase": "Ejercicios de todo el tema 4."
     },
     {
       "id": "31644487",
@@ -158,7 +188,9 @@
       "titulo": "Ficha de rectas y simetría",
       "ruta": "archivos/5-primaria/matematicas/fichas/Ficha de rectas y simetría.pdf",
       "fecha": "2026-12-01T08:18:31.220Z",
-      "tam": 28617
+      "tam": 28617,
+      "portada": "portadas/31644487.jpg",
+      "frase": "Rectas, circunferencias y dibujos simétricos para completar."
     },
     {
       "id": "5aabf09c",
@@ -168,7 +200,9 @@
       "titulo": "Misión geométrica",
       "ruta": "archivos/5-primaria/matematicas/fichas-antes-del-examen/Misión geométrica.pdf",
       "fecha": "2026-12-02T08:24:57.180Z",
-      "tam": 125977
+      "tam": 125977,
+      "portada": "portadas/5aabf09c.jpg",
+      "frase": "Cuatro páginas de retos para practicar antes del examen."
     },
     {
       "id": "0b3aea83",
@@ -178,7 +212,9 @@
       "titulo": "Duelo de geometría corto (24 retos)",
       "ruta": "archivos/5-primaria/matematicas/juegos/Duelo de geometría (versión 2).html",
       "fecha": "2026-12-03T07:43:02.450Z",
-      "tam": 43014
+      "tam": 43014,
+      "portada": "portadas/0b3aea83.jpg",
+      "frase": "Juego por equipos con 24 retos de geometría."
     },
     {
       "id": "ef9eadbc",
@@ -188,7 +224,9 @@
       "titulo": "Duelo de geometría largo (48 retos)",
       "ruta": "archivos/5-primaria/matematicas/juegos/Duelo de geometría.html",
       "fecha": "2026-12-03T08:29:51.150Z",
-      "tam": 52235
+      "tam": 52235,
+      "portada": "portadas/ef9eadbc.jpg",
+      "frase": "La partida larga: 48 retos por equipos."
     },
     {
       "id": "c2692cfa",
@@ -198,7 +236,9 @@
       "titulo": "Ruleta de figuras (con Plástica)",
       "ruta": "archivos/5-primaria/matematicas/juegos/Ruleta de figuras (con Plástica).html",
       "fecha": "2026-11-16T08:56:29.960Z",
-      "tam": 18655
+      "tam": 18655,
+      "portada": "portadas/c2692cfa.jpg",
+      "frase": "Gira la ruleta y dibuja las figuras que te toquen."
     },
     {
       "id": "899b6170",
@@ -208,7 +248,9 @@
       "titulo": "Resumen del tema 4",
       "ruta": "archivos/5-primaria/matematicas/Resumen del tema 4.pdf",
       "fecha": "2026-11-11T09:26:19.000Z",
-      "tam": 14544
+      "tam": 14544,
+      "portada": "portadas/899b6170.jpg",
+      "frase": "Lo que hay que saber del tema, en tres páginas."
     },
     {
       "id": "abbaeb04",
@@ -218,7 +260,9 @@
       "titulo": "Tema 4 - Las figuras geométricas",
       "ruta": "archivos/5-primaria/matematicas/Tema 4 - Las figuras geométricas.html",
       "fecha": "2026-11-12T09:37:55.000Z",
-      "tam": 281754
+      "tam": 281754,
+      "portada": "portadas/abbaeb04.jpg",
+      "frase": "Mueve los vértices y mira cómo cambian las figuras."
     },
     {
       "id": "8e72be8f",
@@ -228,7 +272,9 @@
       "titulo": "Carrera de la Edad Moderna",
       "ruta": "archivos/5-primaria/ciencias-sociales/carrera-edad-moderna.html",
       "fecha": "2026-12-10T10:40:31.779Z",
-      "tam": 17541
+      "tam": 17541,
+      "portada": "portadas/8e72be8f.jpg",
+      "frase": "Carrera por equipos con preguntas de la Edad Moderna."
     },
     {
       "id": "1753f0dd",
@@ -238,7 +284,9 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/1-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.055Z",
-      "tam": 114258
+      "tam": 114258,
+      "portada": "portadas/1753f0dd.jpg",
+      "frase": "Recorre Asturias en 3D y visita sus lugares."
     },
     {
       "id": "f008c6db",
@@ -248,7 +296,9 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/2-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.060Z",
-      "tam": 114258
+      "tam": 114258,
+      "portada": "portadas/f008c6db.jpg",
+      "frase": "Recorre Asturias en 3D y visita sus lugares."
     },
     {
       "id": "1ab2f071",
@@ -258,7 +308,9 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/3-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.064Z",
-      "tam": 114258
+      "tam": 114258,
+      "portada": "portadas/1ab2f071.jpg",
+      "frase": "Recorre Asturias en 3D y visita sus lugares."
     },
     {
       "id": "68bdd9e5",
@@ -268,7 +320,9 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/4-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.067Z",
-      "tam": 114258
+      "tam": 114258,
+      "portada": "portadas/68bdd9e5.jpg",
+      "frase": "Recorre Asturias en 3D y visita sus lugares."
     },
     {
       "id": "d5751c90",
@@ -278,7 +332,9 @@
       "titulo": "Elige tu camino · Historias de 5.º",
       "ruta": "archivos/5-primaria/atencion-educativa/elige-tu-camino/",
       "fecha": "2026-12-11T18:42:25.897Z",
-      "tam": 63630
+      "tam": 63630,
+      "portada": "portadas/d5751c90.jpg",
+      "frase": "Seis historias en las que tú decides. Hay 37 finales."
     },
     {
       "id": "02f9a7e2",
@@ -288,7 +344,9 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/5-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.071Z",
-      "tam": 114258
+      "tam": 114258,
+      "portada": "portadas/02f9a7e2.jpg",
+      "frase": "Recorre Asturias en 3D y visita sus lugares."
     },
     {
       "id": "4526241f",
@@ -298,7 +356,9 @@
       "titulo": "Asturias en 3D · Mapa para explorar",
       "ruta": "archivos/6-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.075Z",
-      "tam": 114258
+      "tam": 114258,
+      "portada": "portadas/4526241f.jpg",
+      "frase": "Recorre Asturias en 3D y visita sus lugares."
     },
     {
       "id": "801668c1",
@@ -308,31 +368,37 @@
       "titulo": "Manos que hablan · Lengua de signos",
       "ruta": "archivos/5-primaria/educacion-en-valores-civicos-y-eticos/manos-que-hablan/",
       "fecha": "2026-12-14T09:28:26.070Z",
-      "tam": 171501
+      "tam": 171501,
+      "portada": "portadas/801668c1.jpg",
+      "frase": "Aprende el abecedario con las manos y juega con él."
     },
     {
       "id": "0b5cfabf",
       "curso": "5-primaria",
       "asig": "ciencias-de-la-naturaleza",
-      "grupo": "BRAILLE",
-      "titulo": "Alfabeto_Braille_5_Primaria",
+      "grupo": "Braille",
+      "titulo": "Alfabeto braille",
       "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/braille/Alfabeto_Braille_5_Primaria.pdf",
       "fecha": "2026-12-14T11:33:23.977Z",
       "tam": 47150,
       "autor": "b65411fd",
-      "por": "Sonia"
+      "por": "Sonia",
+      "portada": "portadas/0b5cfabf.jpg",
+      "frase": "Cómo leen con los dedos las personas ciegas."
     },
     {
       "id": "4b1fe18a",
       "curso": "5-primaria",
       "asig": "ciencias-de-la-naturaleza",
-      "grupo": "BRAILLE",
-      "titulo": "Reto Braille_ ¡equipos al ataque!",
+      "grupo": "Braille",
+      "titulo": "Reto braille: ¡equipos al ataque!",
       "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/braille/Reto Braille_ ¡equipos al ataque!.html",
       "fecha": "2026-12-14T11:33:28.755Z",
       "tam": 16419,
       "autor": "b65411fd",
-      "por": "Sonia"
+      "por": "Sonia",
+      "portada": "portadas/4b1fe18a.jpg",
+      "frase": "Lee, escribe y descifra puntos por equipos."
     },
     {
       "id": "28962496",
@@ -344,7 +410,8 @@
       "fecha": "2026-12-14T17:55:36.460Z",
       "tam": 767203,
       "autor": "b65411fd",
-      "por": "Sonia"
+      "por": "Sonia",
+      "portada": "portadas/28962496.jpg"
     },
     {
       "id": "23e54561",
@@ -356,7 +423,8 @@
       "fecha": "2026-12-14T17:55:36.460Z",
       "tam": 590570,
       "autor": "b65411fd",
-      "por": "Sonia"
+      "por": "Sonia",
+      "portada": "portadas/23e54561.jpg"
     },
     {
       "id": "1ebd1d85",
@@ -368,7 +436,8 @@
       "fecha": "2026-12-14T17:55:36.460Z",
       "tam": 754729,
       "autor": "b65411fd",
-      "por": "Sonia"
+      "por": "Sonia",
+      "portada": "portadas/1ebd1d85.jpg"
     },
     {
       "id": "33d872fc",
@@ -380,7 +449,8 @@
       "fecha": "2026-12-14T17:55:36.460Z",
       "tam": 693057,
       "autor": "b65411fd",
-      "por": "Sonia"
+      "por": "Sonia",
+      "portada": "portadas/33d872fc.jpg"
     },
     {
       "id": "560ca33c",
@@ -392,7 +462,8 @@
       "fecha": "2026-12-14T17:55:36.460Z",
       "tam": 721704,
       "autor": "b65411fd",
-      "por": "Sonia"
+      "por": "Sonia",
+      "portada": "portadas/560ca33c.jpg"
     },
     {
       "id": "f82cf300",
@@ -404,7 +475,8 @@
       "fecha": "2026-12-14T17:55:36.460Z",
       "tam": 667012,
       "autor": "b65411fd",
-      "por": "Sonia"
+      "por": "Sonia",
+      "portada": "portadas/f82cf300.jpg"
     },
     {
       "id": "6c039d86",
@@ -416,7 +488,8 @@
       "fecha": "2026-12-14T17:55:36.460Z",
       "tam": 700075,
       "autor": "b65411fd",
-      "por": "Sonia"
+      "por": "Sonia",
+      "portada": "portadas/6c039d86.jpg"
     }
   ]
 }
