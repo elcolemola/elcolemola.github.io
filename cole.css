@@ -383,6 +383,13 @@ dialog h2 { margin: 0 0 8px; font-size: 1.45rem; }
 .material.pendiente { border-style: dashed; background: repeating-linear-gradient(135deg, var(--blanco) 0 14px, color-mix(in srgb, #f7c531 12%, var(--blanco)) 14px 28px); }
 .etiqueta.espera { background: #fff4c4; color: var(--tinta); transform: rotate(-3deg); }
 .boton.aprobar { background: #2ec27e; color: #fff; }
+.panel-robot { border-color: #7c3aed; box-shadow: 6px 6px 0 #7c3aed; }
+.robot-estado { display: inline-block; font-size: .95rem; background: #d3f9e3; color: #0b5a32; border-radius: 99px; padding: 4px 12px; vertical-align: middle; }
+.robot-estado.medio { background: #fff4c4; color: #5a4300; }
+.panel-robot summary { cursor: pointer; font-weight: 800; padding: 10px 0; }
+.robot-lista { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; }
+.robot-lista li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; padding: 8px 4px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.robot-lista a { color: inherit; font-weight: 700; }
 .robot-motivo { flex-basis: 100%; margin: 0; font-size: .95rem; background: #fff4c4; color: #3a2c00; border-radius: 10px; padding: 6px 10px; }
 .aviso-revisar { background: #f15bb5; color: #fff; animation: latir 2s infinite; }
 .por-revisar { border-color: #f15bb5; box-shadow: 6px 6px 0 #f15bb5; }

@@ -1272,6 +1272,20 @@ async function aprobar(id) {
   } catch (e) { toast(e.message, true); }
 }
 
+// Apartado del robot revisor en Ajustes: si está en marcha, cuánto ha mirado y lo último que ha decidido
+function panelRobot() {
+  const vistos = LISTA.map((m) => ({ m, v: dictamen(m) })).filter((x) => x.v).sort((a, b) => String(b.v.fecha).localeCompare(String(a.v.fecha)));
+  const n = (r) => vistos.filter((x) => x.v.r === r).length, faltan = LISTA.length - vistos.length, conIA = ['sí', 'propia'].includes(REVISION.ia);
+  const dice = { ok: '✅ Educativo', duda: '🤔 Tiene dudas', no: '⛔ Apartado' };
+  return `<section class="panel panel-robot">
+      <h2>🤖 Robot revisor <span class="robot-estado${conIA ? '' : ' medio'}">${conIA ? '● En marcha, con inteligencia artificial' : '● Solo detecta lo muy claro'}</span></h2>
+      <p class="pista">${conIA ? 'Trabaja solo. Cuando alguien sube algo, lo lee en unos minutos y, si no es educativo, deja de verse y te avisa con la 🔔.' : 'La última vez no pudo usar su inteligencia artificial. Lo vuelve a intentar cada día.'}</p>
+      <div class="cifras">
+        <div><b>${vistos.length}</b><span>revisados</span></div><div><b>${n('ok')}</b><span>educativos</span></div><div><b>${n('duda')}</b><span>con dudas</span></div><div><b>${n('no')}</b><span>apartados</span></div>${faltan ? `<div><b>${faltan}</b><span>por leer</span></div>` : ''}
+      </div>
+      ${vistos.length ? `<details><summary>Ver lo que ha revisado</summary><ul class="robot-lista">${vistos.map(({ m, v }) => `<li><a href="${esc(hrefDe(m))}" data-id="${esc(m.id)}">${esc(m.titulo)}</a><span>${dice[v.r]}${v.por === 'jefe' ? ' (lo has decidido tú)' : ''} · ${fmtFecha(v.fecha)}</span></li>`).join('')}</ul></details>` : ''}
+    </section>`;
+}
 // El profe principal tiene la última palabra sobre el robot revisor: no lo vuelve a mirar hasta que cambie el archivo
 async function esEducativo(id) {
   const m = LISTA.find((x) => x.id === id);
@@ -1426,13 +1440,13 @@ function paginaAjustes() {
       <p class="pista">Lo que pone «🤖 Apartado» o «⏳ Por revisar» no lo ve nadie más hasta que lo apruebes. Si el robot solo tiene dudas, se ve mientras lo miras.</p>
       <ul class="materiales">${pend.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>
     </section>` : ''; })()}
+    ${panelRobot()}
     <section class="panel">
       <h2>👩‍🏫 Profes</h2>
       <p class="pista">Cada profe entra con su nombre y su contraseña. Tú (👑) tienes la última palabra: puedes cambiar o borrar cualquier cosa; ellos, solo lo suyo.</p>
       <ul class="filas" id="lista-profes"><li class="pista">Cargando…</li></ul>
       <div class="acciones izq">
         <button class="boton principal" type="button" id="aj-profe">➕ Añadir profe</button>
-        <p class="pista" style="flex-basis:100%">🤖 <b>Robot revisor:</b> ${{ 'sí': 'lee con la inteligencia artificial de Google lo que se sube y aparta lo que no es educativo.', propia: 'lee con su propia inteligencia artificial lo que se sube y aparta lo que no es educativo.' }[REVISION.ia] || 'la última vez no pudo usar la inteligencia artificial y solo detecta lo muy claro. Lo vuelve a intentar cada día.'}</p>
         <button class="boton" type="button" id="aj-revisar" aria-pressed="${revisar()}">${revisar() ? '✅ Reviso lo que suben antes de publicarlo' : '⬜ Lo que suben se publica sin revisar'}</button>
       </div>
     </section>

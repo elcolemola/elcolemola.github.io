@@ -265,7 +265,7 @@ jobs:
               const x = !manda && n?.clave === k ? n : viejo; if (x) items[m.id] = x;
             }
             const nuevo = JSON.stringify({ ia: estado, items }, null, 1) + "\n";
-            if (fs.existsSync(path.join(REPO, "revision.json")) && fs.readFileSync(path.join(REPO, "revision.json"), "utf8") === nuevo) { console.log("Nada que guardar."); break; }
+            if (r.ia && JSON.stringify({ ia: r.ia, items: r.items }) === JSON.stringify(JSON.parse(nuevo))) { console.log("Nada que guardar."); break; }
             fs.writeFileSync(path.join(REPO, "revision.json"), nuevo);
             git("add", "revision.json");
             const fuera = Object.values(nuevos).filter((x) => x.r === "no").length;
