@@ -309,19 +309,6 @@
       "ruta": "archivos/5-primaria/educacion-en-valores-civicos-y-eticos/manos-que-hablan/",
       "fecha": "2026-12-14T09:28:26.070Z",
       "tam": 171501
-    },
-    {
-      "id": "879e2f14",
-      "curso": "5-primaria",
-      "asig": "ciencias-de-la-naturaleza",
-      "grupo": "",
-      "titulo": "Cartel El abecedario en Braille Sencillo Multicolor",
-      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/Cartel El abecedario en Braille Sencillo Multicolor.png",
-      "fecha": "2026-12-14T10:31:08.246Z",
-      "tam": 1343733,
-      "autor": "b65411fd",
-      "por": "Sonia",
-      "pendiente": true
     }
   ]
 }
