@@ -119,6 +119,7 @@ jobs:
 
           // ---------- IA de Google ----------
           let modelos = null, claveMala = "";
+          const DIBUJO = { ok: "✅", duda: "🤔", no: "⛔" };
           async function listaModelos() {
             const r = await fetch(`${API}/models?pageSize=200`, { headers: { "x-goog-api-key": KEY } });
             if (!r.ok) { if ([400, 401, 403].includes(r.status)) claveMala = `Google no acepta la clave (${r.status})`; throw new Error(`modelos ${r.status}`); }
@@ -179,7 +180,7 @@ jobs:
             if (c.ciego && v.r === "ok" && por === "reglas") v = { r: "duda", motivo: "El robot no puede leer este tipo de archivo." };
             if (v.r === "no" && (!m.autor || jefes.has(m.autor))) v.r = "duda"; // lo del profe principal nunca se aparta
             nuevos[m.id] = { clave: claveDe(m), r: v.r, ...(v.motivo ? { motivo: v.motivo } : {}), por, fecha: new Date().toISOString() };
-            console.log(`${{ ok: "✅", duda: "🤔", no: "⛔" }[v.r]} ${m.titulo} (${por})${v.motivo ? ` — ${v.motivo}` : ""}`);
+            console.log(`${DIBUJO[v.r]} ${m.titulo} (${por})${v.motivo ? ` — ${v.motivo}` : ""}`);
           }
           const estado = !KEY ? "sin clave" : claveMala ? "clave mala" : "sí";
           if (SECO) process.exit(0);
