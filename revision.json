@@ -1,6 +1,13 @@
 {
  "ia": "propia",
  "items": {
+  "28962496": {
+   "clave": "archivos/5-primaria/religion/ba49aa15-5bd6-4861-88e2-2bb2b6cc4a63.jpeg|767203|2026-12-14T17:55:36.460Z",
+   "r": "ok",
+   "por": "propia",
+   "v": 2,
+   "fecha": "2026-12-14T17:59:24.291Z"
+  },
   "31644487": {
    "clave": "archivos/5-primaria/matematicas/fichas/Ficha de rectas y simetría.pdf|28617|2026-12-01T08:18:31.220Z",
    "r": "ok",
@@ -201,6 +208,48 @@
    "por": "propia",
    "v": 2,
    "fecha": "2026-12-14T12:58:18.575Z"
+  },
+  "23e54561": {
+   "clave": "archivos/5-primaria/religion/0d081d3a-ebae-4f2d-8588-10aa235866cb.jpeg|590570|2026-12-14T17:55:36.460Z",
+   "r": "ok",
+   "por": "propia",
+   "v": 2,
+   "fecha": "2026-12-14T18:00:09.953Z"
+  },
+  "1ebd1d85": {
+   "clave": "archivos/5-primaria/religion/1e9256f0-7874-4378-8992-6cbcf745ee02.jpeg|754729|2026-12-14T17:55:36.460Z",
+   "r": "ok",
+   "por": "propia",
+   "v": 2,
+   "fecha": "2026-12-14T18:00:54.984Z"
+  },
+  "33d872fc": {
+   "clave": "archivos/5-primaria/religion/f81cfaf2-83c8-4c3e-82cf-796799d0ac04.jpeg|693057|2026-12-14T17:55:36.460Z",
+   "r": "ok",
+   "por": "propia",
+   "v": 2,
+   "fecha": "2026-12-14T18:01:40.522Z"
+  },
+  "560ca33c": {
+   "clave": "archivos/5-primaria/religion/f1f79496-2fa1-4ca9-abfe-1c7800663a06.jpeg|721704|2026-12-14T17:55:36.460Z",
+   "r": "ok",
+   "por": "propia",
+   "v": 2,
+   "fecha": "2026-12-14T18:02:23.475Z"
+  },
+  "f82cf300": {
+   "clave": "archivos/5-primaria/religion/424ee39d-8c49-46e7-a89b-728e7866d62a.jpeg|667012|2026-12-14T17:55:36.460Z",
+   "r": "ok",
+   "por": "propia",
+   "v": 2,
+   "fecha": "2026-12-14T18:03:07.548Z"
+  },
+  "6c039d86": {
+   "clave": "archivos/5-primaria/religion/29426eb1-04e2-4ae7-bb58-75bee4811359.jpeg|700075|2026-12-14T17:55:36.460Z",
+   "r": "ok",
+   "por": "propia",
+   "v": 2,
+   "fecha": "2026-12-14T18:03:51.961Z"
   }
  }
 }
