@@ -1,6 +1,7 @@
 {
   "titulo": "Mi cole",
   "subtitulo": "Materiales de clase de Educación Primaria · Asturias",
+  "revisar": false,
   "cursos": [
     {
       "slug": "1-primaria",

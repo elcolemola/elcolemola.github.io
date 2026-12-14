@@ -123,7 +123,7 @@ const asignatura = (s) => COLE.asignaturas.find((a) => a.slug === s);
 // Lo pendiente de revisar solo lo ven el profe principal y quien lo subió
 const yo = () => Nube.quien();
 const esJefe = () => Nube.esJefe();
-const visible = (m) => !m.pendiente || esJefe() || (yo() && m.autor === yo().id);
+const visible = (m) => !m.pendiente || !revisar() || esJefe() || (yo() && m.autor === yo().id);
 const lista = () => LISTA.filter(visible);
 // Materias de cada profe (las marca el profe principal en Ajustes): COLE.permisos[id] = ['5-primaria/matematicas', '5-primaria/', 'todos/'].
 // Si un profe no tiene lista, puede en todas.
@@ -302,6 +302,8 @@ async function entrar() {
 async function cargarFresco() {
   const [l, c, a, ex, inf] = await Promise.all([Nube.fresco(), Nube.leer('cole.json', COLE), Nube.leer('avisos.json', { avisos: AVISOS }),
     Nube.leer('examenes.json', { examenes: EXAMENES }), Nube.leer('info.json', { info: INFO })]);
+  // Sin revisión, nada se queda esperando (p. ej. lo subido desde una pestaña abierta antes de desactivarla)
+  if (c.revisar === false) l.forEach((m) => { delete m.pendiente; });
   LISTA = l; COLE = c; AVISOS = a.avisos || []; EXAMENES = ex.examenes || []; INFO = inf.info || [];
 }
 // Las herramientas del profe solo se descargan al entrar como profe: así la web abre antes a los alumnos

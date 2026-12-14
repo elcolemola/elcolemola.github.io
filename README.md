@@ -71,7 +71,7 @@ Las soluciones y solucionarios se guardan en la sala con «_» delante, así que
   - Al entrar por primera vez con contraseña, cada profe crea su firma (en Ajustes → Profes se ve «🔏 Firma lista»).
   - Lo que se cambie a mano en la web de GitHub no lleva firma y el robot lo deshace: cambia las cosas desde la web del cole o desde el Mac.
   - El robot se genera desde `Publicar/guardian.mjs` con `node Publicar/crear-guardian.mjs`. Si el profe principal olvida su contraseña: `Publicar/Reiniciar firma.command`, «Push origin» en GitHub Desktop y entrar con la llave.
-- **Revisión:** si está activada (⚙️ Ajustes → Profes), lo que suben los demás queda «⏳ Por revisar» y solo se publica cuando el profe principal pulsa ✅ Aprobar.
+- **Revisión:** desactivada desde el 14-12-2026: lo que sube un profe en sus materias se publica al momento. Si se activa (⚙️ Ajustes → Profes), lo que suben los demás queda «⏳ Por revisar» y solo se publica cuando el profe principal pulsa ✅ Aprobar.
 - **Cada profe tiene su propia llave de GitHub**, guardada cifrada con su contraseña en `llave.json`. Para quitar a un profe: 🚫 Quitar en Ajustes y borrar su llave en GitHub (Settings → Personal access tokens).
 - En Ajustes → Últimos cambios se ve quién ha hecho cada cambio.
 
