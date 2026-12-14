@@ -309,6 +309,45 @@
       "ruta": "archivos/5-primaria/educacion-en-valores-civicos-y-eticos/manos-que-hablan/",
       "fecha": "2026-12-14T09:28:26.070Z",
       "tam": 171501
+    },
+    {
+      "id": "879e2f14",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "",
+      "titulo": "Cartel El abecedario en Braille Sencillo Multicolor",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/Cartel El abecedario en Braille Sencillo Multicolor.png",
+      "fecha": "2026-12-14T10:31:08.246Z",
+      "tam": 1343733,
+      "autor": "b65411fd",
+      "por": "Sonia",
+      "pendiente": true
+    },
+    {
+      "id": "ac37fd10",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "",
+      "titulo": "Reto Braille_ ¡equipos al ataque!",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/Reto Braille_ ¡equipos al ataque!.html",
+      "fecha": "2026-12-14T10:31:08.246Z",
+      "tam": 16419,
+      "autor": "b65411fd",
+      "por": "Sonia",
+      "pendiente": true
+    },
+    {
+      "id": "2665f2be",
+      "curso": "5-primaria",
+      "asig": "ciencias-de-la-naturaleza",
+      "grupo": "",
+      "titulo": "Alfabeto_Braille_5_Primaria",
+      "ruta": "archivos/5-primaria/ciencias-de-la-naturaleza/Alfabeto_Braille_5_Primaria.pdf",
+      "fecha": "2026-12-14T10:31:08.246Z",
+      "tam": 47150,
+      "autor": "b65411fd",
+      "por": "Sonia",
+      "pendiente": true
     }
   ]
 }
