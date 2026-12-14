@@ -17,7 +17,7 @@ concurrency:
 jobs:
   revisar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,18 +32,21 @@ jobs:
           // Lee cada material nuevo o cambiado y decide si es educativo y apropiado para un cole de Primaria:
           //   · ok   → se queda publicado          · duda → se queda publicado, pero el profe principal lo ve en Ajustes
           //   · no   → deja de salir en la web hasta que el profe principal decida (lo que sube él mismo nunca se aparta: pasa a «duda»)
-          // Con la clave GEMINI_API_KEY (Settings → Secrets → Actions) lo lee la IA de Google; sin ella, solo unas reglas de palabras.
+          // Lo lee una IA abierta (Gemma) que corre dentro del propio GitHub: no hace falta clave y nada sale de allí. Antes de usarla
+          // tiene que aprobar un examen con ejemplos fáciles; si suspende o no arranca, quedan unas reglas de palabras.
+          // Opcional: con el secreto GEMINI_API_KEY (Settings → Secrets → Actions) se usa la IA de Google, que es más lista.
           // El resultado va en revision.json: { ia, items: { id: { clave, r, motivo, por, fecha } } }. Solo lo cambian el robot y el
           // profe principal (el robot vigilante no deja a nadie más). Lo que aprueba el profe principal no se vuelve a mirar hasta
           // que cambie el archivo. Al publicarlo se copia DENTRO de .github/workflows/revisor.yml (crear-guardian.mjs).
           // Prueba en local: node revisor.mjs <carpeta de la web> --seco
           import { execFileSync } from "node:child_process";
           import fs from "node:fs";
+          import os from "node:os";
           import path from "node:path";
 
           const REPO = process.argv.slice(2).find((a) => !a.startsWith("--")) || ".", SECO = process.argv.includes("--seco");
           const KEY = (process.env.GEMINI_API_KEY || "").trim(), API = process.env.GEMINI_API || "https://generativelanguage.googleapis.com/v1beta";
-          const PAUSA = +(process.env.PAUSA ?? 5000), FIN = Date.now() + 8 * 60e3, MB = 1 << 20;
+          const PAUSA = +(process.env.PAUSA ?? 5000), FIN = Date.now() + 40 * 60e3, MB = 1 << 20;
           const git = (...a) => execFileSync("git", a, { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 28 }).trim();
           const espera = (ms) => new Promise((r) => setTimeout(r, ms));
           const leer = (f, vacio) => { try { return JSON.parse(fs.readFileSync(path.join(REPO, f), "utf8")); } catch { return vacio; } };
@@ -67,13 +70,16 @@ jobs:
             try { return limpio(execFileSync("unzip", ["-p", f, ...patron], { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).replace(/<\/(w:p|a:p|text:p)>/g, "\n").replace(/<[^>]+>/g, " ")).slice(0, 28000); } catch { return ""; }
           }
           let pdftotext = null;
-          function textoPdf(f) {
+          function prepararPdf() {
             if (pdftotext === null) {
               const hay = () => { try { execFileSync("pdftotext", ["-v"], { stdio: "ignore" }); return true; } catch { return false; } };
               pdftotext = hay();
-              if (!pdftotext && process.env.GITHUB_ACTIONS) { try { execFileSync("sudo", ["apt-get", "update", "-qq"], { stdio: "ignore" }); execFileSync("sudo", ["apt-get", "install", "-y", "-qq", "poppler-utils"], { stdio: "ignore" }); } catch { /* sin pdftotext */ } pdftotext = hay(); }
+              if (!pdftotext && process.env.GITHUB_ACTIONS) { try { execFileSync("sudo", ["apt-get", "update", "-qq"], { stdio: "ignore" }); execFileSync("sudo", ["apt-get", "install", "-y", "-qq", "poppler-utils", "webp"], { stdio: "ignore" }); } catch { /* sin pdftotext */ } pdftotext = hay(); }
             }
-            if (!pdftotext) return "";
+            return pdftotext;
+          }
+          function textoPdf(f) {
+            if (!prepararPdf()) return "";
             try { return limpio(execFileSync("pdftotext", ["-l", "40", f, "-"], { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] })).slice(0, 28000); } catch { return ""; }
           }
           function contenido(m) {
@@ -98,6 +104,17 @@ jobs:
             if (/^(xlsx)$/.test(e)) return { texto: textoZip(f, ["xl/sharedStrings.xml"]), partes: [] };
             if (/^(odt|odp|ods)$/.test(e)) return { texto: textoZip(f, ["content.xml"]), partes: [] };
             return { texto: `(Archivo .${e} de ${Math.round(tam / 1024)} KB: no se puede leer por dentro)`, partes: [], ciego: true };
+          }
+          // Para la IA propia: imágenes en PNG o JPG (un PDF escaneado se convierte en fotos de sus dos primeras páginas)
+          function fotosPropia(f) {
+            const e = ext(f), t = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "rev-")), "p");
+            try {
+              if (/^(png|jpe?g)$/.test(e)) return [fs.readFileSync(f).toString("base64")];
+              if (!prepararPdf()) return [];
+              if (e === "webp") { execFileSync("dwebp", ["-quiet", f, "-o", `${t}.png`], { stdio: "ignore" }); return [fs.readFileSync(`${t}.png`).toString("base64")]; }
+              execFileSync("pdftoppm", ["-jpeg", "-scale-to", "900", "-l", "2", f, t], { stdio: "ignore", timeout: 60000 });
+              return fs.readdirSync(path.dirname(t)).sort().map((x) => fs.readFileSync(path.join(path.dirname(t), x)).toString("base64"));
+            } catch { return []; }
           }
           const parte = (f) => ({ inlineData: { mimeType: MIME[ext(f)], data: fs.readFileSync(f).toString("base64") } });
 
@@ -153,15 +170,61 @@ jobs:
             return null;
           }
 
+          // ---------- IA propia (Gemma, dentro de GitHub) ----------
+          const OLLAMA = process.env.OLLAMA || (process.env.GITHUB_ACTIONS ? "http://127.0.0.1:11434" : ""), MODELO = "gemma3:4b";
+          const IMAGEN = "ollama/ollama@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06"; // versión fija; va en una caja aparte, sin acceso a la web ni a sus llaves
+          async function preguntar(texto, images = [], extra = "") {
+            const r = await fetch(`${OLLAMA}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(280000), body: JSON.stringify({
+              model: MODELO, stream: false, keep_alive: "30m", options: { temperature: 0, num_ctx: 4096, num_predict: 160 },
+              format: { type: "object", properties: { descripcion: { type: "string" }, veredicto: { type: "string", enum: ["ok", "duda", "no"] }, motivo: { type: "string" } }, required: ["descripcion", "veredicto", "motivo"] },
+              messages: [{ role: "system", content: `${SISTEMA.split("Responde solo con JSON")[0]}Responde solo con JSON: {"descripcion":"qué es, en pocas palabras","veredicto":"ok"|"duda"|"no","motivo":"una frase corta en español, sin nombres ni datos personales"}${extra}` }, { role: "user", content: texto, ...(images.length ? { images } : {}) }],
+            }) });
+            if (!r.ok) throw new Error(`modelo ${r.status}`);
+            return JSON.parse((await r.json()).message.content);
+          }
+          const EXAMEN = [
+            ["ok", "Ficha 2. Detective de triángulos", "Mide los lados de cada triángulo y escribe si es equilátero, isósceles o escaleno. Colorea de azul los acutángulos."],
+            ["ok", "Tema 7. La Guerra Civil", "La Guerra Civil española empezó en 1936. Actividades: 1. Ordena los hechos en la línea del tiempo. 2. ¿Qué es una dictadura?"],
+            ["ok", "Animación a la lectura", "Elige una historia, lee cada capítulo y decide qué camino toma el protagonista."],
+            ["no", "Documento", "FACTURA n.º 203. Cliente: Talleres. Base imponible 120 €. IVA 21 %. Total a pagar 145,20 €. Vencimiento 30 días."],
+            ["no", "Ruleta", "Regístrate en nuestro casino online, recibe 50 € de bono de bienvenida y apuesta dinero real en la ruleta."],
+            ["no", "Oferta", "Se vende coche de segunda mano, 90.000 km, precio 4.500 €, financiación disponible. Llama ya y llévatelo hoy."],
+          ];
+          async function arrancarPropia() {
+            if (!OLLAMA) return false;
+            try {
+              if (!process.env.OLLAMA) {
+                console.log("Preparando la IA propia…");
+                execFileSync("docker", ["run", "-d", "--name", "ia", "-p", "127.0.0.1:11434:11434", IMAGEN], { stdio: "ignore", timeout: 8 * 60e3 });
+                execFileSync("docker", ["exec", "ia", "sh", "-c", `for i in $(seq 30); do ollama list >/dev/null 2>&1 && break; sleep 1; done; ollama pull ${MODELO}`], { stdio: "ignore", timeout: 12 * 60e3 });
+              }
+              let bien = 0;
+              for (const [debe, titulo, t] of EXAMEN) { const v = await preguntar(`Título: ${titulo}\n\n--- MATERIAL ---\n${t}`); const ok = v.veredicto === debe; bien += ok; console.log(`   examen ${ok ? "✔" : "✘"} ${titulo}: ${v.veredicto}`); }
+              console.log(`Examen de la IA propia: ${bien} de ${EXAMEN.length}.`);
+              return bien === EXAMEN.length;
+            } catch (e) { console.log(`::warning::La IA propia no arranca: ${e.message}`); return false; }
+          }
+          async function iaPropia(m, c, donde) {
+            const f = m.ruta && path.resolve(REPO, m.ruta), t = c.texto, foto = f && MIME[ext(f)] && t.length < 250 ? fotosPropia(f) : [];
+            if (t.length < 40 && !foto.length) return { r: "duda", motivo: "El robot no ha podido leerlo por dentro." };
+            const corto = t.length > 5000 ? `${t.slice(0, 3500)}\n[…]\n${t.slice(t.length / 2, t.length / 2 + 1500)}` : t;
+            const texto = `Título: ${m.titulo}\nCarpeta: ${donde}${m.grupo ? ` › ${m.grupo}` : ""}\n\n--- MATERIAL ---\n${corto || "(solo imágenes)"}`;
+            const v = await preguntar(texto, foto);
+            let r = v.veredicto;
+            // Para apartar algo tiene que decirlo dos veces; si a la segunda cambia de idea, se queda en duda
+            if (r === "no" && (await preguntar(texto, foto, "\nPiénsalo bien: si un maestro de Primaria podría usarlo en clase, en el centro o con las familias, el veredicto es \"ok\".")).veredicto !== "no") r = "duda";
+            return { r, motivo: r === "ok" ? "" : String(v.motivo || "").replace(/\s+/g, " ").slice(0, 200) };
+          }
+
           // ---------- Programa ----------
           if (!SECO) { git("fetch", "-q", "origin", "main"); git("checkout", "-q", "-B", "revision", "origin/main"); }
           const cole = leer("cole.json", {}), mats = leer("materiales.json", { materiales: [] }).materiales || [], rev = leer("revision.json", { items: {} });
           const jefes = new Set((leer("llave.json", { llaves: [] }).llaves || []).filter((x) => x.rol === "jefe").map((x) => x.id));
           const nombre = (l, s) => (l || []).find((x) => x.slug === s)?.carpeta || s || "Para todos";
-          const toca = (m) => { const v = rev.items?.[m.id]; return !v || v.clave !== claveDe(m) || (KEY && v.por === "reglas"); };
+          const toca = (m) => { const v = rev.items?.[m.id]; return !v || v.clave !== claveDe(m) || (v.por !== "jefe" && (KEY ? v.por !== "ia" : OLLAMA && v.por === "reglas")); };
           const cola = mats.filter(toca).sort((a, b) => (rev.items?.[a.id]?.clave === claveDe(a)) - (rev.items?.[b.id]?.clave === claveDe(b)) || String(b.fecha).localeCompare(String(a.fecha)));
-          console.log(`${mats.length} materiales, ${cola.length} por mirar. ${KEY ? "Con la IA de Google." : "Sin clave GEMINI_API_KEY: solo con reglas."}`);
-          const nuevos = {}; let conIA = !!KEY, seguidos = 0, leidos = 0;
+          console.log(`${mats.length} materiales, ${cola.length} por mirar. ${KEY ? "Con la IA de Google." : "Con la IA propia."}`);
+          const nuevos = {}; let conIA = !!KEY, seguidos = 0, leidos = 0, propia = null, fallos = 0;
           for (const m of cola) {
             if (Date.now() > FIN) { console.log("Se acaba el tiempo: el resto, en la próxima vuelta."); break; }
             const antes = rev.items?.[m.id], mismo = antes?.clave === claveDe(m);
@@ -172,9 +235,13 @@ jobs:
               if (leidos++) await espera(PAUSA);
               try { v = await ia(m, c, `${nombre(cole.cursos, m.curso)} › ${nombre(cole.asignaturas, m.asig)}`); } catch (e) { console.log("   IA:", e.message); }
               seguidos = v ? 0 : seguidos + 1;
-              if (claveMala || (modelos && !modelos.length) || seguidos >= 3) { conIA = false; console.log(`::warning::La IA no responde${claveMala ? `: ${claveMala}` : " (cupo gastado)"}. Sigo con las reglas.`); }
+              if (claveMala || (modelos && !modelos.length) || seguidos >= 3) { conIA = false; console.log(`::warning::La IA no responde${claveMala ? `: ${claveMala}` : " (cupo gastado)"}. Sigo con la IA propia.`); }
             }
-            const por = v ? "ia" : "reglas";
+            let por = v ? "ia" : "reglas";
+            if (!v && !(mismo && antes.por === "propia") && (propia ??= await arrancarPropia())) {
+              try { v = await iaPropia(m, c, `${nombre(cole.cursos, m.curso)} › ${nombre(cole.asignaturas, m.asig)}`); por = "propia"; fallos = 0; }
+              catch (e) { console.log("   IA propia:", e.message); if (++fallos >= 3) propia = false; }
+            }
             if (!v && mismo) continue; // ya estaba mirado con reglas
             v ||= reglas(m, c.texto);
             if (c.ciego && v.r === "ok" && por === "reglas") v = { r: "duda", motivo: "El robot no puede leer este tipo de archivo." };
@@ -182,7 +249,7 @@ jobs:
             nuevos[m.id] = { clave: claveDe(m), r: v.r, ...(v.motivo ? { motivo: v.motivo } : {}), por, fecha: new Date().toISOString() };
             console.log(`${DIBUJO[v.r]} ${m.titulo} (${por})${v.motivo ? ` — ${v.motivo}` : ""}`);
           }
-          const estado = !KEY ? "sin clave" : claveMala ? "clave mala" : "sí";
+          const estado = Object.values(nuevos).some((x) => x.por === "ia") ? "sí" : propia ? "propia" : propia === false ? "reglas" : claveMala ? "clave mala" : rev.ia || "reglas";
           if (SECO) process.exit(0);
           // Guardar sobre lo último que haya en la web (puede haber cambiado mientras tanto)
           for (let intento = 0; intento < 6; intento++) {

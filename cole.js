@@ -1432,7 +1432,7 @@ function paginaAjustes() {
       <ul class="filas" id="lista-profes"><li class="pista">Cargando…</li></ul>
       <div class="acciones izq">
         <button class="boton principal" type="button" id="aj-profe">➕ Añadir profe</button>
-        <p class="pista" style="flex-basis:100%">🤖 <b>Robot revisor:</b> ${{ 'sí': 'lee con inteligencia artificial lo que se sube y aparta lo que no es educativo.', 'clave mala': 'Google no acepta su clave. Cámbiala en GitHub (GEMINI_API_KEY). Mientras, solo detecta lo muy claro.', 'sin clave': 'funciona sin inteligencia artificial: solo detecta lo muy claro. Para que lea de verdad, pon en GitHub la clave GEMINI_API_KEY.' }[REVISION.ia] || 'todavía no ha hecho su primera revisión.'}</p>
+        <p class="pista" style="flex-basis:100%">🤖 <b>Robot revisor:</b> ${{ 'sí': 'lee con la inteligencia artificial de Google lo que se sube y aparta lo que no es educativo.', propia: 'lee con su propia inteligencia artificial lo que se sube y aparta lo que no es educativo.' }[REVISION.ia] || 'la última vez no pudo usar la inteligencia artificial y solo detecta lo muy claro. Lo vuelve a intentar cada día.'}</p>
         <button class="boton" type="button" id="aj-revisar" aria-pressed="${revisar()}">${revisar() ? '✅ Reviso lo que suben antes de publicarlo' : '⬜ Lo que suben se publica sin revisar'}</button>
       </div>
     </section>
