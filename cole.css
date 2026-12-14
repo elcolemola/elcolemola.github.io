@@ -383,6 +383,7 @@ dialog h2 { margin: 0 0 8px; font-size: 1.45rem; }
 .material.pendiente { border-style: dashed; background: repeating-linear-gradient(135deg, var(--blanco) 0 14px, color-mix(in srgb, #f7c531 12%, var(--blanco)) 14px 28px); }
 .etiqueta.espera { background: #fff4c4; color: var(--tinta); transform: rotate(-3deg); }
 .boton.aprobar { background: #2ec27e; color: #fff; }
+.robot-motivo { flex-basis: 100%; margin: 0; font-size: .95rem; background: #fff4c4; color: #3a2c00; border-radius: 10px; padding: 6px 10px; }
 .aviso-revisar { background: #f15bb5; color: #fff; animation: latir 2s infinite; }
 .por-revisar { border-color: #f15bb5; box-shadow: 6px 6px 0 #f15bb5; }
 .acciones.izq { justify-content: flex-start; }

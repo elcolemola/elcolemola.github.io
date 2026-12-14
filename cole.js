@@ -123,7 +123,14 @@ const asignatura = (s) => COLE.asignaturas.find((a) => a.slug === s);
 // Lo pendiente de revisar solo lo ven el profe principal y quien lo subió
 const yo = () => Nube.quien();
 const esJefe = () => Nube.esJefe();
-const visible = (m) => !m.pendiente || !revisar() || esJefe() || (yo() && m.autor === yo().id);
+const visible = (m) => ((!m.pendiente || !revisar()) && !apartado(m)) || esJefe() || (yo() && m.autor === yo().id);
+// Robot revisor (.github/workflows/revisor.yml): mira si lo que se sube es educativo y lo apunta en revision.json.
+// «no» = apartado (no se ve hasta que el profe principal decida); «duda» = se ve, pero se le avisa a él.
+let REVISION = { items: {} };
+const claveRevision = (m) => `${m.ruta || m.url || ''}|${m.tam || 0}|${m.fecha || ''}`; // igual que en revisor.mjs
+const dictamen = (m) => { const v = REVISION.items?.[m.id]; return v && v.clave === claveRevision(m) ? v : null; };
+const apartado = (m) => dictamen(m)?.r === 'no';
+const porMirar = (m) => m.pendiente || ['no', 'duda'].includes(dictamen(m)?.r);
 const lista = () => LISTA.filter(visible);
 // Materias de cada profe (las marca el profe principal en Ajustes): COLE.permisos[id] = ['5-primaria/matematicas', '5-primaria/', 'todos/'].
 // Si un profe no tiene lista, puede en todas.
@@ -300,8 +307,9 @@ async function entrar() {
   return alEntrar(true);
 }
 async function cargarFresco() {
-  const [l, c, a, ex, inf] = await Promise.all([Nube.fresco(), Nube.leer('cole.json', COLE), Nube.leer('avisos.json', { avisos: AVISOS }),
-    Nube.leer('examenes.json', { examenes: EXAMENES }), Nube.leer('info.json', { info: INFO })]);
+  const [l, c, a, ex, inf, rv] = await Promise.all([Nube.fresco(), Nube.leer('cole.json', COLE), Nube.leer('avisos.json', { avisos: AVISOS }),
+    Nube.leer('examenes.json', { examenes: EXAMENES }), Nube.leer('info.json', { info: INFO }), Nube.leer('revision.json', REVISION)]);
+  REVISION = rv || { items: {} };
   // Sin revisión, nada se queda esperando (p. ej. lo subido desde una pestaña abierta antes de desactivarla)
   if (c.revisar === false) l.forEach((m) => { delete m.pendiente; });
   LISTA = l; COLE = c; AVISOS = a.avisos || []; EXAMENES = ex.examenes || []; INFO = inf.info || [];
@@ -353,7 +361,7 @@ function pintarBarraProfe() {
   const $b = document.getElementById('profe');
   document.body.classList.toggle('es-profe', Nube.isAdmin());
   if (Nube.isAdmin()) {
-    const pend = esJefe() ? LISTA.filter((m) => m.pendiente).length : 0;
+    const pend = esJefe() ? LISTA.filter(porMirar).length : 0;
     $b.innerHTML = `<span class="profe-on" title="${esJefe() ? 'Profe principal' : 'Profe'}">${esJefe() ? '👑' : '✏️'} ${esc(yo().nombre)}</span>
       ${pend ? `<a class="boton peque aviso-revisar" href="#/ajustes">🔔 ${pend} por revisar</a>` : ''}
       <a class="boton peque" href="#/profe">🧰 Zona del profe</a>
@@ -392,6 +400,8 @@ function tarjeta(m, { conCurso = false, marcar = [], donde = '' } = {}) {
   for (const p of marcar) if (p) titulo = titulo.replace(new RegExp(`(${p.replace(/[\\\]^-]/g, '').split('').map((ch) => `[${ch}${ch.toUpperCase()}${{ a: 'áÁ', e: 'éÉ', i: 'íÍ', o: 'óÓ', u: 'úüÚÜ', n: 'ñÑ' }[ch] || ''}]`).join('')})`, 'g'), '<mark>$1</mark>');
   const id = esc(m.id);
   const ops = !Nube.isAdmin() ? '' : `<div class="mat-ops">
+      ${dictamen(m)?.motivo && (esJefe() || m.autor === yo()?.id) && porMirar(m) ? `<p class="robot-motivo">🤖 ${apartado(m) ? 'El robot lo ha apartado' : 'El robot tiene dudas'}: ${esc(dictamen(m).motivo)}${esJefe() ? '' : apartado(m) ? ' Lo decidirá el profe principal.' : ''}</p>` : ''}
+      ${esJefe() && !m.pendiente && porMirar(m) ? `<button class="boton mini aprobar" data-educativo="${id}" type="button">✅ Es educativo</button>` : ''}
       ${m.pendiente && esJefe() ? `<button class="boton mini aprobar" data-aprobar="${id}" type="button">✅ Aprobar</button><button class="boton mini peligro" data-rechazar="${id}" type="button">❌ Rechazar</button>` : ''}
       ${esArchivo(m) ? `<a class="boton mini" href="${esc(urlDe(m))}" download="${esc(m.ruta.split('/').pop())}" title="Descargar el archivo">⬇️ Descargar</a>` : ''}
       ${puede(m) ? `<button class="boton mini" data-editar="${id}" type="button" title="Cambiar nombre, carpeta o asignatura">✏️ Cambiar</button>` : ''}
@@ -400,10 +410,10 @@ function tarjeta(m, { conCurso = false, marcar = [], donde = '' } = {}) {
       ${puede(m) && !(m.pendiente && esJefe()) ? `<button class="boton mini peligro" data-borrar="${id}" type="button">🗑️ Borrar</button>` : ''}</div>`;
   const quien = Nube.isAdmin() && m.por ? ` · por ${esc(m.por)}` : '';
   const fav = esFav(m.id);
-  return `<li><a class="material${m.destacado ? ' destacado' : ''}${m.pendiente ? ' pendiente' : ''}" href="${esc(hrefDe(m))}" data-id="${esc(m.id)}" target="_blank" rel="noopener" style="--m:${colorDe(m)}">
+  return `<li><a class="material${m.destacado ? ' destacado' : ''}${m.pendiente || apartado(m) ? ' pendiente' : ''}" href="${esc(hrefDe(m))}" data-id="${esc(m.id)}" target="_blank" rel="noopener" style="--m:${colorDe(m)}">
     <span class="ico">${icono}</span>
     <span class="txt"><strong>${titulo}</strong><small>${esc(tipo)}${conCurso ? ` · ${esc(donde || dondeDe(m))}` : ''}${m.fecha ? ` · ${fmtFecha(m.fecha)}` : ''}${quien}</small></span>
-    ${m.pendiente ? '<span class="etiqueta espera">⏳ Por revisar</span>' : m.destacado ? '<span class="etiqueta pin">📌</span>' : esNuevo(m) ? '<span class="etiqueta nuevo">¡Nuevo!</span>' : ''}
+    ${m.pendiente ? '<span class="etiqueta espera">⏳ Por revisar</span>' : apartado(m) ? '<span class="etiqueta espera">🤖 Apartado</span>' : m.destacado ? '<span class="etiqueta pin">📌</span>' : esNuevo(m) ? '<span class="etiqueta nuevo">¡Nuevo!</span>' : ''}
     <span class="flecha" aria-hidden="true">→</span></a>
     <button class="fav${fav ? ' on' : ''}" type="button" data-fav="${esc(m.id)}" aria-pressed="${fav}" aria-label="Favorito: ${esc(m.titulo)}" title="Guardar en favoritos">★</button>${ops}</li>`;
 }
@@ -699,7 +709,7 @@ function portada() {
   migas([]);
   const cs = cursos();
   const logo = [...COLE.titulo].map((ch, i) => (ch === ' ' ? ' ' : `<span style="color:${COLE.cursos[i % COLE.cursos.length].color};--r:${(i % 2 ? 1 : -1) * (2 + (i % 3) * 2)}deg;--d:${i * 0.07}s">${esc(ch)}</span>`)).join('');
-  const recientes = sinRepetir(lista().filter((m) => !m.pendiente).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))).slice(0, 8);
+  const recientes = sinRepetir(lista().filter((m) => !m.pendiente && !apartado(m)).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))).slice(0, 8);
   const misFavs = porIds(favs()), vistos = porIds(pref.get('vistos', [])).slice(0, 4);
   const filtro = pref.get('filtro', '');
   $app.innerHTML = `
@@ -1262,6 +1272,18 @@ async function aprobar(id) {
   } catch (e) { toast(e.message, true); }
 }
 
+// El profe principal tiene la última palabra sobre el robot revisor: no lo vuelve a mirar hasta que cambie el archivo
+async function esEducativo(id) {
+  const m = LISTA.find((x) => x.id === id);
+  if (!m || !esJefe()) return;
+  try {
+    const d = await run(() => Nube.commit({ message: `Aprueba «${m.titulo}» (robot revisor)`, json: { 'revision.json': { vacio: { items: {} }, fn: (v) => ({ ...v, items: { ...(v.items || {}), [id]: { clave: claveRevision(m), r: 'ok', por: 'jefe', fecha: new Date().toISOString() } } }) } } }));
+    REVISION = d['revision.json'];
+    vigilarPublicacion(); pintarBarraProfe(); ruta();
+    toast(`✅ «${m.titulo}» se queda en la web.`);
+  } catch (e) { toast(e.message, true); }
+}
+
 // ---------- Avisos (el profe principal, todos; cada profe, los suyos en sus cursos) ----------
 async function guardarAvisos(message, fn) {
   const r = await run(() => Nube.commit({ message, json: { 'avisos.json': { fn: (d) => ({ avisos: fn(d.avisos || []) }), vacio: { avisos: [] } } } }));
@@ -1399,9 +1421,9 @@ function paginaAjustes() {
       <p class="pista">${Object.entries(cuentaTipos).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${esc(t)}: ${n}`).join(' · ') || 'Todavía no hay materiales.'}</p>
       <div class="barras">${cursos().map((c) => { const n = de(c.slug).length; return `<a href="#/${c.slug}" class="barra-curso" style="--c:${c.color};--p:${LISTA.length ? (n / LISTA.length) * 100 : 0}%"><span>${esc(corto(c))}</span><i></i><b>${n}</b></a>`; }).join('')}</div>
     </section>
-    ${(() => { const pend = LISTA.filter((m) => m.pendiente); return pend.length ? `<section class="panel por-revisar">
+    ${(() => { const pend = LISTA.filter(porMirar); return pend.length ? `<section class="panel por-revisar">
       <h2>🔔 Por revisar (${pend.length})</h2>
-      <p class="pista">Lo han subido otros profes. Nadie más lo ve hasta que lo apruebes.</p>
+      <p class="pista">Lo que pone «🤖 Apartado» o «⏳ Por revisar» no lo ve nadie más hasta que lo apruebes. Si el robot solo tiene dudas, se ve mientras lo miras.</p>
       <ul class="materiales">${pend.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>
     </section>` : ''; })()}
     <section class="panel">
@@ -1410,6 +1432,7 @@ function paginaAjustes() {
       <ul class="filas" id="lista-profes"><li class="pista">Cargando…</li></ul>
       <div class="acciones izq">
         <button class="boton principal" type="button" id="aj-profe">➕ Añadir profe</button>
+        <p class="pista" style="flex-basis:100%">🤖 <b>Robot revisor:</b> ${{ 'sí': 'lee con inteligencia artificial lo que se sube y aparta lo que no es educativo.', 'clave mala': 'Google no acepta su clave. Cámbiala en GitHub (GEMINI_API_KEY). Mientras, solo detecta lo muy claro.', 'sin clave': 'funciona sin inteligencia artificial: solo detecta lo muy claro. Para que lea de verdad, pon en GitHub la clave GEMINI_API_KEY.' }[REVISION.ia] || 'todavía no ha hecho su primera revisión.'}</p>
         <button class="boton" type="button" id="aj-revisar" aria-pressed="${revisar()}">${revisar() ? '✅ Reviso lo que suben antes de publicarlo' : '⬜ Lo que suben se publica sin revisar'}</button>
       </div>
     </section>
@@ -1630,6 +1653,7 @@ document.addEventListener('click', (e) => {
   else if ((b = q('[data-borrar]'))) borrar(b.dataset.borrar);
   else if ((b = q('[data-rechazar]'))) borrar(b.dataset.rechazar, true);
   else if ((b = q('[data-aprobar]'))) aprobar(b.dataset.aprobar);
+  else if ((b = q('[data-educativo]'))) esEducativo(b.dataset.educativo);
   else if ((b = q('[data-profe-quitar]'))) quitarProfe(b.dataset.profeQuitar, b.dataset.nombre);
   else if ((b = q('[data-profe-materias]'))) elegirMaterias(b.dataset.profeMaterias, b.dataset.nombre);
   else if (q('#aj-profe')) anadirProfe();
@@ -1819,7 +1843,8 @@ async function repararWeb(error) {
   conexion();
   try {
     COLE = await Nube.publico('cole.json');
-    LISTA = (await Nube.publico('materiales.json')).materiales || [];
+    const [mt, rv] = await Promise.all([Nube.publico('materiales.json'), Nube.publico('revision.json').catch(() => null)]);
+    LISTA = mt.materiales || []; REVISION = rv || { items: {} };
   } catch {
     $app.innerHTML = '<div class="vacio"><span>📡</span><p>No se ha podido cargar la web. Revisa la conexión y recarga la página.</p></div>';
     return;
