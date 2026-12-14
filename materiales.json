@@ -299,6 +299,16 @@
       "ruta": "archivos/6-primaria/cultura-asturiana/mapa-de-asturias-en-3d/",
       "fecha": "2026-12-11T18:29:06.075Z",
       "tam": 114258
+    },
+    {
+      "id": "801668c1",
+      "curso": "5-primaria",
+      "asig": "educacion-en-valores-civicos-y-eticos",
+      "grupo": "",
+      "titulo": "Manos que hablan · Lengua de signos",
+      "ruta": "archivos/5-primaria/educacion-en-valores-civicos-y-eticos/manos-que-hablan/",
+      "fecha": "2026-12-14T08:50:38.998Z",
+      "tam": 315306
     }
   ]
 }
