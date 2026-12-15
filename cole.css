@@ -1381,3 +1381,6 @@ canvas.nv-cuajada { inset: auto 0 0; z-index: 11; }
   background-size: 60px 44px, auto, 46px 46px, auto; background-repeat: repeat-y, no-repeat, repeat, repeat; }
 .libreta.navidad .hoja h2::after { content: " ❄"; color: #74a9e0; }
 @media (max-width: 600px) { .libreta.navidad { background-image: radial-gradient(circle at 18px 22px, #3a3550 0 5px, transparent 6px), linear-gradient(90deg, transparent 37px, #f2a5a5 37px 39px, transparent 39px), radial-gradient(circle, rgba(160,195,235,.35) 0 1.6px, transparent 2.2px), repeating-linear-gradient(#fffaf0 0 31px, #d6e4f2 31px 32px); background-size: 40px 44px, auto, 46px 46px, auto; } .libreta.navidad::after { width: 90px; right: 14px; } }
+
+/* Muñecos pintados junto al árbol */
+.nv-figura { cursor: pointer; outline: none; } .nv-figura image { transform-box: fill-box; transform-origin: 50% 100%; } .nv-figura:focus-visible image { filter: drop-shadow(0 0 6px #fff); }

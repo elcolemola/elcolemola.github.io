@@ -51,7 +51,7 @@ function nvArbol() {
     return `<g class="nv-luz${on ? ' on' : ''}${es ? ' hoy' : ''}${tengo(`a${d}`) ? ' hecha' : ''}" style="--k:${k};--d:${(d * 0.37) % 2}s" data-nv-luz="${d}" role="button" tabindex="0" aria-label="Día ${d} de diciembre${on ? ', encendida' : ', apagada'}">
       ${on ? `<circle class="halo" cx="${x}" cy="${yy}" r="46" fill="url(#nv-h${d % colores.length})"/>` : ''}<path d="M${x} ${yy - 25}v-5a4 4 0 1 1 4-4" fill="none" stroke="#d9b650" stroke-width="1.8"/><rect x="${x - 6.5}" y="${yy - 27}" width="13" height="8" rx="2" fill="url(#nv-oro)"/><circle cx="${x}" cy="${yy}" r="21" fill="${on ? k : '#24423f'}"/><ellipse class="vidrio" cx="${x}" cy="${yy}" rx="21" ry="21" fill="url(#nv-vidrio)"/><ellipse class="vidrio" cx="${x - 7}" cy="${yy - 11}" rx="7" ry="4" fill="#fff" opacity="${on ? 0.75 : 0.3}" transform="rotate(-32 ${x - 7} ${yy - 11})"/><text x="${x}" y="${yy + 7.5}" text-anchor="middle" font-size="20" font-weight="700">${d}</text><path class="nv-hecha" d="M${x + 8} ${yy + 14}l5 5 9-11"/></g>`;
   }).join('')).join('');
-  const cara = (k, x, y, t) => nvCara(k, `x="${x}" y="${y}" width="${t}" height="${t * 1.22}"`);
+  const fig = (k, x, y, w, h, extra = '') => `<g class="nv-figura${extra}" data-nv-cara="${k}" role="button" tabindex="0" aria-label="${NV_CARAS[k][0]}"><image href="figuras/nv-${k}.webp" x="${x}" y="${y}" width="${w}" height="${h}"/></g>`;
   // luces pequeñas repartidas por las ramas y algunas estrellas que parpadean (el paisaje es figuras/arbol.webp)
   const suerte = (i) => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5; return v - Math.floor(v); };
   const mini = n ? Array.from({ length: 90 }, (_, i) => { const q = Math.sqrt(0.03 + 0.97 * suerte(i)), w = (suerte(i + 200) * 2 - 1) * (12 + q * 262), y = 104 + q * 560 + Math.abs(w) * 0.1; return `<circle cx="${(450 + w).toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.8 + suerte(i + 90) * 1.3).toFixed(1)}" style="--d:${(-4 * suerte(i + 50)).toFixed(2)}s"/>`; }).join('') : '';
@@ -67,7 +67,7 @@ function nvArbol() {
       <image href="figuras/arbol.webp" width="900" height="800" preserveAspectRatio="none"/><g class="nv-mini fria">${estrellas}</g><g class="nv-mini">${mini}</g>
       <g class="nv-estrella${ultima ? ' on' : ''}"><circle class="halo" cx="450" cy="78" r="120" fill="url(#nv-brillo-e)"/>${Array.from({ length: 10 }, (_, i) => { const p = (k) => { const q = ((k - 2.5) * Math.PI) / 5, z = k % 2 ? 19 : 46; return `${(450 + Math.cos(q) * z).toFixed(1)} ${(78 + Math.sin(q) * z).toFixed(1)}`; }; const cs = ultima ? ['#fff3b0', '#f2b21b'] : ['#b9ad84', '#6f6748']; return `<path d="M450 78L${p(i)}L${p(i + 1)}z" fill="${cs[i % 2]}"/>`; }).join('')}</g>
       ${bolas}
-      ${cara('oso', 20, 575, 135)}<g class="nv-ancho">${cara('elfa', 128, 640, 110)}${cara('nieve', 745, 580, 135)}${cara('trasgu', 668, 645, 105)}</g>
+      ${fig('pinguino', 32, 636, 92, 127, ' nv-ancho')}${fig('oso', 108, 560, 168, 202)}${fig('nieve', 640, 512, 172, 241)}
     </svg></div></section>`;
 }
 
@@ -362,13 +362,6 @@ function nvGuirnalda() {
 // ---------- Nieve que se acumula y quitanieves ----------
 // Cae por detrás de la página, cuaja abajo y, cuando hay mucha, pasa la quitanieves y vuelta a empezar.
 // Se apaga con «🎈 Quitar decoración». Para verlo deprisa: ?nieve=rapida
-const NV_QUITANIEVES = `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300" viewBox="0 0 260 150"><g ${NV_B}>
-  <path d="M10 62l12-22h70l8 22z" fill="#e9eef5"/><path d="M14 46q18-18 36-8 20-12 40 6l8 18H10z" fill="#fff"/><path d="M6 60h100l-6 46H12z" fill="#ff922b"/><path d="M30 62l3 42M56 62v42M82 62l-3 42"/>
-  <path d="M104 106V34q0-10 10-10h44q8 0 11 8l12 32h22q10 0 10 10v32z" fill="#ffd43b"/><path d="M118 36h36q5 0 7 5l9 25h-52z" fill="#cfeaff"/>
-  <path d="M104 88h109" stroke-width="3"/><path d="M196 74h12v9h-12z" fill="#fff3bf"/><rect x="122" y="12" width="20" height="12" rx="5" fill="#ff922b"/>
-  <path d="M8 104h206v12H8z" fill="#495057"/><path d="M212 100l22-6M212 112l22 4" stroke-width="7"/><path d="M232 66q-16 30 2 66l20 4q-14-34 0-74z" fill="#e03131"/><path d="M240 74q-9 26 2 54" fill="none" stroke="#ffc9c9" stroke-width="4"/>
-  ${[42, 84, 180].map((x) => `<circle cx="${x}" cy="126" r="20" fill="#343a40"/><circle cx="${x}" cy="126" r="9" fill="#ced4da"/><path d="M${x - 6} 126h12M${x} 120v12" stroke-width="3"/>`).join('')}</g>
-  <svg x="122" y="24" width="38" height="46" viewBox="-2 -4 124 152">${NV_CARAS.elfa[2]}</svg><path d="M118 62h51" stroke="#1d1b2c" stroke-width="4"/></svg>`;
 let nvPararNieve = null;
 function nvNieve() {
   nvPararNieve?.();
@@ -377,7 +370,7 @@ function nvNieve() {
   [fondo, suelo].forEach((c) => c.setAttribute('aria-hidden', 'true'));
   document.body.prepend(fondo, suelo);
   const x = fondo.getContext('2d'), s = suelo.getContext('2d'), COL = 4, rapida = new URLSearchParams(location.search).get('nieve') === 'rapida' ? 8 : 1;
-  const camion = new Image(); camion.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(NV_QUITANIEVES)}`;
+  const camion = new Image(); camion.src = `figuras/nv-quitanieves.webp${VERSION_WEB}`;
   const copo = (crist) => { // dibujo de un copo, una sola vez
     const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = 64; q.translate(32, 32);
     if (crist) { q.strokeStyle = '#7fb2ea'; q.lineWidth = 4.5; q.lineCap = 'round'; for (let i = 0; i < 6; i++) { q.rotate(Math.PI / 3); q.beginPath(); q.moveTo(0, 0); q.lineTo(0, 27); q.moveTo(-7, 24); q.lineTo(0, 16); q.lineTo(7, 24); q.stroke(); } } else { const g = q.createRadialGradient(0, 0, 4, 0, 0, 30); g.addColorStop(0, '#d3e6fb'); g.addColorStop(0.45, '#bcd9f7'); g.addColorStop(0.75, 'rgba(175,209,245,.45)'); g.addColorStop(1, 'rgba(150,195,240,0)'); q.fillStyle = g; q.fillRect(-32, -32, 64, 64); }
