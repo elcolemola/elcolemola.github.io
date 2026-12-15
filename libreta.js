@@ -85,7 +85,7 @@ const libretas = () => (Nube.isAdmin() ? libretasProfe() : valen(pref.get('libre
 const libreta = () => { const d = libretas(); return d.l[d.i] || d.l[0]; };
 const tengo = (id) => !!libreta().peg[id];
 const cuantas = () => Object.keys(libreta().peg).length;
-const claveFallo = (id) => `${Nube.isAdmin() ? libreta().id : libretas().i}-${id}`;
+const claveFallo = (id) => `${Nube.isAdmin() ? `${yo()?.id}-clase` : libretas().i}-${id}`;
 // Cambio de la libreta abierta: { peg, v } (v: la pegatina, o null para quitarla), { nombre } o { nueva: id, nombre }
 function cambiarLibreta(x) {
   if (Nube.isAdmin()) return apuntarProfe({ en: libreta().id, ...x });
@@ -106,16 +106,27 @@ function ganar(id, oro = false) { // true si es nueva
 const claveProfe = () => `pegatinas-${yo()?.id || 'x'}`;
 const rutaPegProfe = () => `pegatinas/${yo()?.id || 'x'}.json`;
 const LIB_CLASE = () => ({ l: [{ id: 'clase', nombre: 'mi clase', peg: {} }] });
+// El árbol se hace en clase entre todos: en las libretas del profe, sus pegatinas están siempre en todas (también en las
+// de los alumnos que se añadan después)
+const delArbol = (id) => /^a\d+$/.test(id) || id === 'l-arbol10' || id === 'l-arbol31';
+function arbolParaTodos(d) {
+  const comun = {};
+  for (const l of d.l) for (const [id, v] of Object.entries(l.peg)) if (delArbol(id) && (!comun[id] || (v.oro && !comun[id].oro))) comun[id] = v;
+  for (const l of d.l) for (const [id, v] of Object.entries(comun)) if (!l.peg[id]) l.peg[id] = { ...v };
+  return d;
+}
 const conCola = (base, cola) => {
   const d = structuredClone(valen(base) || LIB_CLASE());
   for (const x of cola) {
     if (x.clase) { d.clase = { ...d.clase, ...x.clase }; continue; }
     if (x.quitar) { d.l = d.l.filter((y) => y.id !== x.en); continue; }
+    if (x.repasar) continue; // solo para guardar lo que añade arbolParaTodos
+    if (x.peg && delArbol(x.peg)) { for (const y of d.l) if (!x.v || !y.peg[x.peg]) aplicar(y, x); continue; }
     let l = d.l.find((y) => y.id === x.en);
     if (!l) { if (!x.nueva && x.en !== 'clase') continue; d.l.push(l = { id: x.en, nombre: 'mi clase', peg: {} }); }
     aplicar(l, x);
   }
-  return d;
+  return arbolParaTodos(d);
 };
 const locProfe = () => ({ d: null, cola: [], sel: 'clase', ...pref.get(claveProfe(), {}) });
 function libretasProfe() {
@@ -160,7 +171,8 @@ async function leerPegProfe() {
     if (!Nube.isAdmin() || claveProfe() !== clave) return;
     if (!pegEnviando) pref.set(clave, { ...locProfe(), d: valen(d) });
     ponEstado(valen(d) ? 'ok' : '');
-    if (locProfe().cola.length) { ponEstado('guardando'); enviarPegProfe(); }
+    if (valen(d) && !locProfe().cola.length && JSON.stringify(conCola(d, [])) !== JSON.stringify(d)) apuntarProfe({ repasar: 1 });
+    else if (locProfe().cola.length) { ponEstado('guardando'); enviarPegProfe(); }
     else if (locProfe().pend) tocaPublicar(2000);
     refrescarLibreta(); marcarLucesHechas();
   } catch (e) { pegLeida = ''; ponEstado('mal', e.message); }
@@ -243,8 +255,9 @@ function dibPegatina(p, { falta = false, oro = false, giro = 0 } = {}) {
 }
 async function premio(p, oro = false) {
   confeti();
-  const ver = await dialogo({ title: '¡Pegatina nueva!', ok: '📒 Ver mi libreta', cancel: 'Seguir', html: `<span class="peg-premio">${dibPegatina(p, { oro })}</span><b class="peg-nombre">${esc(p.n)}</b>${oro ? '<small>Es dorada porque has acertado a la primera.</small>' : ''}` });
-  if (ver) { if (location.hash === '#/libreta') paginaLibreta(); else location.hash = '#/libreta'; }
+  const ver = await dialogo({ title: Nube.isAdmin() ? '¡Pegatina para toda la clase!' : '¡Pegatina nueva!', ok: Nube.isAdmin() ? '📒 Ver las libretas' : '📒 Ver mi libreta', cancel: 'Seguir', html: `<span class="peg-premio">${dibPegatina(p, { oro })}</span><b class="peg-nombre">${esc(p.n)}</b>${oro ? `<small>Es dorada porque ${Nube.isAdmin() ? 'habéis' : 'has'} acertado a la primera.</small>` : ''}` });
+  if (ver && Nube.isAdmin()) location.hash = '#/clase';
+  else if (ver) { if (location.hash === '#/libreta') paginaLibreta(); else location.hash = '#/libreta'; }
 }
 
 // ---------- Reto de una luz del árbol ----------
@@ -254,7 +267,7 @@ async function retoLuz(d, dia) {
   const t = fiestaActiva(), n = Math.floor(new Date(dia + 'T12:00Z') / 864e5), adiv = t && t.sorpresas[n % t.sorpresas.length];
   const extra = adiv ? `<details class="reto-adiv"><summary>🎁 Sorpresa de la luz</summary><span>${esc(adiv[0])}</span><details><summary>Ver la respuesta</summary>${esc(adiv[1])}</details></details>` : '';
   const espera = dialogo({ title: `💡 Luz ${d} · Reto de 5.º`, ok: 'Cerrar', sinCancelar: true, ancho: true,
-    html: `<span class="reto-cab">${dibPegatina(r, { falta: !ya, oro: libreta().peg[r.id]?.oro })}<span>${ya ? `Ya tienes la pegatina «${esc(r.n)}».` : `Acierta y ganas la pegatina «${esc(r.n)}». A la primera, sale dorada.`}</span></span>
+    html: `<span class="reto-cab">${dibPegatina(r, { falta: !ya, oro: libreta().peg[r.id]?.oro })}<span>${ya ? `Ya tienes la pegatina «${esc(r.n)}».` : `${Nube.isAdmin() ? `Si acertáis, toda la clase gana la pegatina «${esc(r.n)}».` : `Acierta y ganas la pegatina «${esc(r.n)}».`} A la primera, sale dorada.`}</span></span>
       <b class="reto-p">${esc(r.p)}</b><span class="reto-op">${orden.map((o, i) => `<button type="button" class="boton" data-op="${i}">${esc(o.t)}</button>`).join('')}</span><span class="reto-fb" role="status" aria-live="polite"></span>${extra}` });
   const $t = document.getElementById('dlg-text'), $fb = $t.querySelector('.reto-fb');
   let ganada = false, oro = false;
@@ -270,7 +283,7 @@ async function retoLuz(d, dia) {
     b.classList.add('bien');
     $fb.innerHTML = `<b>¡Correcto!</b> ${esc(r.x)}`;
     oro = !fallos[claveFallo(r.id)];
-    if (!ya && ganar(r.id, oro)) { ganada = true; confeti(); document.getElementById('dlg-ok').textContent = 'Recoger la pegatina'; }
+    if (!ya && ganar(r.id, oro)) { if (Nube.isAdmin()) for (const g of LOGROS) if (delArbol(g.id) && g.va() >= g.meta) ganar(g.id); ganada = true; confeti(); document.getElementById('dlg-ok').textContent = 'Recoger la pegatina'; }
     document.getElementById('dlg-ok').focus();
   }));
   await espera;
@@ -335,7 +348,7 @@ function paginaLibreta() {
 async function verPegatina(p, de = null) { // «de»: la libreta de un alumno, solo para mirar
   const t = (de || libreta()).peg[p.id];
   if (!de && Nube.isAdmin()) {
-    const r = await dialogo({ title: `${p.e} ${p.n}`, html: `${dibPegatina(p, { falta: !t, oro: t?.oro })}<span>${t ? '¿Quitarla de esta libreta?' : `¿Ponerla en la libreta de ${esc(libreta().nombre || 'la clase')}?`}</span>`, ok: t ? 'Quitar' : 'Poner', danger: !!t, check: libretasProfe().l.length > 1 ? (t ? 'Quitarla de todas mis libretas' : 'Ponerla en todas mis libretas') : '' });
+    const r = await dialogo({ title: `${p.e} ${p.n}`, html: `${dibPegatina(p, { falta: !t, oro: t?.oro })}<span>${delArbol(p.id) ? `El árbol lo hacéis juntos: se ${t ? 'quita de' : 'pone en'} todas las libretas.` : t ? '¿Quitarla de esta libreta?' : `¿Ponerla en la libreta de ${esc(libreta().nombre || 'la clase')}?`}</span>`, ok: t ? 'Quitar' : 'Poner', danger: !!t, check: !delArbol(p.id) && libretasProfe().l.length > 1 ? (t ? 'Quitarla de todas mis libretas' : 'Ponerla en todas mis libretas') : '' });
     if (!r) return;
     if (r.check) { const n = enTodas([p.id], !t); toast(`${p.e} «${p.n}»: ${t ? 'quitada de' : 'puesta en'} ${n === 1 ? 'una libreta' : `${n} libretas`}.`); } else if (t) cambiarLibreta({ peg: p.id, v: null }); else ganar(p.id);
     return refrescarLibreta();
@@ -425,7 +438,7 @@ async function pegatinasComunes() {
 async function darVarias() {
   const d = libretasProfe(), al = d.l.filter((l) => l.id !== 'clase');
   const r = await dialogo({ title: '🏅 Dar una pegatina', ok: 'Dar', ancho: true, check: 'A todos los alumnos',
-    fields: [{ name: 'peg', label: 'Pegatina', type: 'select', options: [...DEL_PROFE, ...LOGROS, ...RETOS_ARBOL].map((p) => [p.id, `${p.e} ${p.n}`]) }, { name: 'a', label: '¿A quién?', type: 'checks', options: al.map((l) => [l.id, `${dibLib(l)} ${l.nombre}`]) }],
+    fields: [{ name: 'peg', label: 'Pegatina', type: 'select', options: [...DEL_PROFE, ...LOGROS].filter((p) => !delArbol(p.id)).map((p) => [p.id, `${p.e} ${p.n}`]) }, { name: 'a', label: '¿A quién?', type: 'checks', options: al.map((l) => [l.id, `${dibLib(l)} ${l.nombre}`]) }],
     validate: (v) => (v.check || v.a.length ? '' : 'Marca al menos un alumno.') });
   if (!r) return;
   const p = pegatina(r.peg), para = al.filter((l) => (r.check || r.a.includes(l.id)) && !l.peg[p.id]);
