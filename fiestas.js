@@ -93,7 +93,7 @@ function prepararFiesta() {
   return fiestaDe()?.id === 'navidad' ? cargarNavidad() : Promise.resolve();
 }
 function cargarNavidad() {
-  return (navidadLista ||= new Promise((ok) => { setTimeout(ok, 5000); const s = document.createElement('script'); s.src = `navidad.js${VERSION_WEB}`; s.onload = s.onerror = ok; document.head.append(s); }));
+  return (navidadLista ||= Promise.all(['navidad.js', 'deseos.js'].map((f) => new Promise((ok) => { setTimeout(ok, 5000); const s = document.createElement('script'); s.src = `${f}${VERSION_WEB}`; s.onload = s.onerror = ok; document.head.append(s); }))));
 }
 const enNavidad = () => fiestaActiva()?.id === 'navidad' && typeof nvArbol !== 'undefined' && typeof nvNieve !== 'undefined' && typeof NV_FIGURAS !== 'undefined';
 const GORRO = '<svg class="gorro" viewBox="0 0 100 80" aria-hidden="true"><path d="M12 62C16 26 42 4 78 18c8 3 12 10 12 22-10-8-16-8-20-4 4 8 6 16 6 26z" fill="#e03131" stroke="#1d1b2c" stroke-width="4" stroke-linejoin="round"/><rect x="5" y="56" width="78" height="19" rx="9.5" fill="#fff" stroke="#1d1b2c" stroke-width="4"/><circle cx="90" cy="44" r="9" fill="#fff" stroke="#1d1b2c" stroke-width="4"/></svg>';
@@ -127,14 +127,17 @@ function aplicarFiesta() {
   }
 }
 // Trozos que usa la portada (cole.js)
+// El buzón de los deseos (deseos.js) sigue abierto aunque en este dispositivo se quite el decorado
+const hayBuzon = () => fiestaDe()?.id === 'navidad' && typeof paginaDeseos !== 'undefined';
+const dsDesde = (f = diaFiesta()) => `${+f.slice(0, 4) - (f.slice(5, 7) === '12' ? 0 : 1)}-12-01`;
 const arbolFiesta = () => (enNavidad() ? nvArbol() : '');
 const dibujosFiesta = () => { const m = heroeFiguras(); if (m !== null) return m || ' '; const t = fiestaActiva(); return t && t.dibujos.map((d, i) => `<span class="garabato emo g${i + 1}" aria-hidden="true">${d}</span>`).join(''); };
 const gorroFiesta = () => (fiestaActiva()?.id === 'navidad' ? GORRO : '');
 function lineaFiesta() {
   const t = fiestaActiva();
-  if (!t) return '';
+  if (!t) return hayBuzon() ? panelDeseos() : '';
   const [ico, txt] = t.frase(diaFiesta());
-  return `<p class="fiesta-linea"><span>${ico} ${esc(txt)}</span><button type="button" data-sorpresa>${t.id === 'navidad' ? '🎁' : '✨'} Sorpresa del día</button>${enNavidad() ? `<button type="button" class="nv-verde" data-nv-arbol>🎄 Ver el árbol</button>${nvEscenaDe() && nvEscenaDe() !== 'campanadas' ? `<button type="button" class="nv-rojo" data-nv-escena>${NV_ESC_BOTON[nvEscenaDe()]}</button>` : ''}` : ''}</p>${enNavidad() ? nvPanelSol() : ''}`;
+  return `<p class="fiesta-linea"><span>${ico} ${esc(txt)}</span><button type="button" data-sorpresa>${t.id === 'navidad' ? '🎁' : '✨'} Sorpresa del día</button>${enNavidad() ? `<button type="button" class="nv-verde" data-nv-arbol>🎄 Ver el árbol</button>${nvEscenaDe() && nvEscenaDe() !== 'campanadas' ? `<button type="button" class="nv-rojo" data-nv-escena>${NV_ESC_BOTON[nvEscenaDe()]}</button>` : ''}` : ''}</p>${enNavidad() ? nvPanelSol() : ''}${hayBuzon() ? panelDeseos() : ''}`;
 }
 // ---------- Mis dibujos ----------
 // Dibujos elegidos en este dispositivo (por ejemplo, la pantalla de clase). Nunca se suben: se guardan solo aquí.

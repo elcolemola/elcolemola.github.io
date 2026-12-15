@@ -1,8 +1,8 @@
-// qr.js — Genera códigos QR (modo byte, corrección M, versiones 1–10) como SVG, sin librerías.
+// qr.js — Genera códigos QR (modo byte, corrección M, versiones 1–20) como SVG, sin librerías.
 'use strict';
 const QR = (() => {
-  const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];   // códigos de corrección por bloque (nivel M)
-  const BLOQUES = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];        // número de bloques (nivel M)
+  const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26];   // códigos de corrección por bloque (nivel M)
+  const BLOQUES = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16];        // número de bloques (nivel M)
 
   // Aritmética en GF(256)
   const mul = (x, y) => {
@@ -47,8 +47,8 @@ const QR = (() => {
   function crear(texto) {
     const bytes = [...new TextEncoder().encode(texto)];
     let v = 1;
-    for (; v <= 10; v++) if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= datosCodewords(v) * 8) break;
-    if (v > 10) throw new Error('Texto demasiado largo para el QR');
+    for (; v <= 20; v++) if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= datosCodewords(v) * 8) break;
+    if (v > 20) throw new Error('Texto demasiado largo para el QR');
     // Bits de datos
     const bits = [];
     const poner = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };

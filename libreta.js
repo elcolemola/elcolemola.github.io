@@ -76,6 +76,7 @@ const DEL_PROFE = [
   ['p-participa', '🙋', 'Siempre participa', '#ffec99'], ['p-arte', '🖌️', 'Artista', '#fcc2d7'], ['p-calculo', '🧮', 'Rayo del cálculo', '#96f2d7'],
   ['p-orden', '🗂️', 'Todo en orden', '#e8c39e'], ['p-mejora', '🌱', 'Cuánto has mejorado', '#c0eb75'], ['p-trofeo', '🏆', 'Orgullo del profe', '#ffd43b'],
 ].map(([id, e, n, c]) => ({ id, e, n, c, como: 'La da el profe.' }));
+DEL_PROFE.unshift({ id: 'p-evaluacion', e: '🎓', n: 'Evaluación aprobada', c: '#63e6be', img: 'figuras/evaluacion.webp', como: 'La da el profe al aprobar la evaluación.' });
 // ---------- Especiales de Navidad: los regalos del árbol (25 dic y 6 ene) y las campanadas (navidad.js) ----------
 const ESPECIALES = [
   ['e-n1', '🎅', 'Papá Noel', '#ff8787', 'n'], ['e-n2', '🧝', 'Duende juguetero', '#8ce99a', 'n'], ['e-n3', '🧸', 'Osito de peluche', '#e8c39e', 'n'], ['e-n4', '🪀', 'Yoyó mágico', '#a5d8ff', 'n'],
@@ -129,6 +130,9 @@ const conCola = (base, cola) => {
   const d = structuredClone(valen(base) || LIB_CLASE());
   for (const x of cola) {
     if (x.clase) { d.clase = { ...d.clase, ...x.clase }; continue; }
+    if (x.deseo) { if (!(d.deseos ||= []).some((w) => w.id === x.deseo.id)) d.deseos.push({ ...x.deseo, r: {} }); continue; } // buzón de los deseos (deseos.js)
+    if (x.quitarDeseo) { d.deseos = (d.deseos || []).filter((w) => w.id !== x.quitarDeseo); continue; }
+    if (x.resp) { const w = (d.deseos || []).find((y) => y.id === x.resp), r = w ? (w.r ||= {}) : (d.resp ||= {}), k = w ? x.de : x.resp; if (x.v) r[k] = x.v; else delete r[k]; continue; }
     if (x.quitar) { d.l = d.l.filter((y) => y.id !== x.en); continue; }
     if (x.repasar) continue; // solo para guardar lo que añade arbolParaTodos
     if (x.peg && delArbol(x.peg)) { for (const y of d.l) if (!x.v || !y.peg[x.peg]) aplicar(y, x); continue; }
@@ -191,6 +195,7 @@ async function leerPegProfe() {
 function olvidarPegProfe() {
   if (yo() && !locProfe().cola.length) { if (locProfe().pend) pref.set(claveProfe(), { pend: true }); else try { localStorage.removeItem('cole-' + claveProfe()); } catch { /* modo privado */ } }
   clearTimeout(pubEspera); pegLeida = ''; pegEstado = '';
+  if (typeof DS !== 'undefined') { DS.otros = {}; DS.hora = 0; }
 }
 // Las pegatinas puestas en este ordenador antes de que hubiera libretas por usuario
 const libretaDeAqui = () => { const d = valen(pref.get('libretas', null)); return d ? d.l.filter((l) => Object.keys(l.peg).length) : []; };
@@ -404,7 +409,7 @@ async function publicarClase() {
   if (pubYendo) return tocaPublicar(3000);
   pubYendo = true; ponEstado('publicando');
   try {
-    const f = await cifrarClase({ l: d.l.map(({ id, nombre, dib, peg }) => ({ id, nombre, dib, peg })) }, d.clase.cod);
+    const f = await cifrarClase({ l: d.l.map(({ id, nombre, dib, peg }) => ({ id, nombre, dib, peg })), deseos: (d.deseos || []).filter((w) => w.f >= dsDesde() && Object.keys(w.r || {}).length) }, d.clase.cod);
     await run(() => Nube.commit({ message: 'Pegatinas de la clase', json: { [rutaPegProfe()]: { fn: () => f, vacio: {} } } }));
     const ahora = pref.get(clave, {});
     if (JSON.stringify(ahora.d) === JSON.stringify(d)) pref.set(clave, { ...ahora, pend: false });
@@ -465,7 +470,7 @@ async function ensenarCodigo() {
   if (!libretasProfe().clase?.cod) apuntarProfe({ clase: { cod: LETRAS_CLASE() } });
   const { clase } = libretasProfe(), url = enlaceDeClase(clase.cod);
   let qr = ''; try { qr = QR.svg(url); } catch { /* muy largo */ }
-  const p = dialogo({ title: '🔑 Para que lo vea la clase', ok: 'Cerrar', cancel: '🔄 Cambiar el código', html: `<span class="qr">${qr}</span><span class="peg-codigo">${verCod(clase.cod)}</span><small>Con la cámara se abre solo. También pueden entrar en «Las de mi clase», elegir ${esc(yo().nombre)} y escribir el código. Dáselo solo a la clase y a sus familias: quien lo tenga ve los nombres y las pegatinas.</small><span class="enlace-copiar"><input readonly value="${esc(url)}" aria-label="Enlace"><button class="boton" type="button" id="copiar-clase">📋 Copiar</button></span>` });
+  const p = dialogo({ title: '🔑 Para que lo vea la clase', ok: 'Cerrar', cancel: '🔄 Cambiar el código', html: `<span class="qr">${qr}</span><span class="peg-codigo">${verCod(clase.cod)}</span><small>Con la cámara se abre solo. También pueden entrar en «Las de mi clase», elegir ${esc(yo().nombre)} y escribir el código. Dáselo solo a la clase y a sus familias: quien lo tenga ve los nombres, las pegatinas y las cartas contestadas del buzón.</small><span class="enlace-copiar"><input readonly value="${esc(url)}" aria-label="Enlace"><button class="boton" type="button" id="copiar-clase">📋 Copiar</button></span>` });
   let cambiar = false;
   document.getElementById('copiar-clase').onclick = async (e) => { const $i = e.currentTarget.previousElementSibling; try { await navigator.clipboard.writeText(url); } catch { $i.select(); document.execCommand('copy'); } toast('📋 Enlace copiado.'); };
   document.getElementById('dlg-cancel').addEventListener('click', () => { cambiar = true; }, { once: true });
@@ -545,5 +550,5 @@ async function entrarClase() {
   const r = await dialogo({ title: '🔑 El código de mi clase', ok: 'Entrar', fields: [{ name: 'id', label: '¿Quién es tu profe?', type: 'select', options: ps.map((p) => [p.id, p.nombre]) }, { name: 'c', label: 'Código', placeholder: 'ABCD-EFGH' }], validate: (x) => (limpiaCod(x.c).length === 8 ? '' : 'El código tiene 8 letras y números.') });
   if (!r) return;
   pref.set('clase-ver', { id: r.id, cod: limpiaCod(r.c) }); CLASE_VISTA = null;
-  paginaClase();
+  if (location.hash === '#/deseos') paginaDeseos(); else paginaClase();
 }

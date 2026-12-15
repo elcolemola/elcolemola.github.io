@@ -2016,6 +2016,8 @@ function pintarPagina([cs, as], forzar) {
   else if (cs === 'info' && !as) paginaInfo();
   else if (cs === 'libreta' && !as) paginaLibreta();
   else if (cs === 'clase') paginaClase(as);
+  else if (cs === 'deseos' && hayBuzon()) paginaDeseos(as);
+  else if (cs === 'deseos') { marco({ titulo: 'El buzón de los deseos', color: '#e03131' }); migas([['El buzón de los deseos']]); $app.innerHTML = '<div class="vacio"><span>📪</span><p>El buzón de los deseos se abre el 1 de diciembre y se cierra el 7 de enero.</p></div>'; }
   else if (cs === 'repaso' && repasos().some((r) => r.id === as)) paginaRepaso(repasos().find((r) => r.id === as));
   else if (a) paginaAsignatura(c, a);
   else if (c && !as) paginaCurso(c);

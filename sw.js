@@ -1,6 +1,6 @@
 // sw.js — Permite instalar la web como app y seguir viendo lo ya abierto aunque falle Internet.
 // Siempre intenta traer lo más nuevo; si no hay conexión, usa la última copia guardada.
-const CACHE = 'mi-cole-v48';
+const CACHE = 'mi-cole-v49';
 // Las herramientas del profe no van aquí: se guardan solas la primera vez que se usan
 const BASICO = ['./', 'index.html', 'cole.css', 'cole.js', 'fiestas.js', 'panda.js', 'libreta.js', 'nube.js', 'qr.js', 'manifest.webmanifest', 'iconos/icono.svg', 'iconos/icono-192.png'];
 
