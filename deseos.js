@@ -1,33 +1,62 @@
 // deseos.js — El buzón de los deseos: en Navidad (del 1 de diciembre al 7 de enero) los niños escriben buenos deseos a un
 // profe, a todos los profes o a todos (la clase y los profes). Solo se descarga en esas fechas (lo pide fiestas.js).
 // Los profes NO contestan desde aquí: las conversaciones con alumnos van siempre por los canales oficiales.
-// Los niños no tienen usuario, así que su carta llega al buzón de dos maneras: la escriben en clase con la sesión del profe
-// abierta, o la preparan en casa y el profe abre su QR o su enlace. Cada carta se guarda en la sala privada, dentro del archivo
-// del profe que la recoge (pegatinas/<id>.json: «deseos»). A la web solo
-// salen las cartas para todos que un profe ha leído y enseñado («ver»), cifradas con el código de la clase (como las libretas).
+// Los niños no tienen usuario, así que su carta llega al buzón de tres maneras: la escriben en clase con la sesión del profe
+// abierta; la mandan desde su casa, si tienen el código de la clase y el buzón está activado; o preparan un QR y el profe lo abre.
+// Lo que mandan ellos va cifrado a un repositorio privado aparte (Nube.buzon) y solo se abre con la clave que está en la sala
+// (buzon.json). El primer profe que entra recoge las cartas y las guarda en su archivo de la sala (pegatinas/<id>.json: «deseos»).
+// Cada profe ve las suyas, las que son para todos los profes y las que son para todos. Los alumnos solo ven las que son para todos: salen a la web cifradas con el
+// código de la clase cuando las recoge un profe de esa clase (por eso la carta lleva «c», la clase de quien la escribe).
 const DS_SELLOS = ['🎄', '⭐', '⛄', '🎁', '❤️', '🦌', '🔔', '🌈'];
 const DS_IDEAS = ['Te deseo una Navidad ', 'Gracias por ', 'Ojalá en el año nuevo ', 'Lo que más me gusta del cole es '];
 const DS_LARGO = 220;
-const DS = { profes: [], otros: {}, hora: 0, yendo: false, vista: null };
+const DS = { profes: [], otros: {}, hora: 0, yendo: false, buz: null, fallo: false, num: {}, sueltas: [] };
 const dsVale = (w) => !!w && typeof w.f === 'string' && w.f >= dsDesde();
 const dsProfe = (id) => (id === 'todos' ? 'todos' : id === '*' ? 'todos los profes' : DS.profes.find((p) => p.id === id)?.nombre || (id === yo()?.id ? yo().nombre : 'un profe'));
-const dsCarta = ([id, de, para, t, e, f] = []) => (/^[a-z0-9]{8}$/.test(id) && String(de || '').trim() && String(t || '').trim() ? { id, de: String(de).trim().slice(0, 24), para: /^[\w-]{1,40}$/.test(para) ? para : '*', t: String(t).trim().slice(0, DS_LARGO), e: Math.abs(+e | 0) % DS_SELLOS.length, f: /^\d{4}-\d\d-\d\d$/.test(f) ? f : diaFiesta() } : null);
+const dsCarta = ([id, de, para, t, e, f, c] = []) => (/^[a-z0-9]{8}$/.test(id) && String(de || '').trim() && String(t || '').trim() ? { id, de: String(de).trim().slice(0, 24), para: /^[\w-]{1,40}$/.test(para) ? para : '*', t: String(t).trim().slice(0, DS_LARGO), e: Math.abs(+e | 0) % DS_SELLOS.length, f: /^\d{4}-\d\d-\d\d$/.test(f) ? f : diaFiesta(), ...(/^[\w-]{1,40}$/.test(c || '') ? { c } : {}) } : null);
 const dsCodifica = (w) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([w.id, w.de, w.para, w.t, w.e, w.f])))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const dsLee = (c) => { try { return dsCarta(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0))))); } catch { return null; } };
 const dsEnlace = (w) => `${Nube.config.base}#/deseos/carta.${dsCodifica(w)}`;
 async function dsProfes() { if (!DS.profes.length) try { DS.profes = await Nube.profes(); } catch { /* sin conexión */ } return DS.profes; }
 
-// Cartas que ve este profe: las que ha recogido él y las que otros profes han recogido para él o para todos
+// ---------- El sobre: solo lo abre un profe (RSA + AES, porque RSA no admite textos largos) ----------
+const DS_RSA = { name: 'RSA-OAEP', hash: 'SHA-256' }, DS_PAT = 'github_pat_'; // la llave se guarda sin este principio, para que no salte ningún buscador de llaves
+const dsB = (b) => btoa(String.fromCharCode(...new Uint8Array(b))), dsU = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
+async function dsCierraSobre(w, pub) {
+  const rsa = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: pub, e: 'AQAB' }, DS_RSA, false, ['encrypt']);
+  const k = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const aes = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt']);
+  const datos = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, new TextEncoder().encode(JSON.stringify([w.id, w.de, w.para, w.t, w.e, w.f, w.c])));
+  return [await crypto.subtle.encrypt(DS_RSA, rsa, k), iv, datos].map(dsB).join('.');
+}
+async function dsAbreSobre(txt, rsa) {
+  try {
+    const [k, iv, datos] = txt.split('.').map(dsU);
+    const aes = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt(DS_RSA, rsa, k), 'AES-GCM', false, ['decrypt']);
+    return dsCarta(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aes, datos))));
+  } catch { return null; }
+}
+// Manda la carta de un alumno. Devuelve false si el buzón no está activado
+async function dsMandar(w) {
+  const v = pref.get('clase-ver', null); if (!v) return false;
+  const f = await Nube.publico(`pegatinas/${encodeURIComponent(v.id)}.json`);
+  let b; try { b = (await abrirClase(f, v.cod)).buzon; } catch { throw new Error('El código de la clase no vale. Puede que el profe lo haya cambiado.'); }
+  if (!b?.k) return false;
+  await Nube.buzon.echar(DS_PAT + b.k, await dsCierraSobre({ ...w, c: v.id }, b.pub));
+  pref.set('mis-deseos', pref.get('mis-deseos', []).filter((x) => x.id !== w.id)); // ya enviada: no se queda en este dispositivo
+  return true;
+}
+
+// Cartas que ve este profe: las que son para él, para todos los profes o para todos, las haya recogido quien las haya recogido
 function dsMias() {
-  const mio = yo().id, d = libretasProfe(), l = (d.deseos || []).filter(dsVale).map((w) => ({ ...w, casa: true }));
-  for (const o of Object.values(DS.otros)) for (const w of (o?.deseos || []).filter(dsVale)) {
-    if ((w.para !== mio && w.para !== '*' && w.para !== 'todos') || l.some((x) => x.id === w.id)) continue;
-    l.push({ ...w });
+  const mio = yo().id, l = [];
+  for (const [d, casa] of [[libretasProfe(), true], ...Object.values(DS.otros).map((o) => [o, false]), [{ deseos: DS.sueltas }, false]]) for (const w of (d?.deseos || []).filter(dsVale)) {
+    if ([mio, '*', 'todos'].includes(w.para) && !l.some((x) => x.id === w.id)) l.push({ ...w, casa });
   }
   return l.sort((a, b) => b.f.localeCompare(a.f));
 }
-const dsMeToca = (w) => w.casa && w.para === 'todos' && !w.ver; // falta que un profe la lea y la enseñe
-const dsPendientes = () => dsMias().filter(dsMeToca).length;
+const dsVistas = () => pref.get(`deseos-leidos-${yo().id}`, []);
+const dsPendientes = () => { const v = dsVistas(); return dsMias().filter((w) => !v.includes(w.id)).length; };
 // Lee la sala: lo último de mi archivo (quizá he recogido cartas con el móvil), y las cartas de los demás
 async function dsLeer(ya = false) {
   if (!Nube.isAdmin() || ensayo || DS.yendo || (!ya && Date.now() - DS.hora < 120000)) return;
@@ -37,15 +66,49 @@ async function dsLeer(ya = false) {
     await leerPegProfe(); await saberDueno();
     const mio = duenoPeg(); // el archivo que uso (puede ser el de otro profe, si comparto las libretas)
     const ids = (await dsProfes()).map((p) => p.id);
-    const r = await run(() => Nube.sala.varios(Object.fromEntries([...new Set([mio, ...ids])].map((id) => [`pegatinas/${id}.json`, {}]))));
+    const r = await run(() => Nube.sala.varios(Object.fromEntries([...new Set([mio, ...ids])].map((id) => [`pegatinas/${id}.json`, {}]).concat([['buzon.json', {}]]))));
     if (!Nube.isAdmin() || claveProfe() !== clave) return;
     DS.otros = Object.fromEntries(ids.filter((id) => id !== mio).map((id) => [id, r[`pegatinas/${id}.json`]]));
     const propio = valen(r[`pegatinas/${mio}.json`]);
     if (propio && !pegEnviando) pref.set(clave, { ...locProfe(), d: propio });
+    DS.buz = r['buzon.json'];
+    await dsRecoger();
+    if (!Nube.isAdmin() || claveProfe() !== clave) return;
     DS.hora = Date.now();
-    dsRefresca();
+    dsRefresca(); dsAlDia();
   } catch (e) { if (ya) toast(e.message, true); }
   finally { DS.yendo = false; }
+}
+// ¿Ven los alumnos las mismas cartas para todos que hay en la sala? Si no (se cerró la web antes de publicarlas), se publican
+async function dsAlDia() {
+  const d = locProfe().d, clave = claveProfe(); if (!d?.clase?.cod || locProfe().cola.length) return;
+  const ids = (l) => (l || []).filter((w) => dsVale(w) && w.para === 'todos').map((w) => w.id).sort().join();
+  let fuera = ''; try { fuera = ids((await abrirClase(await Nube.publico(rutaPegProfe()), d.clase.cod)).deseos); } catch { fuera = '?'; }
+  if (Nube.isAdmin() && claveProfe() === clave && fuera !== ids(d.deseos)) { pref.set(clave, { ...locProfe(), pend: true }); tocaPublicar(500); }
+}
+// Recoge las cartas que han mandado los alumnos. Una carta solo se quita del buzón cuando ya está guardada en la sala
+async function dsRecoger() {
+  DS.fallo = false; DS.num = {}; DS.sueltas = [];
+  if (!DS.buz?.k) return;
+  let l;
+  try { l = await Nube.buzon.lista(DS_PAT + DS.buz.k); } catch (e) { DS.fallo = [401, 403, 404].includes(e.status); return; }
+  if (!l.length) return;
+  const rsa = await crypto.subtle.importKey('jwk', DS.buz.priv, DS_RSA, false, ['decrypt']), nuevas = [];
+  for (const x of l) { const w = await dsAbreSobre(x.t, rsa); if (w) { DS.num[w.id] = x.n; nuevas.push(w); } }
+  const hay = new Set([libretasProfe(), ...Object.values(DS.otros)].flatMap((o) => (o?.deseos || []).map((w) => w.id)));
+  // Las que son para todos las recoge un profe de esa clase, que es quien puede enseñárselas; los demás las ven igualmente
+  const ajena = (w) => w.para === 'todos' && w.c && w.c !== duenoPeg() && DS.profes.some((p) => p.id === w.c);
+  DS.sueltas = nuevas.filter((w) => !hay.has(w.id) && ajena(w));
+  const ops = nuevas.filter((w) => !hay.has(w.id) && !ajena(w)).map((w) => ({ deseo: w }));
+  if (ops.length) apuntarProfe(...ops);
+  dsVaciar();
+}
+async function dsVaciar(veces = 0) {
+  const k = DS.buz?.k, t = Nube.isAdmin() ? locProfe() : null; if (!k || !t) return;
+  const dentro = new Set([t.d, ...Object.values(DS.otros)].flatMap((o) => (o?.deseos || []).map((w) => w.id)));
+  for (const [id, n] of Object.entries(DS.num)) if (dentro.has(id)) { delete DS.num[id]; try { await Nube.buzon.cerrar(DS_PAT + k, n); } catch { /* se quitará la próxima vez */ } }
+  if (veces && !t.cola.length && !Object.keys(DS.num).length) dsAlDia();
+  if (Object.keys(DS.num).length && veces < 10) setTimeout(() => dsVaciar(veces + 1), 2000);
 }
 function dsRefresca() {
   const $p = document.querySelector('.ds-panel'); if ($p) $p.outerHTML = panelDeseos();
@@ -53,7 +116,7 @@ function dsRefresca() {
 }
 function panelDeseos() {
   let txt = 'Escribe algo bonito a tus profes o a todos.', n = 0;
-  if (Nube.isAdmin()) { n = ensayo ? 0 : dsPendientes(); txt = n ? `Hay <strong>${n}</strong> ${n === 1 ? 'carta' : 'cartas'} para todos sin enseñar a la clase.` : 'Las cartas de los niños a los profes y a la clase.'; setTimeout(dsLeer, 400); }
+  if (Nube.isAdmin()) { n = ensayo ? 0 : dsPendientes(); txt = n ? `Tienes <strong>${n}</strong> ${n === 1 ? 'carta' : 'cartas'} sin leer.` : 'Las cartas que os escriben los niños.'; setTimeout(dsLeer, 400); }
   return `<a class="sol-panel ds-panel" href="#/deseos"><span class="sol-reloj" aria-hidden="true">💌</span><span><b>El buzón de los deseos</b><small>${txt}</small></span><span class="boton principal">${Nube.isAdmin() ? '📬 Abrir el buzón' : '✏️ Escribir una carta'}</span></a>`;
 }
 
@@ -70,7 +133,7 @@ function dsFormulario({ clase = false } = {}) {
     <div class="ds-ideas"><span>¿No sabes cómo empezar?</span>${DS_IDEAS.map((t, i) => `<button type="button" class="chip" data-idea="${i}">${t.trim()}…</button>`).join('')}</div>
     <label>Mi deseo<textarea name="t" rows="4" maxlength="${DS_LARGO}" placeholder="Te deseo…" required></textarea></label><small class="ds-cuenta" aria-live="off">Te quedan ${DS_LARGO} letras</small>
     <fieldset class="ds-sellos"><legend>Elige un sello</legend>${DS_SELLOS.map((s, i) => `<label><input type="radio" name="e" value="${i}"${i ? '' : ' checked'}><span>${s}</span></label>`).join('')}</fieldset>
-    <button class="boton principal ds-enviar">${clase ? '📮 Echar al buzón' : '✉️ Preparar mi carta'}</button></form>`;
+    <button class="boton principal ds-enviar">📮 Echar al buzón</button></form>`;
 }
 function dsPonFormulario($f, alEnviar) {
   const $t = $f.elements.t, cuenta = () => { $f.querySelector('.ds-cuenta').textContent = `Te quedan ${DS_LARGO - $t.value.length} letras`; };
@@ -86,7 +149,7 @@ function dsPonFormulario($f, alEnviar) {
 // En casa o en la tableta del niño: la carta viaja en un QR o en un enlace hasta el profe
 async function dsEnsenar(w, nueva = false) {
   const url = dsEnlace(w); let qr = ''; try { qr = QR.svg(url); } catch { /* carta larga: solo el enlace */ }
-  const p = dialogo({ title: nueva ? '💌 ¡Tu carta está lista!' : '💌 Tu carta', ok: 'Cerrar', sinCancelar: true,
+  const p = dialogo({ title: nueva ? '💌 Falta un paso' : '💌 Tu carta', ok: 'Cerrar', sinCancelar: true,
     html: `${qr ? `<span class="qr">${qr}</span><span class="ds-qr">Enseña este código a tu profe. Con la cámara de su móvil abrirá tu carta.</span>` : '<span>Es una carta larga y no cabe en un código. Mándale el enlace a tu profe por el canal oficial del cole.</span>'}<span class="acciones ds-acc">${navigator.share ? '<button type="button" class="boton peque" id="ds-mandar">📤 Mandar el enlace</button>' : ''}<button type="button" class="boton peque" id="ds-copiar">📋 Copiar el enlace</button></span><small>Hasta que tu profe no la abra, la carta no está en el buzón.</small>` });
   document.getElementById('ds-copiar').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('📋 Enlace copiado. Mándaselo a tu profe por el canal oficial del cole.'); } catch { toast('No se ha podido copiar. Usa el código.', true); } };
   const $m = document.getElementById('ds-mandar'); if ($m) $m.onclick = () => navigator.share({ title: 'Una carta de Navidad', url }).catch(() => {});
@@ -105,7 +168,7 @@ async function dsEnClase() {
     $h.innerHTML = `<div class="ds-cab">${DS_BUZON}<div><h2>Una carta de Navidad</h2><p>Escribe un buen deseo y échalo al buzón.</p></div></div>${dsFormulario({ clase: true })}`;
     dsPonFormulario($h.querySelector('form'), (w) => {
       dsGuardar(w); n++; confeti();
-      $h.innerHTML = `<div class="ds-fin echada">${DS_BUZON}<h2>¡Carta echada, ${esc(w.de)}!</h2><p>${w.para === 'todos' ? 'Cuando tu profe la lea, la verá toda la clase en el buzón de la web.' : 'Tu carta ya está en el buzón de los profes.'}</p><button type="button" class="boton principal">✏️ Que escriba otro</button></div>`;
+      $h.innerHTML = `<div class="ds-fin echada">${DS_BUZON}<h2>¡Carta echada, ${esc(w.de)}!</h2><p>Tu carta ya está en el buzón.</p><button type="button" class="boton principal">✏️ Que escriba otro</button></div>`;
       $h.querySelector('button').onclick = pinta; $h.querySelector('button').focus();
     });
     $h.querySelector('[name=de]').focus(); $d.scrollTop = 0;
@@ -116,16 +179,39 @@ async function dsEnClase() {
 }
 const dsGuardar = (w) => apuntarProfe({ deseo: w });
 
-// ---------- Enseñar a la clase ----------
-// Las cartas «para todos» las lee antes un profe: hasta que no pulsa «Enseñar a la clase» no salen de la sala
-function dsVer(ws, ver = true) {
-  if (!ws.length) return;
-  apuntarProfe(...(ver && !libretasProfe().clase?.cod ? [{ clase: { cod: LETRAS_CLASE() } }] : []), ...ws.map((w) => ({ verDeseo: w.id, v: ver })));
-  paginaDeseos();
-  toast(ver ? `🌍 La clase ${ws.length === 1 ? 'la' : 'las'} verá en un par de minutos.` : '🙈 La clase dejará de verla en un par de minutos.');
+// ---------- Activar el buzón (solo el profe principal) ----------
+async function dsActivar() {
+  const { owner } = Nube.config, n = Nube.buzon.nombre;
+  const repo = new URL('https://github.com/new'), llave = new URL('https://github.com/settings/personal-access-tokens/new');
+  repo.search = new URLSearchParams({ owner, name: n, visibility: 'private', description: 'Aquí llegan, cifradas, las cartas del buzón de los deseos' });
+  llave.search = new URLSearchParams({ name: `Buzon de los deseos ${diaFiesta()}`, description: 'Solo sirve para echar cartas en el buzón de la web del cole', target_name: owner, expires_in: '45', issues: 'write' });
+  const r = await dialogo({ title: '📮 Que las cartas lleguen solas', ok: 'Activar', ancho: true,
+    html: `Se hace una vez cada Navidad. Con esto, los niños echan sus cartas desde casa sin enseñarte ningún código QR.
+      <ol class="pasos"><li>${DS.buz?.k ? 'Este paso ya lo hiciste: pasa al siguiente.' : `Abre <a href="${esc(repo.href)}" target="_blank" rel="noopener">📁 Crear el buzón en GitHub</a>, comprueba que pone <b>Private</b> y pulsa <b>Create repository</b>.`}</li>
+      <li>Abre <a href="${esc(llave.href)}" target="_blank" rel="noopener">🔑 Crear su llave</a>. En <b>Repository access</b> elige <b>Only select repositories</b> y marca solo <b>${esc(n)}</b>. Baja, pulsa <b>Generate token</b> y copia la llave.</li>
+      <li>Pégala aquí. La web comprueba que esa llave solo abre el buzón.</li></ol>`,
+    fields: [{ name: 'k', label: 'La llave del buzón', type: 'password', placeholder: 'github_pat_…' }], validate: (v) => (v.k.trim() ? '' : 'Pega la llave del buzón.') });
+  if (!r) return;
+  const k = r.k.trim();
+  try {
+    toast('Comprobando la llave…');
+    await run(() => Nube.buzon.probar(k));
+    const corta = k.slice(DS_PAT.length), par = DS.buz?.priv ? null : await crypto.subtle.generateKey({ ...DS_RSA, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['encrypt', 'decrypt']);
+    const nuevo = par ? await crypto.subtle.exportKey('jwk', par.privateKey) : null;
+    // Si ya había clave, se mantiene: con ella están cerradas las cartas que falten por recoger
+    DS.buz = await run(() => Nube.sala.cambiarJson('buzon.json', {}, (b) => ({ ...b, k: corta, f: diaFiesta(), ...(b.priv ? {} : { priv: nuevo, pub: nuevo.n }) }), 'Buzón de los deseos activado'));
+    // Las clases ya publicadas tienen que llevar la llave nueva
+    const ids = (await dsProfes()).map((p) => p.id), s = await run(() => Nube.sala.varios(Object.fromEntries(ids.map((id) => [`pegatinas/${id}.json`, {}])))), json = {};
+    for (const [ruta, d] of Object.entries(s)) if (valen(d)?.clase?.cod) { const f = await paqueteClase(d, DS.buz); json[ruta] = { fn: () => f, vacio: {} }; }
+    if (Object.keys(json).length) await run(() => Nube.commit({ message: 'Pegatinas de la clase', json }));
+    DS.fallo = false;
+    toast('📮 Buzón activado. En un par de minutos, las cartas llegarán solas.');
+  } catch (e) { return toast(e.message, true); }
+  if (location.hash === '#/deseos') paginaDeseos();
 }
 async function dsQuitar(w) {
   if (!(await dialogo({ title: `🗑️ Quitar la carta de ${w.de}`, html: 'Se borra la carta. No se puede deshacer.', ok: 'Quitar', danger: true }))) return;
+  const n = DS.num[w.id]; if (n) { delete DS.num[w.id]; Nube.buzon.cerrar(DS_PAT + DS.buz.k, n).catch(() => {}); }
   apuntarProfe({ quitarDeseo: w.id }); paginaDeseos();
 }
 
@@ -138,15 +224,17 @@ async function paginaDeseos(que = '') {
   if (que.startsWith('carta.')) return dsAbrirCarta(dsLee(que.slice(6)));
   if (que) return noEncontrado();
   if (!Nube.isAdmin()) return dsPaginaNinos();
-  const l = dsMias(), mio = yo().id, tocan = l.filter(dsMeToca), vistas = l.filter((w) => w.para === 'todos' && !dsMeToca(w)), mias = l.filter((w) => w.para === '*' || w.para === mio), otros = l.filter((w) => !['todos', '*', mio].includes(w.para));
-  const pie = (w) => (w.casa ? `<p class="acciones ds-pie">${w.para !== 'todos' ? '' : w.ver ? '<button type="button" class="boton peque" data-ds="ocultar">🙈 Dejar de enseñarla</button>' : '<button type="button" class="boton peque principal" data-ds="ver">🌍 Enseñar a la clase</button>'}<button type="button" class="boton peque peligro" data-ds="quitar" aria-label="Quitar la carta">🗑️</button></p>` : '');
-  const bloque = (t, xs, antes = '') => (xs.length ? `<h2 class="seccion">${t}</h2>${antes}<ul class="ds-cartas">${xs.map((w) => dsTarjeta(w, pie(w))).join('')}</ul>` : '');
-  $app.innerHTML = `${dsCabecera('Los niños escriben buenos deseos a un profe, a todos los profes o a todos. La clase solo ve las cartas para todos que enseñéis.', '<button type="button" class="boton principal" data-dsb="clase">✏️ Escribir en clase</button><button type="button" class="boton" data-dsb="codigo">🔑 Que lo vea la clase</button><button type="button" class="boton" data-dsb="mirar">🔄 Mirar si hay cartas</button>')}
+  const l = dsMias(), vistas = dsVistas(), avisa = esJefe() && DS.hora && (!DS.buz?.k || DS.fallo);
+  const pie = (w) => (w.casa ? '<p class="acciones ds-pie"><button type="button" class="boton peque peligro" data-ds="quitar" aria-label="Quitar la carta">🗑️</button></p>' : '');
+  const bloque = (t, para) => { const xs = l.filter((w) => w.para === para); return xs.length ? `<h2 class="seccion">${t} (${xs.length})</h2><ul class="ds-cartas">${xs.map((w) => dsTarjeta(w, pie(w))).join('')}</ul>` : ''; };
+  $app.innerHTML = `${dsCabecera('Aquí están las cartas que son para ti, para todos los profes y para todos. Los alumnos solo ven las que son para todos.', '<button type="button" class="boton principal" data-dsb="clase">✏️ Escribir en clase</button><button type="button" class="boton" data-dsb="codigo">🔑 El código de la clase</button><button type="button" class="boton" data-dsb="mirar">🔄 Mirar si hay cartas</button>')}
     <p class="pista" id="lib-estado" role="status"></p>
-    ${l.length ? bloque(`👀 Para todos, sin enseñar (${tocan.length})`, tocan, tocan.length > 1 ? '<p><button type="button" class="boton" data-dsb="todas">🌍 Enseñarlas todas a la clase</button></p>' : '') + bloque('🌍 Para todos', vistas) + bloque('💌 Para los profes', mias) + bloque('📨 Para otros profes', otros) : '<div class="vacio"><span>📭</span><p>Todavía no hay cartas.</p><p class="pista">Pulsa «Escribir en clase» para que escriban en este ordenador, uno detrás de otro. Desde casa, entran en el buzón, preparan su carta y te enseñan el código.</p></div>'}
-    <p class="pista libreta-pie">El buzón está abierto hasta el 7 de enero. Las cartas se guardan en la sala de profes: las ven los profes. Las que son para todos, cuando las enseñáis, también las ve quien tenga el código de la clase. Desde el buzón no se contesta: para hablar con los alumnos, usad los canales oficiales.</p>`;
-  $app.querySelectorAll('[data-dsb]').forEach((b) => (b.onclick = { clase: dsEnClase, codigo: ensenarCodigo, todas: () => dsVer(tocan), mirar: async () => { await dsLeer(true); toast('📬 Buzón al día.'); } }[b.dataset.dsb]));
-  $app.querySelectorAll('[data-carta]').forEach((c) => c.querySelectorAll('[data-ds]').forEach((b) => (b.onclick = () => ({ ver: (w) => dsVer([w]), ocultar: (w) => dsVer([w], false), quitar: dsQuitar })[b.dataset.ds](l.find((w) => w.id === c.dataset.carta)))));
+    ${avisa ? `<p class="pista">${DS.fallo ? '⚠️ La llave del buzón ha caducado y las cartas que mandan desde casa no llegan.' : '📮 Para que las cartas que escriben en casa lleguen solas, activa el buzón.'} <button type="button" class="boton peque principal" data-dsb="activar">${DS.fallo ? '🔑 Renovar la llave' : '📮 Activar'}</button></p>` : ''}
+    ${l.length ? bloque('💌 Para mí', yo().id) + bloque('🧑‍🏫 Para todos los profes', '*') + bloque('🌍 Para todos', 'todos') : '<div class="vacio"><span>📭</span><p>Todavía no hay cartas para ti.</p><p class="pista">Pulsa «Escribir en clase» para que escriban en este ordenador, uno detrás de otro. Desde casa, entran en el buzón con el código de la clase.</p></div>'}
+    <p class="pista libreta-pie">El buzón está abierto hasta el 7 de enero. Las cartas se guardan en la sala de profes y cada uno ve aquí las suyas. Las que son para todos también las ve quien tenga el código de la clase; si quitas una, deja de verse. Desde el buzón no se contesta: para hablar con los alumnos, usad los canales oficiales.</p>`;
+  pref.set(`deseos-leidos-${yo().id}`, [...new Set([...l.map((w) => w.id), ...vistas])].slice(0, 400));
+  $app.querySelectorAll('[data-dsb]').forEach((b) => (b.onclick = { clase: dsEnClase, codigo: ensenarCodigo, activar: dsActivar, mirar: async () => { await dsLeer(true); toast('📬 Buzón al día.'); } }[b.dataset.dsb]));
+  $app.querySelectorAll('[data-ds=quitar]').forEach((b) => (b.onclick = () => dsQuitar(l.find((w) => w.id === b.closest('[data-carta]').dataset.carta))));
   ponEstado(pegEstado); dsLeer();
   if (paginaPintada === 'deseos') scrollTo(0, lado);
 }
@@ -157,36 +245,49 @@ async function dsPaginaNinos() {
   const mias = pref.get('mis-deseos', []).filter(dsVale);
   $app.innerHTML = `${dsCabecera('Escribe un buen deseo a un profe, a todos los profes o a todos.', '')}
     <section class="ds-hoja">${dsFormulario()}</section>
-    ${mias.length ? `<h2 class="seccion">✉️ Mis cartas</h2><p class="pista">Toca una para volver a ver su código.</p><ul class="ds-cartas">${mias.map((w) => dsTarjeta(w, '<p class="acciones ds-pie"><button type="button" class="boton peque" data-ver>🔳 Ver el código</button></p>')).join('')}</ul>` : ''}
-    <h2 class="seccion">💌 Las cartas de mi clase</h2><div id="ds-clase"><p class="pista">${v ? '⏳ Abriendo las cartas…' : 'Para ver las cartas que son para todos hace falta el código de la clase.'}</p>${v ? '' : '<p><button type="button" class="boton" id="ds-entrar">🔑 Escribir el código</button></p>'}</div>`;
-  dsPonFormulario($app.querySelector('.ds-form'), async (w) => {
-    pref.set('mis-deseos', [w, ...pref.get('mis-deseos', [])].slice(0, 20)); confeti();
-    await dsEnsenar(w, true); if (location.hash === '#/deseos') paginaDeseos();
+    ${mias.length ? `<h2 class="seccion">✉️ Cartas sin enviar</h2><ul class="ds-cartas">${mias.map((w) => dsTarjeta(w, '<p class="acciones ds-pie"><button type="button" class="boton peque principal" data-enviar>📮 Echar al buzón</button></p>')).join('')}</ul>` : ''}
+    <h2 class="seccion">🌍 Las cartas para todos</h2><div id="ds-clase">${v ? '<p class="pista">⏳ Abriendo las cartas…</p>' : '<p class="pista">Para verlas hace falta el código de la clase.</p><p><button type="button" class="boton" id="ds-entrar">🔑 Escribir el código</button></p>'}</div>`;
+  dsPonFormulario($app.querySelector('.ds-form'), (w) => {
+    pref.set('mis-deseos', [w, ...pref.get('mis-deseos', [])].slice(0, 20));
+    return dsEchar(w);
   });
-  $app.querySelectorAll('[data-ver]').forEach((b) => (b.onclick = () => dsEnsenar(mias.find((w) => w.id === b.closest('[data-carta]').dataset.carta))));
-  const $e = document.getElementById('ds-entrar'); if ($e) $e.onclick = () => entrarClase();
+  $app.querySelectorAll('[data-enviar]').forEach((b) => (b.onclick = () => { b.disabled = true; dsEchar(mias.find((w) => w.id === b.closest('[data-carta]').dataset.carta)); }));
+  const entra = () => { const $e = document.getElementById('ds-entrar'); if ($e) $e.onclick = () => entrarClase(); };
+  entra();
   if (!v) return;
   let html;
   try {
-    const f = await Nube.publico(`pegatinas/${encodeURIComponent(v.id)}.json`), d = await abrirClase(f, v.cod), l = (d.deseos || []).filter((w) => dsVale(w) && w.para === 'todos');
-    html = l.length ? `<ul class="ds-cartas">${l.map((w) => dsTarjeta(w)).join('')}</ul>` : '<p class="pista">Todavía no hay cartas para todos.</p>';
+    const l = ((await abrirClase(await Nube.publico(`pegatinas/${encodeURIComponent(v.id)}.json`), v.cod)).deseos || []).filter(dsVale).sort((a, b) => b.f.localeCompare(a.f));
+    html = l.length ? `<ul class="ds-cartas">${l.map((w) => dsTarjeta(w)).join('')}</ul>` : '<p class="pista">Todavía no hay ninguna.</p>';
   } catch { html = '<p class="pista">No se han podido abrir. Puede que el profe haya cambiado el código o que no haya conexión.</p><p><button type="button" class="boton" id="ds-entrar">🔑 Escribir el código</button></p>'; }
   const $c = document.getElementById('ds-clase');
   if (!$c || location.hash !== aqui) return;
-  $c.innerHTML = html;
-  const $o = document.getElementById('ds-entrar'); if ($o) $o.onclick = () => entrarClase();
+  $c.innerHTML = html; entra();
+}
+async function dsEchar(w) {
+  if (!pref.get('clase-ver', null)) await entrarClase(); // la carta ya está guardada en el dispositivo: no se pierde
+  $app.querySelectorAll('.ds-enviar, [data-enviar]').forEach((b) => { b.disabled = true; });
+  let ok = false;
+  try { toast('📮 Echando la carta…'); ok = await dsMandar(w); }
+  catch (e) { toast(e.status ? 'El buzón no responde. Enséñale el código a tu profe.' : e.message, true); }
+  if (ok) {
+    confeti();
+    if (location.hash !== '#/deseos') return;
+    $app.innerHTML = `<div class="ds-fin echada">${DS_BUZON}<h1>¡Carta echada, ${esc(w.de)}!</h1><p>${w.para === 'todos' ? 'La verá toda la clase en cuanto un profe abra el buzón.' : w.para === '*' ? 'La verán todos los profes.' : `Solo la verá ${esc(dsProfe(w.para))}.`}</p><button type="button" class="boton principal">✏️ Escribir otra</button></div>`;
+    $app.querySelector('.echada button').onclick = () => paginaDeseos(); scrollTo(0, 0);
+  } else { await dsEnsenar(w, true); if (location.hash === '#/deseos') paginaDeseos(); }
 }
 async function dsAbrirCarta(w) { // enlace o QR de una carta
   const aqui = location.hash;
   if (!w) { $app.innerHTML = '<div class="vacio"><span>💔</span><p>Esta carta no se puede leer. Puede que el enlace esté cortado.</p></div>'; return; }
   await dsProfes();
   if (location.hash !== aqui) return;
-  const profe = Nube.isAdmin(), ya = profe && dsMias().some((x) => x.id === w.id);
+  const profe = Nube.isAdmin(), ya = profe && (libretasProfe().deseos || []).some((x) => x.id === w.id);
   $app.innerHTML = `<div class="ds-fin">${DS_BUZON}<h1>${profe ? `Una carta de ${esc(w.de)}` : 'Una carta para el buzón'}</h1><ul class="ds-cartas una">${dsTarjeta(w)}</ul>
     ${profe ? `<button type="button" class="boton principal" id="ds-g">${ya ? '📬 Ya está en el buzón: abrirlo' : '📮 Guardar en el buzón'}</button>` : '<p>Para guardarla en el buzón hay que entrar como profe.</p><button type="button" class="boton principal" id="ds-g">🔐 Soy el profe</button>'}</div>`;
   document.getElementById('ds-g').onclick = () => {
     if (!profe) return entrar();
-    if (!ya) { dsGuardar(w); toast(w.para === 'todos' ? '📬 Carta guardada. Ya puedes enseñarla a la clase.' : '📬 Carta guardada en el buzón.'); }
+    if (!ya) { dsGuardar(w); toast([yo().id, '*', 'todos'].includes(w.para) ? '📬 Carta guardada en el buzón.' : `📬 Carta guardada. La verá ${dsProfe(w.para)}.`); }
     location.hash = '#/deseos';
   };
 }

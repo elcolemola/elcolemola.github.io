@@ -2,7 +2,7 @@
 // Los archivos van en archivos/… y la lista en materiales.json. GitHub Pages lo publica.
 // Para cambiar algo hace falta la contraseña del profe, que abre la llave de GitHub guardada cifrada en llave.json.
 const Nube = (() => {
-  const C = Object.assign({ owner: 'elcolemola', repo: 'elcolemola.github.io', sala: 'sala-de-profes', branch: 'main', api: 'https://api.github.com' }, window.COLE_CONFIG || {});
+  const C = Object.assign({ owner: 'elcolemola', repo: 'elcolemola.github.io', sala: 'sala-de-profes', buzon: 'buzon-deseos', branch: 'main', api: 'https://api.github.com' }, window.COLE_CONFIG || {});
   const m = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i);
   if (m) {
     C.owner = m[1];
@@ -375,6 +375,33 @@ const Nube = (() => {
         await asegurarSala();
         const r = await commit({ message, repo: C.sala, json: { [path]: { fn, vacio } } });
         return r[path];
+      },
+    },
+
+    // ---------- Buzón de los deseos: repositorio PRIVADO aparte, solo para que lleguen las cartas de los niños ----------
+    // Usa una llave que únicamente puede escribir avisos («issues») en ese repositorio: no abre ni la web ni la sala.
+    // Las cartas van cifradas (deseos.js), así que con esa llave tampoco se pueden leer.
+    buzon: {
+      nombre: C.buzon,
+      async echar(k, body) { await gh('/issues', { method: 'POST', conLlave: k, repo: C.buzon, body: { title: 'Carta', body } }); },
+      async lista(k) {
+        const l = [];
+        for (let p = 1; p < 6; p++) { const r = await gh(`/issues?state=open&per_page=100&page=${p}`, { conLlave: k, repo: C.buzon }); l.push(...r); if (r.length < 100) break; }
+        return l.map((x) => ({ n: x.number, t: x.body || '' }));
+      },
+      async cerrar(k, n) { await gh(`/issues/${n}`, { method: 'PATCH', conLlave: k, repo: C.buzon, body: { state: 'closed', body: 'Recogida' } }); },
+      // Antes de repartirla, se comprueba que la llave abre el buzón y NADA más
+      async probar(k) {
+        const puede = async (path, o) => { try { return (await gh(path, { ...o, conLlave: k })) || true; } catch (e) { if ([401, 403, 404, 409, 410].includes(e.status)) return null; throw e; } };
+        if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(k)) throw new NubeError('Eso no parece una llave de GitHub: empieza por «github_pat_». Vuelve a copiarla con el botón de copiar.', 0);
+        const r = await puede('', { repo: C.buzon });
+        if (!r) throw new NubeError(`Esa llave no abre «${C.buzon}». Crea primero el repositorio y márcalo al hacer la llave.`, 0);
+        if (!r.private) throw new NubeError(`El repositorio «${C.buzon}» tiene que ser privado.`, 0);
+        if (await puede('', { repo: C.sala })) throw new NubeError(`Esa llave también abre la sala de profes. Haz otra y marca solo «${C.buzon}».`, 0);
+        if (await puede('/git/blobs', { method: 'POST', body: { content: 'prueba', encoding: 'utf-8' } })) throw new NubeError(`Esa llave también puede cambiar la web. Haz otra y marca solo «${C.buzon}».`, 0);
+        const c = await puede('/issues', { method: 'POST', repo: C.buzon, body: { title: 'Prueba', body: 'Prueba' } });
+        if (!c) throw new NubeError('A esa llave le falta el permiso «Issues: Read and write».', 0);
+        await this.cerrar(k, c.number);
       },
     },
 

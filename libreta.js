@@ -144,8 +144,7 @@ const conCola = (base, cola) => {
     if (x.clase) { d.clase = { ...d.clase, ...x.clase }; continue; }
     if (x.deseo) { if (!(d.deseos ||= []).some((w) => w.id === x.deseo.id)) d.deseos.push({ ...x.deseo }); continue; } // buzón de los deseos (deseos.js)
     if (x.quitarDeseo) { d.deseos = (d.deseos || []).filter((w) => w.id !== x.quitarDeseo); continue; }
-    if (x.verDeseo) { const w = (d.deseos || []).find((y) => y.id === x.verDeseo && y.para === 'todos'); if (w) w.ver = x.v ? 1 : 0; continue; }
-    if (x.resp) continue; // versión antigua: los profes ya no contestan desde la web
+    if (x.verDeseo || x.resp) continue; // de versiones antiguas
     if (x.quitar) { d.l = d.l.filter((y) => y.id !== x.en); continue; }
     if (x.repasar) continue; // solo para guardar lo que añade arbolParaTodos
     if (x.peg && delArbol(x.peg)) { for (const y of d.l) if (!x.v || !y.peg[x.peg]) aplicar(y, x); continue; }
@@ -418,6 +417,9 @@ async function abrirClase(f, cod) {
 // Varias pegatinas seguidas salen en un solo envío
 let pubEspera = 0, pubYendo = false;
 function tocaPublicar(ms = 10000) { if (!locProfe().pend) return; clearTimeout(pubEspera); pubEspera = setTimeout(publicarClase, ms); }
+// Lo que sale a la web, cifrado con el código: las libretas y, si está activado, con qué se echan cartas al buzón (deseos.js).
+// De las cartas solo salen las que son para todos; las demás no dejan la sala de profes.
+const paqueteClase = (d, buz) => cifrarClase({ l: d.l.map(({ id, nombre, dib, peg }) => ({ id, nombre, dib, peg })), deseos: (d.deseos || []).filter((w) => w.f >= dsDesde() && w.para === 'todos').map(({ id, de, para, t, e, f }) => ({ id, de, para, t, e, f })), ...(buz?.k ? { buzon: { k: buz.k, pub: buz.pub } } : {}) }, d.clase.cod);
 async function publicarClase() {
   if (!Nube.isAdmin()) return;
   const clave = claveProfe(), t = locProfe(); let d = t.d;
@@ -426,10 +428,10 @@ async function publicarClase() {
   pubYendo = true; ponEstado('publicando');
   try {
     // Se publica lo último de la sala: quizá el otro profe ha guardado algo hace un momento
-    const ult = valen(await run(() => Nube.sala.json(rutaPegProfe(), { l: [] })));
+    const ruta = rutaPegProfe(), sala = await run(() => Nube.sala.varios({ [ruta]: { l: [] }, 'buzon.json': {} })), ult = valen(sala[ruta]);
     if (!Nube.isAdmin() || claveProfe() !== clave) { pubYendo = false; return; }
     if (ult?.clase?.cod && JSON.stringify(locProfe().d) === JSON.stringify(d)) { d = ult; pref.set(clave, { ...locProfe(), d }); }
-    const f = await cifrarClase({ l: d.l.map(({ id, nombre, dib, peg }) => ({ id, nombre, dib, peg })), deseos: (d.deseos || []).filter((w) => w.f >= dsDesde() && w.para === 'todos' && w.ver).map(({ id, de, para, t, e, f }) => ({ id, de, para, t, e, f })) }, d.clase.cod);
+    const f = await paqueteClase(d, sala['buzon.json']);
     await run(() => Nube.commit({ message: 'Pegatinas de la clase', json: { [rutaPegProfe()]: { fn: () => f, vacio: {} } } }));
     const ahora = pref.get(clave, {});
     if (JSON.stringify(ahora.d) === JSON.stringify(d)) pref.set(clave, { ...ahora, pend: false });
