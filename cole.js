@@ -142,6 +142,8 @@ const puedeCurso = (cs) => { const p = misMaterias(); return !p || p.some((k) =>
 const tengoMaterias = () => { const p = misMaterias(); return !p || p.length > 0; };
 const SIN_MATERIA = 'No tienes esa materia asignada. Si la necesitas, pídesela al profe principal.';
 const puede = (m) => esJefe() || (!!yo() && m.autor === yo().id && puedeEn(m.curso, m.asig));
+// Ordenar en carpetas sí se puede con todo lo de sus materias, aunque lo haya subido otro (cambiar, sustituir o borrar, solo lo suyo)
+const puedeMover = (m) => Nube.isAdmin() && !!yo() && puedeEn(m.curso, m.asig);
 const revisar = () => COLE.revisar !== false;
 // Avisos e información: cualquier profe puede ponerlos para los cursos en los que tiene alguna materia
 // («Todo el cole» si tiene «Para todos» o todas las materias) y solo cambia o quita lo suyo. El profe principal, todo.
@@ -428,7 +430,7 @@ function tarjeta(m, { conCurso = false, marcar = [], donde = '' } = {}) {
       ${m.pendiente && esJefe() ? `<button class="boton mini aprobar" data-aprobar="${id}" type="button">✅ Aprobar</button><button class="boton mini peligro" data-rechazar="${id}" type="button">❌ Rechazar</button>` : ''}
       ${esArchivo(m) ? `<a class="boton mini" href="${esc(urlDe(m))}" download="${esc(m.ruta.split('/').pop())}" title="Descargar el archivo">⬇️ Descargar</a>` : ''}
       ${puede(m) ? `<button class="boton mini" data-editar="${id}" type="button" title="Cambiar nombre, carpeta o asignatura">✏️ Cambiar</button>` : ''}
-      ${puede(m) && m.asig ? `<button class="boton mini" data-mover="${id}" type="button" title="Pasarlo a otra carpeta">📂 Mover</button>` : ''}
+      ${puedeMover(m) && m.asig ? `<button class="boton mini" data-mover="${id}" type="button" title="Pasarlo a otra carpeta">📂 Mover</button>` : ''}
       ${esJefe() ? partesDe(m).map((p) => `<button class="boton mini${p.abierta ? '' : ' aprobar'}" data-parte="${esc(p.id)}" type="button">${p.abierta ? `🙈 Ocultar ${esc(p.titulo)}` : `👁️ Publicar ${esc(p.titulo)}`}</button>`).join('') : ''}
       ${esJefe() && !m.pendiente ? `<button class="boton mini" data-destacar="${id}" type="button" title="Ponerlo el primero">${m.destacado ? '📌 Quitar' : '📌 Destacar'}</button>` : ''}
       ${puede(m) && m.ruta ? `<button class="boton mini" data-version="${id}" type="button" title="Cambiar el archivo por uno nuevo">🔄 Nueva versión</button>` : ''}
@@ -850,20 +852,19 @@ function carpetaTemas(c, a, mats) {
   const nombres = [...dentro.keys()].sort((x, y) => (x !== '') - (y !== '') || ordenar(x, y));
   const puedo = Nube.isAdmin() && puedeEn(c.slug, a.slug);
   const caja = (g) => {
-    const ms = dentro.get(g), grupo = `${TEMAS} › ${g}`, mia = puedo && todosMios(c, a, grupo);
-    return `<div class="carpeta" data-carpeta="${esc(g ? grupo : TEMAS)}">${g ? `<h3 class="grupo">📂 ${esc(g)}${puedo ? `<span class="carpeta-ops"><button class="boton mini" type="button" data-carpeta-subir="${esc(g)}">📤 Subir aquí</button>${mia ? `<button class="boton mini" type="button" data-carpeta-nombre="${esc(g)}" aria-label="Cambiar el nombre de ${esc(g)}">✏️ Nombre</button><button class="boton mini peligro" type="button" data-carpeta-quitar="${esc(g)}" aria-label="Quitar la carpeta ${esc(g)}">🗑️ Quitar</button>` : ''}</span>` : ''}</h3>` : ''}${ms.length ? `<ul class="materiales">${ms.map((m) => tarjeta(m)).join('')}</ul>` : '<p class="pista carpeta-vacia">Todavía está vacía.</p>'}</div>`;
+    const ms = dentro.get(g), grupo = `${TEMAS} › ${g}`;
+    return `<div class="carpeta" data-carpeta="${esc(g ? grupo : TEMAS)}">${g ? `<h3 class="grupo">📂 ${esc(g)}${puedo ? `<span class="carpeta-ops"><button class="boton mini" type="button" data-carpeta-subir="${esc(g)}">📤 Subir aquí</button><button class="boton mini" type="button" data-carpeta-nombre="${esc(g)}" aria-label="Cambiar el nombre de ${esc(g)}">✏️ Nombre</button><button class="boton mini peligro" type="button" data-carpeta-quitar="${esc(g)}" aria-label="Quitar la carpeta ${esc(g)}">🗑️ Quitar</button></span>` : ''}</h3>` : ''}${ms.length ? `<ul class="materiales">${ms.map((m) => tarjeta(m)).join('')}</ul>` : '<p class="pista carpeta-vacia">Todavía está vacía.</p>'}</div>`;
   };
   return `<section class="temas" id="temas" data-carpeta="${TEMAS}" style="--c:${a.color}" aria-label="Temas de ${esc(a.carpeta)}">
     <h2><span aria-hidden="true">📚</span> Temas <small>${temas.length ? nMat(temas.length) : nombres.length ? '' : 'vacía'}</small></h2>
     ${nombres.map(caja).join('') || `<p class="pista">${puedo ? 'Reúne aquí los temas de la asignatura. La clase los verá en esta carpeta.' : 'Todavía no hay temas subidos.'}</p>`}
     ${puedo ? `<div class="temas-subir"><button class="boton principal" type="button" data-carpeta-nueva>📁 Nueva carpeta</button>
       <button class="boton" type="button" data-sube-tema="archivos">📤 Subir temas</button><button class="boton" type="button" data-sube-tema="enlace">🔗 Enlace</button>
-      ${mats.some(puede) ? '<button class="boton" type="button" data-mover-varios>📂 Mover archivos</button>' : ''}
+      ${mats.length ? '<button class="boton" type="button" data-mover-varios>📂 Mover archivos</button>' : ''}
       <input type="file" id="tema-archivos" multiple hidden><p class="pista">También puedes arrastrar: un material de una carpeta a otra, o archivos del ordenador encima de la carpeta donde los quieras.</p>
       <div class="progreso" hidden><p class="progreso-texto"></p><div class="barra-p"><div></div></div></div></div>` : ''}</section>`;
 }
 const enCarpeta = (c, a, grupo) => (m) => m.curso === c.slug && (m.asig || '') === a.slug && (m.grupo === grupo || (m.grupo || '').startsWith(grupo + ' › '));
-const todosMios = (c, a, grupo) => LISTA.filter(enCarpeta(c, a, grupo)).every(puede);
 async function pedirCarpeta(c, a, titulo, valor = '') {
   const r = await dialogo({ title: titulo, ok: valor ? 'Guardar' : 'Crear', fields: [{ name: 'n', label: 'Nombre de la carpeta', value: valor, placeholder: 'Por ejemplo: Tema 5 - El sistema solar' }],
     validate: (v) => { const n = limpiaCarpeta(v.n); return !n ? 'Escribe un nombre.' : n !== valor && gruposDe(c, a).some((g) => norm(g) === norm(`${TEMAS} › ${n}`)) && norm(n) !== norm(valor) ? 'Ya hay una carpeta con ese nombre.' : ''; } });
@@ -878,17 +879,17 @@ async function renombrarCarpeta(c, a, g) {
   const n = await pedirCarpeta(c, a, '✏️ Nombre de la carpeta', g), de1 = `${TEMAS} › ${g}`, a1 = `${TEMAS} › ${n}`;
   if (!n || n === g) return;
   const dentro = enCarpeta(c, a, de1);
-  await guardarCarpetas(`Cambia la carpeta «${g}» por «${n}»`, (l) => l.map((m) => (dentro(m) && puede(m) ? { ...m, grupo: (a1 + m.grupo.slice(de1.length)).slice(0, 80), ...(m.carpeta && m.grupo === de1 ? { titulo: n } : {}) } : m)), `Ahora se llama «${n}».`);
+  await guardarCarpetas(`Cambia la carpeta «${g}» por «${n}»`, (l) => l.map((m) => (dentro(m) && puedeMover(m) ? { ...m, grupo: (a1 + m.grupo.slice(de1.length)).slice(0, 80), ...(m.carpeta && m.grupo === de1 ? { titulo: n } : {}) } : m)), `Ahora se llama «${n}».`);
 }
 async function quitarCarpeta(c, a, g) {
   const grupo = `${TEMAS} › ${g}`, dentro = enCarpeta(c, a, grupo), n = MATS().filter(dentro).length;
   const r = await dialogo({ title: `🗑️ Quitar la carpeta «${g}»`, html: n ? `No se borra ningún archivo: ${n === 1 ? 'el que hay dentro se queda' : `los ${n} que hay dentro se quedan`} en «Temas».` : 'Está vacía.', ok: 'Quitar', danger: true });
-  if (r) await guardarCarpetas(`Quita la carpeta «${g}»`, (l) => l.filter((m) => !(m.carpeta && dentro(m) && puede(m))).map((m) => (dentro(m) && puede(m) ? { ...m, grupo: TEMAS } : m)), 'Carpeta quitada.');
+  if (r) await guardarCarpetas(`Quita la carpeta «${g}»`, (l) => l.filter((m) => !(m.carpeta && dentro(m) && puedeMover(m))).map((m) => (dentro(m) && puedeMover(m) ? { ...m, grupo: TEMAS } : m)), 'Carpeta quitada.');
 }
 // Mover: solo cambia la carpeta que se ve; el archivo no se toca, así que los enlaces compartidos siguen valiendo
 async function moverA(c, a, ids, grupo) {
-  const mov = new Set(LISTA.filter((m) => ids.includes(m.id) && !m.carpeta && puede(m) && (m.grupo || '') !== grupo).map((m) => m.id));
-  if (!mov.size) { toast(LISTA.some((m) => ids.includes(m.id) && !puede(m)) ? 'Solo puedes mover lo que has subido tú.' : 'Ya está en esa carpeta.'); return; }
+  const mov = new Set(LISTA.filter((m) => ids.includes(m.id) && !m.carpeta && puedeMover(m) && (m.grupo || '') !== grupo).map((m) => m.id));
+  if (!mov.size) { toast(LISTA.some((m) => ids.includes(m.id) && !puedeMover(m)) ? SIN_MATERIA : 'Ya está en esa carpeta.'); return; }
   const uno = mov.size === 1 && LISTA.find((m) => mov.has(m.id)), que = uno ? `«${uno.titulo}»` : `${mov.size} materiales`, donde = grupo ? `«${grupo}»` : 'fuera de las carpetas';
   await guardarCarpetas(`Mueve ${que} a ${donde}`, (l) => {
     const antes = new Set(l.filter((m) => mov.has(m.id) && (m.grupo || '').startsWith(TEMAS + ' › ')).map((m) => m.grupo));
@@ -899,7 +900,7 @@ async function moverA(c, a, ids, grupo) {
   }, `${uno ? que + ' está' : que + ' están'} en ${donde}.`.replace('en fuera', 'fuera'));
 }
 async function mover(c, a, m = null) {
-  const mios = de(c.slug, a.slug).filter(puede).sort((x, y) => ordenar(x.grupo || '', y.grupo || '') || ordenar(x.titulo, y.titulo));
+  const mios = de(c.slug, a.slug).filter(puedeMover).sort((x, y) => ordenar(x.grupo || '', y.grupo || '') || ordenar(x.titulo, y.titulo));
   const otros = gruposDe(c, a).filter((g) => !m || g !== m.grupo);
   const r = await dialogo({ title: m ? `📂 Mover «${m.titulo}»` : '📂 Mover archivos', ok: 'Mover', ancho: !m,
     fields: [
@@ -914,7 +915,7 @@ async function mover(c, a, m = null) {
 const ES_MAT = 'text/x-material', llevaMat = (e) => [...(e.dataTransfer?.types || [])].includes(ES_MAT);
 function activarCarpetas(root, c, a) {
   if (!Nube.isAdmin() || !puedeEn(c.slug, a.slug)) return;
-  root.querySelectorAll('a.material').forEach((x) => x.addEventListener('dragstart', (e) => { const m = LISTA.find((y) => y.id === x.dataset.id); if (m && puede(m)) e.dataTransfer.setData(ES_MAT, m.id); }));
+  root.querySelectorAll('a.material').forEach((x) => x.addEventListener('dragstart', (e) => { const m = LISTA.find((y) => y.id === x.dataset.id); if (m && puedeMover(m)) e.dataTransfer.setData(ES_MAT, m.id); }));
   [...(root.matches('[data-carpeta]') ? [root] : []), ...root.querySelectorAll('[data-carpeta]')].forEach((z) => {
     z.addEventListener('dragover', (e) => { if (!llevaMat(e) && z === root) return; e.preventDefault(); e.stopPropagation(); document.querySelectorAll('[data-carpeta].encima').forEach((o) => o !== z && o.classList.remove('encima')); z.classList.add('encima'); });
     z.addEventListener('dragleave', (e) => { if (!z.contains(e.relatedTarget)) z.classList.remove('encima'); });

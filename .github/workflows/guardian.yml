@@ -66,6 +66,14 @@ jobs:
           // ¿Puede el profe con estos permisos tocar curso/asignatura? (sin lista = todas)
           const puedeEn = (permisos, cs, as) => !permisos || permisos.includes(`${cs}/${as || ""}`);
 
+          // Ordenar en carpetas: en sus materias, un profe puede cambiar la carpeta (y solo eso) de lo que ha subido otro
+          function soloMueve(v, x, permisos) {
+            if (!v || !puedeEn(permisos, v.curso, v.asig) || typeof x.grupo !== "string" || x.grupo.length > 80) return false;
+            const { grupo: _g, ...a } = v, { grupo: _h, ...b } = x;
+            if (v.carpeta && x.carpeta && typeof x.titulo === "string" && x.titulo.length <= 80) { delete a.titulo; delete b.titulo; } // una carpeta de temas: también su nombre
+            return igual(a, b);
+          }
+
           // Compara listas con id (materiales, exámenes): lo añadido, quitado o cambiado tiene que ser del profe y de sus materias
           function revisaLista(nombre, antes, despues, id, permisos, revisar) {
             const A = new Map(antes.map((x) => [x.id, x])), D = new Map(despues.map((x) => [x.id, x]));
@@ -73,6 +81,7 @@ jobs:
             for (const [k, x] of D) {
               const v = A.get(k);
               if (v && igual(v, x)) continue;
+              if (nombre === "materiales.json" && soloMueve(v, x, permisos)) continue;
               const que = v ? "cambia" : "añade";
               if (x.autor !== id || (v && v.autor !== id)) mal.push(`${que} en ${nombre} algo de otro profe («${x.titulo || x.id}»)`);
               else if (!puedeEn(permisos, x.curso, x.asig) || (v && !puedeEn(permisos, v.curso, v.asig))) mal.push(`${que} en ${nombre} algo fuera de sus materias («${x.titulo || x.id}», ${x.curso}/${x.asig || ""})`);
@@ -86,6 +95,7 @@ jobs:
             }
             for (const [k, v] of A) {
               if (D.has(k)) continue;
+              if (nombre === "materiales.json" && v.carpeta && !v.ruta && !v.url && puedeEn(permisos, v.curso, v.asig)) continue; // quitar una carpeta de temas no borra archivos
               if (v.autor !== id) mal.push(`borra en ${nombre} algo de otro profe («${v.titulo || v.id}»)`);
               else if (!puedeEn(permisos, v.curso, v.asig)) mal.push(`borra en ${nombre} algo fuera de sus materias («${v.titulo || v.id}»)`);
             }
