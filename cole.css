@@ -1384,3 +1384,11 @@ canvas.nv-cuajada { inset: auto 0 0; z-index: 11; }
 
 /* Muñecos pintados junto al árbol */
 .nv-figura { cursor: pointer; outline: none; } .nv-figura image { transform-box: fill-box; transform-origin: 50% 100%; } .nv-figura:focus-visible image { filter: drop-shadow(0 0 6px #fff); }
+
+/* Carpeta «Temas» de cada asignatura */
+.temas { margin: 22px 0; padding: 16px 20px 18px; background: color-mix(in srgb, var(--c) 12%, var(--blanco)); border: 2.5px solid var(--linea); border-radius: var(--radio); box-shadow: var(--sombra); transition: background .2s; }
+.temas[hidden] { display: none; }
+.temas.encima { background: color-mix(in srgb, #f7c531 35%, var(--blanco)); }
+.temas h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 1.4rem; } .temas h2 small { font-size: .9rem; color: var(--suave); }
+.temas .grupo { margin: 18px 0 10px; } .temas > .pista { margin: 0; }
+.temas-subir { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 2px dashed var(--linea); } .temas-subir label { font-weight: 800; } .temas-subir input[type=text], .temas-subir #tema-nombre { flex: 1 1 200px; width: auto; max-width: 320px; } .temas-subir .pista, .temas-subir .progreso { flex-basis: 100%; margin: 0; }

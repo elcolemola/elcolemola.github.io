@@ -832,6 +832,34 @@ function paginaCurso(c) {
 
 let ZIP_ASIG = null;
 document.addEventListener('click', (e) => { if (e.target.closest('[data-zip-asig]') && ZIP_ASIG) ZIP_ASIG(); });
+// ---------- Carpeta «Temas» ----------
+// Está en todas las asignaturas, aunque no tenga nada. Es la carpeta (grupo) «Temas» de siempre; cada tema puede ir en
+// una de dentro: «Temas › Tema 4». Desde el Mac vale igual con una carpeta llamada Temas dentro de la asignatura.
+const TEMAS = 'Temas';
+const enTemas = (m) => m.grupo === TEMAS || (m.grupo || '').startsWith(TEMAS + ' › ');
+function carpetaTemas(c, a, mats) {
+  const temas = mats.filter(enTemas), dentro = new Map();
+  for (const m of [...temas].sort((x, y) => ordenar(x.titulo, y.titulo))) { const g = m.grupo.slice(TEMAS.length + 3); if (!dentro.has(g)) dentro.set(g, []); dentro.get(g).push(m); }
+  const nombres = [...dentro.keys()].sort((x, y) => (x !== '') - (y !== '') || ordenar(x, y));
+  const puedo = Nube.isAdmin() && puedeEn(c.slug, a.slug);
+  return `<section class="temas" id="temas" style="--c:${a.color}" aria-label="Temas de ${esc(a.carpeta)}">
+    <h2><span aria-hidden="true">📚</span> Temas <small>${temas.length ? nMat(temas.length) : 'vacía'}</small></h2>
+    ${nombres.map((g) => `${g ? `<h3 class="grupo">📂 ${esc(g)}</h3>` : ''}<ul class="materiales">${dentro.get(g).map((m) => tarjeta(m)).join('')}</ul>`).join('') || `<p class="pista">${puedo ? 'Reúne aquí los temas de la asignatura. La clase los verá en esta carpeta.' : 'Todavía no hay temas subidos.'}</p>`}
+    ${puedo ? `<div class="temas-subir"><label for="tema-nombre">¿De qué tema es? <span class="opc">(opcional)</span></label>
+      <input id="tema-nombre" placeholder="Por ejemplo: Tema 4" list="temas-lista" maxlength="60" autocomplete="off"><datalist id="temas-lista">${nombres.filter(Boolean).map((g) => `<option value="${esc(g)}">`).join('')}</datalist>
+      <button class="boton principal" type="button" data-sube-tema="archivos">📤 Subir temas</button><button class="boton" type="button" data-sube-tema="enlace">🔗 Enlace</button>
+      <input type="file" id="tema-archivos" multiple hidden><p class="pista">También puedes arrastrar aquí los archivos o una carpeta por tema.</p>
+      <div class="progreso" hidden><p class="progreso-texto"></p><div class="barra-p"><div></div></div></div></div>` : ''}</section>`;
+}
+function activarTemas(c, a) {
+  const $t = document.getElementById('temas'), $arch = document.getElementById('tema-archivos');
+  if (!$arch) return;
+  const grupo = () => [TEMAS, document.getElementById('tema-nombre').value.trim()].filter(Boolean).join(' › ');
+  $t.querySelector('[data-sube-tema=archivos]').onclick = () => $arch.click();
+  $t.querySelector('[data-sube-tema=enlace]').onclick = () => anadirEnlace(c, a, grupo());
+  $arch.onchange = () => { const items = [...$arch.files].map((f) => ({ file: f, path: f.name })); $arch.value = ''; if (items.length) subir(c, a, items, $t, grupo()); };
+  soltarArchivos($t, (items) => subir(c, a, items, $t, grupo()));
+}
 function paginaAsignatura(c, a) {
   recordarCurso(c);
   marco({ titulo: `${a.carpeta} · ${nombreCurso(c)}`, color: a.color });
@@ -844,6 +872,7 @@ function paginaAsignatura(c, a) {
       ${botonCompartir()}</header>
     ${tablonExamenes(c.slug, a.slug)}
     ${enlacesRepaso(c.slug, a.slug)}
+    ${carpetaTemas(c, a, mats)}
     ${subida(c, a)}
     ${mats.length > 3 ? `<div class="herramientas">
       <div class="buscador mini"><span aria-hidden="true">🔎</span><input id="filtrar" type="search" placeholder="Buscar en ${esc(a.carpeta)}…" aria-label="Buscar en esta asignatura" autocomplete="off"></div>
@@ -859,18 +888,22 @@ function paginaAsignatura(c, a) {
     const r = mats.filter((m) => (!tipo || tipoDe(m).tipo === tipo) && (!t || t.split(/\s+/).every((p) => norm(`${m.titulo} ${m.frase || ''} ${m.grupo || ''}`).includes(p))));
     const $l = document.getElementById('lista-asig');
     ultimos = r;
+    const entero = !tipo && !t, resto = entero ? r.filter((m) => !enTemas(m)) : r; // al buscar o filtrar se mira en todo
+    document.getElementById('temas').hidden = !entero;
     const nZip = r.filter(esArchivo).length;
     const zip = Nube.isAdmin() && nZip > 1 ? `<p class="acciones izq zip-linea"><button class="boton peque" type="button" data-zip-asig>⬇️ Descargar ${nZip === mats.filter(esArchivo).length ? 'todo' : `estos ${nZip}`} en un .zip</button></p>` : '';
-    if (!mats.length) $l.innerHTML = vacio();
+    if (!mats.length) $l.innerHTML = Nube.isAdmin() ? vacio() : '';
     else if (!r.length) $l.innerHTML = '<div class="vacio"><span>🤷</span><p>No hay nada que coincida.</p></div>';
-    else if (ord === 'carpetas') $l.innerHTML = zip + listaAgrupada(r, t ? t.split(/\s+/) : []);
-    else $l.innerHTML = `${zip}<ul class="materiales">${r.sort(ord === 'az' ? (x, y) => ordenar(x.titulo, y.titulo) : (x, y) => (y.fecha || '').localeCompare(x.fecha || '')).map((m) => tarjeta(m, { marcar: t ? t.split(/\s+/) : [] })).join('')}</ul>`;
+    else if (!resto.length) $l.innerHTML = zip;
+    else if (ord === 'carpetas') $l.innerHTML = zip + listaAgrupada(resto, t ? t.split(/\s+/) : []);
+    else $l.innerHTML = `${zip}<ul class="materiales">${[...resto].sort(ord === 'az' ? (x, y) => ordenar(x.titulo, y.titulo) : (x, y) => (y.fecha || '').localeCompare(x.fecha || '')).map((m) => tarjeta(m, { marcar: t ? t.split(/\s+/) : [] })).join('')}</ul>`;
     animarEntrada($l);
   };
   document.getElementById('filtrar')?.addEventListener('input', pintar);
   document.getElementById('orden')?.addEventListener('change', (e) => { pref.set('orden', e.target.value); pintar(); });
   $app.querySelectorAll('[data-tipo]').forEach((b) => (b.onclick = () => { tipo = b.dataset.tipo; $app.querySelectorAll('[data-tipo]').forEach((x) => x.classList.toggle('on', x === b)); pintar(); }));
   pintar();
+  activarTemas(c, a);
   activarSubida(c, a);
 }
 
@@ -1037,7 +1070,7 @@ async function compartir(url, titulo) {
 }
 
 // ---------- Subir (solo profe) ----------
-const gruposDe = (c, a) => [...new Set(de(c.slug, a ? a.slug : '').map((m) => m.grupo).filter(Boolean))].sort(ordenar);
+const gruposDe = (c, a) => [...new Set([...(a ? [TEMAS] : []), ...de(c.slug, a ? a.slug : '').map((m) => m.grupo)].filter(Boolean))].sort(ordenar);
 function subida(c, a) {
   if (!Nube.isAdmin()) return '';
   if (!puedeEn(c.slug, a?.slug)) return `<p class="sin-permiso">🔒 ${a ? `<b>${esc(a.carpeta)}</b> de ${esc(nombreCurso(c))}` : 'Esta sección'} no es una de tus materias, así que aquí no puedes subir ni cambiar nada. Si la necesitas, pídesela al profe principal.</p>`;
@@ -1104,6 +1137,19 @@ function leerEntrada(entry, base) {
     } else resolve([]);
   });
 }
+function soltarArchivos($drop, alSoltar) {
+  $drop.addEventListener('dragover', (e) => { e.preventDefault(); $drop.classList.add('encima'); });
+  $drop.addEventListener('dragleave', (e) => { if (!$drop.contains(e.relatedTarget)) $drop.classList.remove('encima'); });
+  $drop.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    $drop.classList.remove('encima');
+    const entries = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    let items = [];
+    if (entries.length) for (const en of entries) items.push(...await leerEntrada(en, ''));
+    else items = [...e.dataTransfer.files].map((f) => ({ file: f, path: f.name }));
+    if (items.length) alSoltar(items); else toast('No había archivos que subir.', true);
+  });
+}
 function activarSubida(c, a) {
   const root = $app.querySelector('.subir');
   if (!root) return;
@@ -1121,17 +1167,7 @@ function activarSubida(c, a) {
     if (items.length) subir(c, a, items, root);
   });
   elegir($arch); elegir($carp);
-  $drop.addEventListener('dragover', (e) => { e.preventDefault(); $drop.classList.add('encima'); });
-  $drop.addEventListener('dragleave', (e) => { if (!$drop.contains(e.relatedTarget)) $drop.classList.remove('encima'); });
-  $drop.addEventListener('drop', async (e) => {
-    e.preventDefault();
-    $drop.classList.remove('encima');
-    const entries = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
-    let items = [];
-    if (entries.length) for (const en of entries) items.push(...await leerEntrada(en, ''));
-    else items = [...e.dataTransfer.files].map((f) => ({ file: f, path: f.name }));
-    if (items.length) subir(c, a, items, root); else toast('No había archivos que subir.', true);
-  });
+  soltarArchivos($drop, (items) => subir(c, a, items, root));
 }
 // Convierte lo elegido en materiales: cada archivo suelto es uno; una carpeta con index.html es un juego/app.
 function agrupar(items) {
@@ -1156,8 +1192,7 @@ function agrupar(items) {
   return out;
 }
 const esOculto = (path) => path.split('/').some((s) => s.startsWith('.') || s.startsWith('_'));
-async function subir(c, a, items, root) {
-  const grupo = root.querySelector('#grupo').value.trim();
+async function subir(c, a, items, root, grupo = root.querySelector('#grupo').value.trim()) {
   const ocultos = items.filter((i) => esOculto(i.path));
   items = items.filter((i) => !ocultos.includes(i));
   if (!items.length) { toast('Esos archivos empiezan por «_» o «.», así que no se publican (son borradores o soluciones).', true); return; }
