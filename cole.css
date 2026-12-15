@@ -1466,3 +1466,8 @@ canvas.nv-cuajada { inset: auto 0 0; z-index: 11; }
 body.ensayo .nv-escena::after { content: "🎬 Ensayo: no se guarda nada"; position: absolute; z-index: 7; top: 16px; left: 50%; transform: translateX(-50%); padding: 3px 12px; font-weight: 800; font-size: .9rem; white-space: nowrap; color: #fff; background: rgba(10,10,38,.75); border-radius: 99px; } @media (max-width: 620px) { body.ensayo .nv-escena::after { top: 62px; } }
 @media print { .ensayo-barra { display: none; } }
 body.ensayo .nv-escena.plaza::after { top: 62px; left: auto; right: 14px; transform: none; }
+
+/* Pegatina grande de la clase */
+.peg.con-img { filter: none; } .peg.con-img img { display: block; width: 100%; height: 100%; object-fit: contain; } .peg.con-img.falta img { filter: grayscale(1); opacity: .28; }
+.peg-grande { margin: 0 0 26px; text-align: center; } .peg-grande button { display: inline-grid; place-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; transition: transform .2s; } .peg-grande button:hover, .peg-grande button:focus-visible { transform: scale(1.03) rotate(-1.5deg); } .peg-grande .peg { font-size: min(380px, 74vw); } .peg-grande .peg.falta { font-size: min(240px, 60vw); }
+.peg-premio .peg.con-img { font-size: min(340px, 70vw); } .cuad-pegs .peg.con-img { font-size: 54px; }
