@@ -196,6 +196,11 @@ jobs:
                 if (!puedePegatinas(ruta, id, estado, leer(padre, ruta, null), p)) motivos.push(`toca las pegatinas de la clase de otro profe (${ruta})`);
                 else if (estado !== "D" && (!p || Object.keys(p).some((k) => !["v", "iter", "salt", "iv", "data", "con"].includes(k)) || (p.con !== undefined && !(Array.isArray(p.con) && p.con.length < 60 && p.con.every((x) => /^[A-Za-z0-9_]{1,40}$/.test(x)))) || !/^[A-Za-z0-9+/=]+$/.test(String(p.data)) || String(p.data).length > 600000)) motivos.push("publica las pegatinas de la clase sin cifrar");
               }
+              else if (ruta === "cartas.json") {
+                // Buzón grande de Navidad: lo publica cualquier profe. Solo cartas cortas, y del nombre una sola palabra
+                const l = leer(c, ruta, null)?.cartas;
+                if (estado === "D" || !Array.isArray(l) || l.length > 500 || l.some((x) => !x || Object.keys(x).some((k) => !["id", "de", "t", "e", "f"].includes(k)) || !/^[a-z0-9]{8}$/.test(x.id) || typeof x.t !== "string" || x.t.length > 220 || typeof x.de !== "string" || x.de.length > 24 || /\s/.test(x.de))) motivos.push("pone en el buzón algo que no es una carta");
+              }
               else if (ruta.startsWith("archivos/")) {
                 const [, cs, as] = ruta.split("/");
                 if (!puedeEn(permisos, cs, as === "general" ? "" : as)) { motivos.push(`toca un archivo fuera de sus materias (${ruta})`); continue; }

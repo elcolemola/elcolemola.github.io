@@ -450,14 +450,13 @@ async function abrirClase(f, cod) {
 // Varias pegatinas seguidas salen en un solo envío
 let pubEspera = 0, pubYendo = false;
 function tocaPublicar(ms = 10000) { if (!locProfe().pend) return; clearTimeout(pubEspera); pubEspera = setTimeout(publicarClase, ms); }
-// Lo que sale a la web, cifrado con el código: las libretas y, si está activado, con qué se echan cartas al buzón (deseos.js).
-// De las cartas solo salen las que son para todos; las demás no dejan la sala de profes.
-const paqueteClase = (d, buz) => cifrarClase({ l: d.l.map(({ id, nombre, dib, peg }) => ({ id, nombre, dib, peg })), deseos: (d.deseos || []).filter((w) => w.f >= dsDesde() && w.para === 'todos').map(({ id, de, para, t, e, f }) => ({ id, de, para, t, e, f })), ...(buz?.k ? { buzon: { k: buz.k, pub: buz.pub } } : {}) }, d.clase.cod);
+// Lo que sale a la web, cifrado con el código
+const paqueteClase = (d) => cifrarClase({ l: d.l.map(({ id, nombre, dib, peg }) => ({ id, nombre, dib, peg })) }, d.clase.cod);
 // Publica uno o varios grupos: { grupo: datos }
-async function sacarClase(gs, buz) {
+async function sacarClase(gs) {
   const json = {};
   for (const [g, d] of Object.entries(gs)) {
-    const f = await paqueteClase(d, buz), mando = esJefe() || deQuienPeg(g) === yo().id;
+    const f = await paqueteClase(d), mando = esJefe() || deQuienPeg(g) === yo().id;
     json[rutaPeg(g)] = { vacio: {}, fn: (a) => {
       if (mando) return d.con?.length ? { ...f, con: d.con } : f;
       // Un invitado no puede cambiar con quién se comparte: hasta que el dueño no lo haya publicado, se espera
@@ -475,10 +474,10 @@ async function publicarClase() {
   pubYendo = true; ponEstado('publicando');
   try {
     // Se publica lo último de la sala: quizá el otro profe ha guardado algo hace un momento
-    const g = duenoPeg(), ruta = rutaPeg(g), sala = await run(() => Nube.sala.varios({ [ruta]: { l: [] }, 'buzon.json': {} })), ult = valen(sala[ruta]);
+    const g = duenoPeg(), ruta = rutaPeg(g), sala = await run(() => Nube.sala.json(ruta, { l: [] })), ult = valen(sala);
     if (!Nube.isAdmin() || claveProfe() !== clave) { pubYendo = false; return; }
     if (ult?.clase?.cod && JSON.stringify(locProfe().d) === JSON.stringify(d)) { d = ult; pref.set(clave, { ...locProfe(), d }); }
-    await sacarClase({ [g]: d }, sala['buzon.json']);
+    await sacarClase({ [g]: d });
     const ahora = pref.get(clave, {});
     if (JSON.stringify(ahora.d) === JSON.stringify(d)) pref.set(clave, { ...ahora, pend: false });
     if (!locProfe().cola.length) ponEstado('publicada');
@@ -594,7 +593,7 @@ async function ensenarCodigo() {
   if (!libretasProfe().clase?.cod) apuntarProfe({ clase: { cod: LETRAS_CLASE() } });
   const { clase } = libretasProfe(), url = enlaceDeClase(clase.cod);
   let qr = ''; try { qr = QR.svg(url); } catch { /* muy largo */ }
-  const p = dialogo({ title: '🔑 Para que lo vea la clase', ok: 'Cerrar', cancel: '🔄 Cambiar el código', html: `<span class="qr">${qr}</span><span class="peg-codigo">${verCod(clase.cod)}</span><small>Con la cámara se abre solo. También pueden entrar en «Las de mi clase», elegir ${esc(deQuienPeg(duenoPeg()) === yo().id ? yo().nombre : nombreProfe(deQuienPeg(duenoPeg())))} y escribir el código. Dáselo solo a la clase y a sus familias: quien lo tenga ve los nombres, las pegatinas y las cartas para todos del buzón.</small><span class="enlace-copiar"><input readonly value="${esc(url)}" aria-label="Enlace"><button class="boton" type="button" id="copiar-clase">📋 Copiar</button></span>` });
+  const p = dialogo({ title: '🔑 Para que lo vea la clase', ok: 'Cerrar', cancel: '🔄 Cambiar el código', html: `<span class="qr">${qr}</span><span class="peg-codigo">${verCod(clase.cod)}</span><small>Con la cámara se abre solo. También pueden entrar en «Las de mi clase», elegir ${esc(deQuienPeg(duenoPeg()) === yo().id ? yo().nombre : nombreProfe(deQuienPeg(duenoPeg())))} y escribir el código. Dáselo solo a la clase y a sus familias: quien lo tenga ve los nombres y las pegatinas.</small><span class="enlace-copiar"><input readonly value="${esc(url)}" aria-label="Enlace"><button class="boton" type="button" id="copiar-clase">📋 Copiar</button></span>` });
   let cambiar = false;
   document.getElementById('copiar-clase').onclick = async (e) => { const $i = e.currentTarget.previousElementSibling; try { await navigator.clipboard.writeText(url); } catch { $i.select(); document.execCommand('copy'); } toast('📋 Enlace copiado.'); };
   document.getElementById('dlg-cancel').addEventListener('click', () => { cambiar = true; }, { once: true });

@@ -263,6 +263,8 @@ const Nube = (() => {
       if (!r.ok) throw new NubeError(`No se pudo cargar ${path}.`, r.status);
       return r.json();
     },
+    // Un JSON de la web tal y como está ahora en GitHub (para el profe)
+    async webJson(path, vacio = {}) { return readJson(await snapshot(true), path, structuredClone(vacio)); },
     // Lo más reciente (para el profe, sin esperar a GitHub Pages)
     async fresco() {
       const snap = await snapshot(true);
