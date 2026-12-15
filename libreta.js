@@ -138,14 +138,14 @@ function arbolParaTodos(d) {
   for (const l of d.l) for (const [id, v] of Object.entries(comun)) if (!l.peg[id]) l.peg[id] = { ...v };
   return d;
 }
-const claveResp = (id, de) => (de === duenoPeg() ? id : `${id}@${de}`); // respuesta a una carta que recogió otro profe
 const conCola = (base, cola) => {
   const d = structuredClone(valen(base) || LIB_CLASE());
   for (const x of cola) {
     if (x.clase) { d.clase = { ...d.clase, ...x.clase }; continue; }
-    if (x.deseo) { if (!(d.deseos ||= []).some((w) => w.id === x.deseo.id)) d.deseos.push({ ...x.deseo, r: {} }); continue; } // buzón de los deseos (deseos.js)
+    if (x.deseo) { if (!(d.deseos ||= []).some((w) => w.id === x.deseo.id)) d.deseos.push({ ...x.deseo }); continue; } // buzón de los deseos (deseos.js)
     if (x.quitarDeseo) { d.deseos = (d.deseos || []).filter((w) => w.id !== x.quitarDeseo); continue; }
-    if (x.resp) { const w = (d.deseos || []).find((y) => y.id === x.resp), r = w ? (w.r ||= {}) : (d.resp ||= {}), k = w ? x.de : claveResp(x.resp, x.de); if (x.v) r[k] = x.v; else delete r[k]; continue; }
+    if (x.verDeseo) { const w = (d.deseos || []).find((y) => y.id === x.verDeseo && y.para === 'todos'); if (w) w.ver = x.v ? 1 : 0; continue; }
+    if (x.resp) continue; // versión antigua: los profes ya no contestan desde la web
     if (x.quitar) { d.l = d.l.filter((y) => y.id !== x.en); continue; }
     if (x.repasar) continue; // solo para guardar lo que añade arbolParaTodos
     if (x.peg && delArbol(x.peg)) { for (const y of d.l) if (!x.v || !y.peg[x.peg]) aplicar(y, x); continue; }
@@ -429,7 +429,7 @@ async function publicarClase() {
     const ult = valen(await run(() => Nube.sala.json(rutaPegProfe(), { l: [] })));
     if (!Nube.isAdmin() || claveProfe() !== clave) { pubYendo = false; return; }
     if (ult?.clase?.cod && JSON.stringify(locProfe().d) === JSON.stringify(d)) { d = ult; pref.set(clave, { ...locProfe(), d }); }
-    const f = await cifrarClase({ l: d.l.map(({ id, nombre, dib, peg }) => ({ id, nombre, dib, peg })), deseos: (d.deseos || []).filter((w) => w.f >= dsDesde() && Object.keys(w.r || {}).length) }, d.clase.cod);
+    const f = await cifrarClase({ l: d.l.map(({ id, nombre, dib, peg }) => ({ id, nombre, dib, peg })), deseos: (d.deseos || []).filter((w) => w.f >= dsDesde() && w.para === 'todos' && w.ver).map(({ id, de, para, t, e, f }) => ({ id, de, para, t, e, f })) }, d.clase.cod);
     await run(() => Nube.commit({ message: 'Pegatinas de la clase', json: { [rutaPegProfe()]: { fn: () => f, vacio: {} } } }));
     const ahora = pref.get(clave, {});
     if (JSON.stringify(ahora.d) === JSON.stringify(d)) pref.set(clave, { ...ahora, pend: false });
