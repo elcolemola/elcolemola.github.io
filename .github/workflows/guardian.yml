@@ -235,7 +235,7 @@ jobs:
               else if (ruta === "cartas.json") {
                 // Buzón grande de Navidad: lo publica cualquier profe. Solo cartas cortas, y del nombre una sola palabra
                 const l = leer(c, ruta, null)?.cartas;
-                if (estado === "D" || !Array.isArray(l) || l.length > 500 || l.some((x) => !x || Object.keys(x).some((k) => !["id", "de", "t", "e", "f"].includes(k)) || !/^[a-z0-9]{8}$/.test(x.id) || typeof x.t !== "string" || x.t.length > 220 || typeof x.de !== "string" || x.de.length > 24 || /\s/.test(x.de))) motivos.push("pone en el buzón algo que no es una carta");
+                if (estado === "D" || !Array.isArray(l) || l.length > 500 || l.some((x) => !x || Object.keys(x).some((k) => !["id", "de", "t", "e", "f", "v"].includes(k)) || !/^[a-z0-9]{8}$/.test(x.id) || typeof x.t !== "string" || x.t.length > 220 || typeof x.de !== "string" || x.de.length > 24 || /\s/.test(x.de))) motivos.push("pone en el buzón algo que no es una carta");
               }
               else if (ruta.startsWith("archivos/")) {
                 const [, cs, as] = ruta.split("/");
@@ -267,8 +267,8 @@ jobs:
           if (SECO) { console.log(JSON.stringify(salida, null, 2)); process.exit(0); }
           if (!malos.length) { await limpiaCartas(); if (avisos.length) await avisar("🔑 " + avisos[0], avisos.join("\n")); process.exit(0); }
 
-          // Buzón grande: quita las cartas que son mensajes de chat, las publique quien las publique, y deja las demás.
-          // El aviso es público: no dice ni quién ni qué.
+          // Buzón grande: oculta las cartas que parecen un chat y que ningún profe ha leído aún (al publicarlas tras leerlas llevan v: 1).
+          // No se pierden: la carta sigue en la sala de profes, tapada, hasta que uno la lea. El aviso es público: no dice ni quién ni qué.
           async function limpiaCartas() {
             git("config", "user.name", "Robot vigilante del cole");
             git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com");
@@ -276,15 +276,15 @@ jobs:
               git("fetch", "-q", "origin", "main");
               const d = leer("origin/main", "cartas.json", null);
               if (!Array.isArray(d?.cartas)) return;
-              const quedan = d.cartas.filter((x) => !esCharla(x)), n = d.cartas.length - quedan.length;
+              const quedan = d.cartas.filter((x) => x?.v === 1 || !esCharla(x)), n = d.cartas.length - quedan.length;
               if (!n) return;
               git("checkout", "-q", "-B", "limpio", "origin/main");
               fs.writeFileSync(path.join(REPO, "cartas.json"), JSON.stringify({ ...d, cartas: quedan }, null, 2) + "\n");
-              const t = `🛡️ ${n === 1 ? "Quitada una carta" : `Quitadas ${n} cartas`} del buzón grande`;
-              git("add", "cartas.json"); git("commit", "-q", "-m", `${t}\n\nEran mensajes de chat, no cartas.`);
+              const t = `🛡️ ${n === 1 ? "Ocultada una carta" : `Ocultadas ${n} cartas`} del buzón grande`;
+              git("add", "cartas.json"); git("commit", "-q", "-m", `${t}\n\nParecen mensajes de chat: esperan a que las lea un profe.`);
               if (!gitOk("push", "-q", "origin", "limpio:main")) continue;
               console.log(t);
-              await avisar(t, "El buzón de los deseos es para cartas. El robot ha quitado del buzón grande lo que parecía una conversación o llevaba teléfonos, usuarios o enlaces.");
+              await avisar(t, "El buzón de los deseos es para cartas. El robot ha ocultado lo que parecía una conversación o llevaba teléfonos, usuarios o enlaces. No se ha borrado: está en el buzón de los profes, en «Ocultas», y cualquiera de ellos puede leerlo y publicarlo.");
               try { await api("POST", "/pages/builds"); } catch { /* GitHub Pages se publica solo */ }
               return;
             }
