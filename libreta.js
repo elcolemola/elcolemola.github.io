@@ -142,8 +142,13 @@ async function darPegatina() { // solo el profe
 }
 
 // ---------- Dibujo de una pegatina ----------
+const FORMAS = ['bola', 'estrella', 'galleta', 'etiqueta', 'baston'];
+const formaDe = (p) => FORMAS[[...p.id].reduce((s, c) => s * 7 + c.charCodeAt(0), 3) % FORMAS.length];
+const esNavidadPeg = () => fiestaActiva()?.id === 'navidad';
 function dibPegatina(p, { falta = false, oro = false, giro = 0 } = {}) {
-  return `<span class="pegatina${falta ? ' falta' : ''}${oro ? ' oro' : ''}" style="--p:${p.c};--g:${giro}deg"><span>${p.e}</span></span>`;
+  const f = formaDe(p), nav = esNavidadPeg();
+  const adorno = !nav ? '' : f === 'galleta' || f === 'baston' ? '<i class="peg-nieve"></i>' : f === 'bola' || f === 'etiqueta' ? '<i class="peg-acebo"></i>' : '';
+  return `<span class="peg f-${f}${falta ? ' falta' : ''}${oro ? ' oro' : ''}" style="--p:${p.c};--g:${giro}deg"><span class="peg-fondo"></span>${f === 'bola' ? '<i class="peg-gancho"></i>' : ''}<span class="peg-dib">${p.e}</span>${adorno}<i class="peg-chispa"></i></span>`;
 }
 async function premio(p, oro = false) {
   confeti();
@@ -211,13 +216,13 @@ function paginaLibreta() {
   const hueco = (p, i) => { const t = l.peg[p.id]; return `<li><button type="button" data-peg="${p.id}" aria-label="${esc(p.n)}${t ? `, conseguida${t.oro ? ', dorada' : ''}` : ', sin conseguir'}">${dibPegatina(p, { falta: !t, oro: t?.oro, giro: ((i * 37) % 13) - 6 })}<small>${esc(p.n)}</small></button></li>`; };
   const hoja = (titulo, sub, ps) => `<section class="hoja"><h2>${titulo} <span>${ps.filter((p) => l.peg[p.id]).length} de ${ps.length}</span></h2><p>${sub}</p><ul>${ps.map(hueco).join('')}</ul></section>`;
   const arbol = typeof enNavidad === 'function' && enNavidad();
-  $app.innerHTML = `<div class="libreta-cab"><h1>📒 ${l.nombre ? `La libreta de ${esc(l.nombre)}` : 'Mi libreta de pegatinas'}</h1><p class="acciones">
+  $app.innerHTML = `<div class="libreta-cab"><h1>📒 ${l.nombre ? `La libreta de ${esc(l.nombre)}` : 'Mi libreta de pegatinas'}</h1>${esNavidadPeg() ? '<p class="pista">🎄 Edición de Navidad</p>' : ''}<p class="acciones">
       <button class="boton peque principal" type="button" data-lib="codigo">🔑 Tengo un código</button>
       <button class="boton peque" type="button" data-lib="nombre">✏️ ${l.nombre ? 'Cambiar el nombre' : 'Poner mi nombre'}</button>
       <button class="boton peque" type="button" data-lib="otra">📒 Cambiar de libreta</button>
       ${profe ? '<button class="boton peque principal" type="button" data-lib="dar">🏅 Dar una pegatina</button>' : ''}</p>
       ${profe ? '<p class="pista">Como profe también puedes tocar cualquier pegatina para ponerla o quitarla en este ordenador.</p>' : ''}</div>
-    <div class="libreta">${hoja('🏅 Las del profe', 'Te las da el profe con un código.', DEL_PROFE)}${hoja('🌟 Logros', 'Se pegan solas cuando consigues cada cosa en la web.', logrosVisibles())}${hoja('🎄 Los retos del árbol', `Cada luz encendida tiene un reto. Si aciertas a la primera, la pegatina sale dorada.${arbol ? ' <a href="#/" data-nv-arbol>Ir al árbol</a>' : ''}`, RETOS_ARBOL)}</div>
+    <div class="libreta${esNavidadPeg() ? ' navidad' : ''}">${hoja('🏅 Las del profe', 'Te las da el profe con un código.', DEL_PROFE)}${hoja('🌟 Logros', 'Se pegan solas cuando consigues cada cosa en la web.', logrosVisibles())}${hoja('🎄 Los retos del árbol', `Cada luz encendida tiene un reto. Si aciertas a la primera, la pegatina sale dorada.${arbol ? ' <a href="#/" data-nv-arbol>Ir al árbol</a>' : ''}`, RETOS_ARBOL)}</div>
     <p class="pista libreta-pie">La libreta se guarda en este dispositivo y en este navegador.</p>`;
   $app.querySelectorAll('[data-lib]').forEach((b) => (b.onclick = { codigo: pedirCodigo, nombre: ponerNombre, otra: otraLibreta, dar: darPegatina }[b.dataset.lib]));
   $app.querySelectorAll('[data-peg]').forEach((b) => (b.onclick = () => verPegatina(pegatina(b.dataset.peg))));
