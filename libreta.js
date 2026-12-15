@@ -335,9 +335,9 @@ function paginaLibreta() {
 async function verPegatina(p, de = null) { // «de»: la libreta de un alumno, solo para mirar
   const t = (de || libreta()).peg[p.id];
   if (!de && Nube.isAdmin()) {
-    const r = await dialogo({ title: `${p.e} ${p.n}`, html: `${dibPegatina(p, { falta: !t, oro: t?.oro })}<span>${t ? '¿Quitarla de esta libreta?' : `¿Ponerla en la libreta de ${esc(libreta().nombre || 'la clase')}?`}</span>`, ok: t ? 'Quitar' : 'Poner', danger: !!t });
+    const r = await dialogo({ title: `${p.e} ${p.n}`, html: `${dibPegatina(p, { falta: !t, oro: t?.oro })}<span>${t ? '¿Quitarla de esta libreta?' : `¿Ponerla en la libreta de ${esc(libreta().nombre || 'la clase')}?`}</span>`, ok: t ? 'Quitar' : 'Poner', danger: !!t, check: libretasProfe().l.length > 1 ? (t ? 'Quitarla de todas mis libretas' : 'Ponerla en todas mis libretas') : '' });
     if (!r) return;
-    if (t) cambiarLibreta({ peg: p.id, v: null }); else ganar(p.id);
+    if (r.check) { const n = enTodas([p.id], !t); toast(`${p.e} «${p.n}»: ${t ? 'quitada de' : 'puesta en'} ${n === 1 ? 'una libreta' : `${n} libretas`}.`); } else if (t) cambiarLibreta({ peg: p.id, v: null }); else ganar(p.id);
     return refrescarLibreta();
   }
   const va = !de && !t && p.va ? Math.min(p.meta, p.va()) : 0;
@@ -405,6 +405,23 @@ async function quitarLibreta() {
   pref.set(claveProfe(), { ...locProfe(), sel: 'clase' });
   location.hash = '#/clase';
 }
+// Pegatinas comunes: las mismas en todas las libretas del profe (la de toda la clase también)
+function enTodas(ids, poner) {
+  const xs = libretasProfe().l.flatMap((l) => ids.filter((id) => !!l.peg[id] !== poner).map((id) => ({ en: l.id, peg: id, v: poner ? { f: diaFiesta() } : null })));
+  if (xs.length) apuntarProfe(...xs);
+  return new Set(xs.map((x) => x.en)).size;
+}
+async function pegatinasComunes() {
+  const total = libretasProfe().l.length;
+  const r = await dialogo({ title: '🌟 Pegatinas para todas las libretas', ok: 'Hecho', ancho: true, html: `Marca las que quieras: salen en tus ${total} libretas. Quien ya la tenga se queda como está.`,
+    fields: [{ name: 'q', label: '¿Qué quieres hacer?', type: 'select', options: [['poner', 'Ponerlas en todas las libretas'], ['quitar', 'Quitarlas de todas las libretas']] }, { name: 'p', label: 'Pegatinas', type: 'checks', options: [...DEL_PROFE, ...LOGROS, ...RETOS_ARBOL].map((p) => [p.id, `${p.e} ${p.n}`]) }],
+    validate: (v) => (v.p.length ? '' : 'Marca al menos una pegatina.') });
+  if (!r) return;
+  const poner = r.q === 'poner', n = enTodas(r.p, poner), que = r.p.length === 1 ? `«${pegatina(r.p[0]).n}»` : `${r.p.length} pegatinas`;
+  if (!n) return toast(poner ? 'Ya las tenían todas.' : 'No las tenía nadie.');
+  refrescarLibreta(); if (poner) confeti();
+  toast(poner ? `🌟 ${que} en ${n === 1 ? 'una libreta' : `${n} libretas`}.` : `${que}: fuera de ${n === 1 ? 'una libreta' : `${n} libretas`}.`);
+}
 async function darVarias() {
   const d = libretasProfe(), al = d.l.filter((l) => l.id !== 'clase');
   const r = await dialogo({ title: '🏅 Dar una pegatina', ok: 'Dar', ancho: true, check: 'A todos los alumnos',
@@ -453,11 +470,11 @@ function paginaClase(que = '') {
   marco({ titulo: 'Las libretas de mi clase', color: '#f7c531' });
   migas([['Libretas de mi clase']]);
   $app.innerHTML = `<div class="libreta-cab"><h1>🏅 Las libretas de mi clase</h1><p class="acciones">
-      ${hay ? '<button class="boton principal" type="button" data-cl="dar">🏅 Dar una pegatina</button><button class="boton" type="button" data-cl="codigo">🔑 Que lo vea la clase</button>' : ''}
+      ${hay ? '<button class="boton principal" type="button" data-cl="dar">🏅 Dar una pegatina</button><button class="boton" type="button" data-cl="todas">🌟 Para todas las libretas</button><button class="boton" type="button" data-cl="codigo">🔑 Que lo vea la clase</button>' : ''}
       <button class="boton${hay ? '' : ' principal'}" type="button" data-cl="crear">${hay ? '➕ Añadir alumnos' : '🧑‍🤝‍🧑 Crear las libretas de mi clase'}</button></p>
       <p class="pista">${hay ? 'Toca una libreta para abrirla y ponerle pegatinas.' : 'Escribe los nombres de tus alumnos y cada uno tendrá la suya. Se guardan con tu usuario.'}</p><p class="pista" id="lib-estado" role="status"></p></div>
     ${hay ? sumaPegs(d.l) : ''}${tablero(d.l, false)}`;
-  $app.querySelectorAll('[data-cl]').forEach((b) => (b.onclick = { dar: darVarias, codigo: ensenarCodigo, crear: crearClase }[b.dataset.cl]));
+  $app.querySelectorAll('[data-cl]').forEach((b) => (b.onclick = { dar: darVarias, todas: pegatinasComunes, codigo: ensenarCodigo, crear: crearClase }[b.dataset.cl]));
   $app.querySelectorAll('[data-lib-id]').forEach((a) => a.addEventListener('click', () => pref.set(claveProfe(), { ...locProfe(), sel: a.dataset.libId })));
   ponEstado(pegEstado); leerPegProfe();
   if (paginaPintada === 'clase') scrollTo(0, lado);
