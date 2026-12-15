@@ -21,7 +21,7 @@ function dsMias() {
   const mio = yo().id, d = libretasProfe(), l = (d.deseos || []).filter(dsVale).map((w) => ({ ...w, casa: true, r: w.r || {} }));
   for (const [quien, o] of Object.entries(DS.otros)) for (const w of (o?.deseos || []).filter(dsVale)) {
     if ((w.para !== mio && w.para !== '*') || l.some((x) => x.id === w.id)) continue;
-    const r = { ...w.r }; delete r[mio]; if (d.resp?.[w.id]) r[mio] = d.resp[w.id];
+    const r = { ...w.r }; delete r[mio]; if (d.resp?.[claveResp(w.id, mio)]) r[mio] = d.resp[claveResp(w.id, mio)];
     l.push({ ...w, r, de2: quien });
   }
   return l.sort((a, b) => b.f.localeCompare(a.f));
@@ -32,9 +32,10 @@ const dsPendientes = () => dsMias().filter(dsMeToca).length;
 async function dsLeer(ya = false) {
   if (!Nube.isAdmin() || ensayo || DS.yendo || (!ya && Date.now() - DS.hora < 120000)) return;
   DS.yendo = true;
-  const clave = claveProfe(), mio = yo().id;
+  const clave = claveProfe();
   try {
-    await leerPegProfe();
+    await leerPegProfe(); await saberDueno();
+    const mio = duenoPeg(); // el archivo que uso (puede ser el de otro profe, si comparto las libretas)
     const ids = (await dsProfes()).map((p) => p.id);
     const r = await run(() => Nube.sala.varios(Object.fromEntries([...new Set([mio, ...ids])].map((id) => [`pegatinas/${id}.json`, {}]))));
     if (!Nube.isAdmin() || claveProfe() !== clave) return;
@@ -42,9 +43,9 @@ async function dsLeer(ya = false) {
     const propio = valen(r[`pegatinas/${mio}.json`]);
     if (propio && !pegEnviando) pref.set(clave, { ...locProfe(), d: propio });
     const ops = [];
-    for (const w of (libretasProfe().deseos || []).filter(dsVale)) for (const [id, o] of Object.entries(DS.otros)) {
-      const v = o?.resp?.[w.id] || null, a = w.r?.[id] || null;
-      if (v?.t !== a?.t) ops.push({ resp: w.id, de: id, v: v && { t: v.t, f: v.f, n: v.n } });
+    for (const w of (libretasProfe().deseos || []).filter(dsVale)) for (const [id, o] of Object.entries(DS.otros)) for (const [k, v] of Object.entries(o?.resp || {})) {
+      const [carta, quien = id] = k.split('@');
+      if (carta === w.id && v?.t && v.t !== w.r?.[quien]?.t) ops.push({ resp: w.id, de: quien, v: { t: v.t, f: v.f, n: v.n } });
     }
     if (ops.length) apuntarProfe(...ops);
     DS.hora = Date.now();
