@@ -50,8 +50,9 @@ async function dsMandar(w) {
 // Cartas que ve este profe: las que son para él, para todos los profes o para todos, las haya recogido quien las haya recogido
 function dsMias() {
   const mio = yo().id, l = [];
-  for (const [d, casa] of [[libretasProfe(), true], ...Object.values(DS.otros).map((o) => [o, false]), [{ deseos: DS.sueltas }, false]]) for (const w of (d?.deseos || []).filter(dsVale)) {
-    if ([mio, '*', 'todos'].includes(w.para) && !l.some((x) => x.id === w.id)) l.push({ ...w, casa });
+  // en: en qué archivo está · casa: puedo quitarla
+  for (const [g, d] of [[duenoPeg(), libretasProfe()], ...Object.entries(DS.otros), ['', { deseos: DS.sueltas }]]) for (const w of (d?.deseos || []).filter(dsVale)) {
+    if ([mio, '*', 'todos'].includes(w.para) && !l.some((x) => x.id === w.id)) l.push({ ...w, en: g, casa: !!g && puedoPeg(g, d) });
   }
   return l.sort((a, b) => b.f.localeCompare(a.f));
 }
@@ -63,15 +64,13 @@ async function dsLeer(ya = false) {
   DS.yendo = true;
   const clave = claveProfe();
   try {
-    await leerPegProfe(); await saberDueno();
-    const mio = duenoPeg(); // el archivo que uso (puede ser el de otro profe, si comparto las libretas)
-    const ids = (await dsProfes()).map((p) => p.id);
-    const r = await run(() => Nube.sala.varios(Object.fromEntries([...new Set([mio, ...ids])].map((id) => [`pegatinas/${id}.json`, {}]).concat([['buzon.json', {}]]))));
-    if (!Nube.isAdmin() || claveProfe() !== clave) return;
-    DS.otros = Object.fromEntries(ids.filter((id) => id !== mio).map((id) => [id, r[`pegatinas/${id}.json`]]));
-    const propio = valen(r[`pegatinas/${mio}.json`]);
+    await leerPegProfe(); await dsProfes();
+    const todos = await leerGrupos(), buz = await run(() => Nube.sala.json('buzon.json', {}));
+    if (!todos || !Nube.isAdmin() || claveProfe() !== clave) return;
+    const mio = duenoPeg(), propio = valen(todos[mio]); // el grupo que tengo abierto (puede ser de otro profe que lo comparte)
+    DS.otros = Object.fromEntries(Object.entries(todos).filter(([g]) => g !== mio));
     if (propio && !pegEnviando) pref.set(clave, { ...locProfe(), d: propio });
-    DS.buz = r['buzon.json'];
+    DS.buz = buz;
     await dsRecoger();
     if (!Nube.isAdmin() || claveProfe() !== clave) return;
     DS.hora = Date.now();
@@ -96,12 +95,20 @@ async function dsRecoger() {
   const rsa = await crypto.subtle.importKey('jwk', DS.buz.priv, DS_RSA, false, ['decrypt']), nuevas = [];
   for (const x of l) { const w = await dsAbreSobre(x.t, rsa); if (w) { DS.num[w.id] = x.n; nuevas.push(w); } }
   const hay = new Set([libretasProfe(), ...Object.values(DS.otros)].flatMap((o) => (o?.deseos || []).map((w) => w.id)));
-  // Las que son para todos las recoge un profe de esa clase, que es quien puede enseñárselas; los demás las ven igualmente
-  const ajena = (w) => w.para === 'todos' && w.c && w.c !== duenoPeg() && DS.profes.some((p) => p.id === w.c);
-  DS.sueltas = nuevas.filter((w) => !hay.has(w.id) && ajena(w));
-  const ops = nuevas.filter((w) => !hay.has(w.id) && !ajena(w)).map((w) => ({ deseo: w }));
+  // Las que son para todos se guardan en las libretas de la clase de quien escribe, que es donde las ven los alumnos. Solo
+  // puede hacerlo un profe de esa clase; los demás las ven igualmente
+  const ops = [], fuera = {};
+  for (const w of nuevas.filter((x) => !hay.has(x.id))) {
+    const g = w.para === 'todos' && w.c !== duenoPeg() && DS.otros[w.c] ? w.c : '';
+    if (!g) ops.push({ deseo: w }); else if (puedoPeg(g, DS.otros[g])) (fuera[g] ||= []).push({ deseo: w }); else DS.sueltas.push(w);
+  }
+  for (const [g, xs] of Object.entries(fuera)) try { await dsGuardarEn(g, xs); } catch { DS.sueltas.push(...xs.map((x) => x.deseo)); }
   if (ops.length) apuntarProfe(...ops);
   dsVaciar();
+}
+async function dsGuardarEn(g, xs) { // en un grupo que no es el que tengo abierto
+  const d = DS.otros[g] = await run(() => guardarGrupo(g, xs));
+  if (d.clase?.cod) try { await sacarClase({ [g]: d }, DS.buz); } catch { /* lo publicará quien lo abra */ }
 }
 async function dsVaciar(veces = 0) {
   const k = DS.buz?.k, t = Nube.isAdmin() ? locProfe() : null; if (!k || !t) return;
@@ -126,7 +133,7 @@ const dsTarjeta = (w, pie = '') => `<li class="ds-carta" data-carta="${esc(w.id)
 
 // ---------- Escribir ----------
 function dsFormulario({ clase = false } = {}) {
-  const al = clase ? libretasProfe().l.filter((l) => l.id !== 'clase') : [], suyo = Nube.isAdmin() ? yo().id : pref.get('clase-ver', null)?.id;
+  const al = clase ? libretasProfe().l.filter((l) => l.id !== 'clase') : [], suyo = Nube.isAdmin() ? yo().id : deQuienPeg(pref.get('clase-ver', null)?.id || '');
   return `<form class="ds-form"><div class="ds-dos"><label>Me llamo<input name="de" maxlength="24" autocomplete="off" placeholder="Tu nombre, sin apellidos"${al.length ? ' list="ds-nombres"' : ''} required></label>
       <label>Para<select name="para"><option value="todos">Todos: mi clase y los profes</option><option value="*"${suyo ? '' : ' selected'}>Todos los profes</option>${DS.profes.map((p) => `<option value="${esc(p.id)}"${p.id === suyo ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label></div>
     ${al.length ? `<datalist id="ds-nombres">${al.map((l) => `<option value="${esc(l.nombre)}">`).join('')}</datalist>` : ''}
@@ -201,9 +208,8 @@ async function dsActivar() {
     // Si ya había clave, se mantiene: con ella están cerradas las cartas que falten por recoger
     DS.buz = await run(() => Nube.sala.cambiarJson('buzon.json', {}, (b) => ({ ...b, k: corta, f: diaFiesta(), ...(b.priv ? {} : { priv: nuevo, pub: nuevo.n }) }), 'Buzón de los deseos activado'));
     // Las clases ya publicadas tienen que llevar la llave nueva
-    const ids = (await dsProfes()).map((p) => p.id), s = await run(() => Nube.sala.varios(Object.fromEntries(ids.map((id) => [`pegatinas/${id}.json`, {}])))), json = {};
-    for (const [ruta, d] of Object.entries(s)) if (valen(d)?.clase?.cod) { const f = await paqueteClase(d, DS.buz); json[ruta] = { fn: () => f, vacio: {} }; }
-    if (Object.keys(json).length) await run(() => Nube.commit({ message: 'Pegatinas de la clase', json }));
+    const gs = Object.fromEntries(Object.entries((await leerGrupos()) || {}).filter(([, d]) => valen(d)?.clase?.cod));
+    if (Object.keys(gs).length) await sacarClase(gs, DS.buz);
     DS.fallo = false;
     toast('📮 Buzón activado. En un par de minutos, las cartas llegarán solas.');
   } catch (e) { return toast(e.message, true); }
@@ -212,7 +218,9 @@ async function dsActivar() {
 async function dsQuitar(w) {
   if (!(await dialogo({ title: `🗑️ Quitar la carta de ${w.de}`, html: 'Se borra la carta. No se puede deshacer.', ok: 'Quitar', danger: true }))) return;
   const n = DS.num[w.id]; if (n) { delete DS.num[w.id]; Nube.buzon.cerrar(DS_PAT + DS.buz.k, n).catch(() => {}); }
-  apuntarProfe({ quitarDeseo: w.id }); paginaDeseos();
+  if (w.en === duenoPeg()) apuntarProfe({ quitarDeseo: w.id });
+  else try { toast('🗑️ Quitando la carta…'); await dsGuardarEn(w.en, [{ quitarDeseo: w.id }]); } catch (e) { return toast(e.message, true); }
+  paginaDeseos();
 }
 
 // ---------- Página #/deseos ----------

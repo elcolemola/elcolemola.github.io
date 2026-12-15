@@ -370,6 +370,13 @@ const Nube = (() => {
         await Promise.all(Object.entries(rutas).map(async ([p, v]) => { r[p] = await readJson(snap, p, structuredClone(v)); }));
         return r;
       },
+      // Todos los JSON de una carpeta: { ruta: datos }
+      async carpeta(dir) {
+        await asegurarSala();
+        const snap = await snapshot(true, C.sala), r = {};
+        await Promise.all([...snap.tree.keys()].filter((p) => p.startsWith(dir) && p.endsWith('.json')).map(async (p) => { r[p] = await readJson(snap, p, {}); }));
+        return r;
+      },
       // Cambia un JSON de la sala partiendo SIEMPRE de lo último guardado (si dos profes guardan a la vez, no se pisan)
       async cambiarJson(path, vacio, fn, message) {
         await asegurarSala();

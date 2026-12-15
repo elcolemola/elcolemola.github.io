@@ -137,6 +137,14 @@ jobs:
             return mal;
           }
 
+          // Libretas de pegatinas: pegatinas/<id>.json y, si un profe tiene más de un grupo, pegatinas/<id>-2.json … -9.json.
+          // Las cambia su dueño y los profes con los que las comparte («con»: lista de ids). Solo el dueño decide con quién, y solo él las borra.
+          const deQuien = (ruta) => (ruta.match(/^pegatinas\/([A-Za-z0-9_]+?)(?:-[2-9])?\.json$/) || [])[1] || "";
+          function puedePegatinas(ruta, id, estado, antes, despues) {
+            if (deQuien(ruta) === id) return true;
+            return estado === "M" && Array.isArray(antes?.con) && antes.con.includes(id) && igual(antes.con, despues?.con);
+          }
+
           // Revisa un commit. Devuelve { ok, quien, motivos[], aviso }
           function revisa(c) {
             const padres = git("rev-list", "--parents", "-n", "1", c).split(" ").slice(1);
@@ -183,10 +191,10 @@ jobs:
               else if (ruta === "info.json") motivos.push(...revisaTablon("info.json", leer(padre, ruta, { info: [] }).info || [], leer(c, ruta, { info: [] }).info || [], id, permisos));
               else if (ruta === "llave.json") motivos.push(...revisaLlave(llaveA, llaveD, id, registro));
               else if (ruta.startsWith("pegatinas/")) {
-                // Libretas de la clase: cada profe la suya, y siempre cifrada (llevan nombres de niños)
+                // Siempre cifradas (llevan nombres de niños)
                 const p = leer(c, ruta, null);
-                if (ruta !== `pegatinas/${id}.json`) motivos.push(`toca las pegatinas de la clase de otro profe (${ruta})`);
-                else if (estado !== "D" && (!p || Object.keys(p).some((k) => !["v", "iter", "salt", "iv", "data"].includes(k)) || !/^[A-Za-z0-9+/=]+$/.test(String(p.data)) || String(p.data).length > 600000)) motivos.push("publica las pegatinas de la clase sin cifrar");
+                if (!puedePegatinas(ruta, id, estado, leer(padre, ruta, null), p)) motivos.push(`toca las pegatinas de la clase de otro profe (${ruta})`);
+                else if (estado !== "D" && (!p || Object.keys(p).some((k) => !["v", "iter", "salt", "iv", "data", "con"].includes(k)) || (p.con !== undefined && !(Array.isArray(p.con) && p.con.length < 60 && p.con.every((x) => /^[A-Za-z0-9_]{1,40}$/.test(x)))) || !/^[A-Za-z0-9+/=]+$/.test(String(p.data)) || String(p.data).length > 600000)) motivos.push("publica las pegatinas de la clase sin cifrar");
               }
               else if (ruta.startsWith("archivos/")) {
                 const [, cs, as] = ruta.split("/");

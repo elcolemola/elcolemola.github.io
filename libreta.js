@@ -115,19 +115,44 @@ function ganar(id, oro = false) { // true si es nueva
 // Se guardan en pegatinas/<id del profe>.json. En el dispositivo queda una copia (d) y los cambios sin enviar (cola),
 // que se aplican sobre lo último guardado: así valen a la vez la pizarra de clase y el ordenador de casa.
 const claveProfe = () => `pegatinas-${yo()?.id || 'x'}`;
-// El profe principal puede usar las libretas de otro profe («usa», guardado en su propio archivo de la sala): los dos trabajan
-// sobre el mismo archivo. Solo él, porque el robot vigilante no deja a los demás tocar el archivo de otro.
+// Cada profe puede tener varios grupos de libretas: pegatinas/<id>.json, <id>-2.json… hasta <id>-9.json. Los comparte con quien
+// quiera («con»: ids de profes) y entonces todos trabajan sobre el mismo archivo. El robot vigilante solo deja escribir en un
+// grupo a su dueño, a los profes de «con» y al profe principal. «usa» es el grupo que este profe tiene abierto.
 const duenoPeg = () => locProfe().usa || yo()?.id || 'x';
-const rutaPegProfe = () => `pegatinas/${duenoPeg()}.json`;
-let duenoSabido = '';
-async function saberDueno() {
-  const clave = claveProfe();
-  if (!esJefe() || duenoSabido === clave) return;
-  const { usa = '', usaNombre = '' } = await run(() => Nube.sala.json(`pegatinas/${yo().id}.json`, {}));
-  if (claveProfe() !== clave) return;
-  if (usa !== (locProfe().usa || '')) pref.set(clave, { ...locProfe(), usa, usaNombre, d: null });
-  duenoSabido = clave;
+const rutaPeg = (g) => `pegatinas/${g}.json`, rutaPegProfe = () => rutaPeg(duenoPeg());
+const deQuienPeg = (g) => g.replace(/-[2-9]$/, '');
+const puedoPeg = (g, d) => esJefe() || deQuienPeg(g) === yo()?.id || !!d?.con?.includes(yo()?.id);
+const alumnosPeg = (d) => (d?.l || []).filter((l) => l.id !== 'clase').length;
+let GRUPOS = { clave: '', todos: {}, profes: [] };
+const nombreProfe = (id) => GRUPOS.profes.find((p) => p.id === id)?.nombre || 'otro profe';
+const nombreGrupo = (g, d) => d?.nombre || (deQuienPeg(g) === yo()?.id ? (g === yo().id ? 'Mis libretas' : `Mis libretas ${g.slice(-1)}`) : `Las de ${nombreProfe(deQuienPeg(g))}`);
+// Los grupos que puedo abrir: los míos y los que comparten conmigo (el profe principal, todos)
+function misGrupos() {
+  const r = Object.entries(GRUPOS.clave === claveProfe() ? GRUPOS.todos : {}).filter(([g, d]) => valen(d) && puedoPeg(g, d) && (deQuienPeg(g) === yo().id ? g !== yo().id || alumnosPeg(d) : alumnosPeg(d)));
+  const hoy = duenoPeg(); if (!r.some(([g]) => g === hoy)) r.push([hoy, null]);
+  return r.map(([g, d]) => [g, g === hoy ? libretasProfe() : d]).sort((a, b) => (deQuienPeg(b[0]) === yo().id) - (deQuienPeg(a[0]) === yo().id) || a[0].localeCompare(b[0]));
 }
+// Lee todos los grupos de la sala y decide cuál usa este profe
+async function leerGrupos() {
+  const clave = claveProfe(), mio = yo().id, [r, profes] = await Promise.all([run(() => Nube.sala.carpeta('pegatinas/')), Nube.profes().catch(() => GRUPOS.profes)]);
+  if (!Nube.isAdmin() || claveProfe() !== clave) return null;
+  const todos = Object.fromEntries(Object.entries(r).map(([p, d]) => [p.slice(10, -5), d]).filter(([g]) => /^[A-Za-z0-9_]+(-[2-9])?$/.test(g)));
+  GRUPOS = { clave, todos, profes };
+  const t = locProfe(); let usa = t.usa;
+  if (usa && usa !== mio && deQuienPeg(usa) !== mio && !puedoPeg(usa, todos[usa])) { // ya no lo comparten conmigo
+    usa = ''; toast('Esas libretas ya no se comparten contigo.', true);
+    pref.set(clave, { usa }); ponEstado('');
+  }
+  if (usa && !todos[usa] && (!t.cola.length || deQuienPeg(usa) !== mio)) { usa = ''; pref.set(clave, {}); } // se han borrado
+  // Si no tiene libretas propias y alguien las comparte con él, se abren esas sin que tenga que hacer nada
+  if (!usa && !t.cola.length && !alumnosPeg(todos[mio]) && !locProfe().cola.length) {
+    const con = Object.entries(todos).filter(([, d]) => valen(d) && alumnosPeg(d)), ya = todos[mio]?.usa;
+    usa = (con.find(([g, d]) => g === ya && puedoPeg(g, d)) || con.find(([, d]) => d.con?.includes(mio)) || (esJefe() && con[0]) || [])[0];
+    if (usa) pref.set(clave, { ...locProfe(), usa, d: null, sel: 'clase' });
+  }
+  return todos;
+}
+async function saberDueno() { if (GRUPOS.clave !== claveProfe()) await leerGrupos(); }
 const LIB_CLASE = () => ({ l: [{ id: 'clase', nombre: 'mi clase', peg: {} }] });
 // El árbol se hace en clase entre todos: en las libretas del profe, sus pegatinas están siempre en todas (también en las
 // de los alumnos que se añadan después)
@@ -141,6 +166,8 @@ function arbolParaTodos(d) {
 const conCola = (base, cola) => {
   const d = structuredClone(valen(base) || LIB_CLASE());
   for (const x of cola) {
+    if (x.con) { d.con = x.con; continue; }
+    if (x.grupo !== undefined) { d.nombre = x.grupo; continue; }
     if (x.clase) { d.clase = { ...d.clase, ...x.clase }; continue; }
     if (x.deseo) { if (!(d.deseos ||= []).some((w) => w.id === x.deseo.id)) d.deseos.push({ ...x.deseo }); continue; } // buzón de los deseos (deseos.js)
     if (x.quitarDeseo) { d.deseos = (d.deseos || []).filter((w) => w.id !== x.quitarDeseo); continue; }
@@ -172,21 +199,27 @@ function apuntarProfe(...xs) {
 }
 async function enviarPegProfe() {
   if (!Nube.isAdmin() || pegEnviando) return;
-  const clave = claveProfe(), { cola } = locProfe();
-  if (!cola.length) return;
+  const clave = claveProfe();
+  if (!locProfe().cola.length) return;
   pegEnviando = true;
   try { await saberDueno(); } catch (e) { pegEnviando = false; return ponEstado('mal', e.message); }
+  const { cola } = locProfe(), g = duenoPeg();
   const hechas = new Set(cola.map((x) => x.k));
   let bien = false;
   try {
-    const d = await run(() => Nube.sala.cambiarJson(rutaPegProfe(), { l: [] }, (b) => conCola(b, cola), 'Libreta de pegatinas'));
+    const d = await run(() => guardarGrupo(g, cola));
     const t = { cola: [], ...pref.get(clave, {}) };
     pref.set(clave, { ...t, d, cola: t.cola.filter((x) => !hechas.has(x.k)), pend: !!d.clase?.cod });
-    bien = true; pegVeces++; ponEstado('ok'); tocaPublicar();
+    bien = true; pegVeces++; GRUPOS.todos[g] = d; ponEstado('ok'); tocaPublicar();
   } catch (e) { ponEstado('mal', e.message); }
   pegEnviando = false;
   if (bien && Nube.isAdmin() && claveProfe() === clave && locProfe().cola.length) { ponEstado('guardando'); enviarPegProfe(); }
 }
+// Guarda cambios en un grupo, partiendo de lo último que haya en la sala
+const guardarGrupo = (g, cola) => Nube.sala.cambiarJson(rutaPeg(g), { l: [] }, (b) => {
+  if (!puedoPeg(g, b)) throw new Error('Estas libretas ya no se comparten contigo.');
+  return conCola(b, cola);
+}, 'Libreta de pegatinas');
 // Al entrar en la libreta se lee lo último que haya en la web
 async function leerPegProfe() {
   if (!Nube.isAdmin()) return;
@@ -195,9 +228,9 @@ async function leerPegProfe() {
   if (pegLeida !== clave) ponEstado('leyendo');
   pegLeida = clave; pegHora = Date.now();
   try {
-    await saberDueno();
-    const veces = pegVeces, d = await run(() => Nube.sala.json(rutaPegProfe(), { l: [] }));
-    if (!Nube.isAdmin() || claveProfe() !== clave) return;
+    const veces = pegVeces, todos = await leerGrupos();
+    if (!todos || !Nube.isAdmin() || claveProfe() !== clave) return;
+    const d = todos[duenoPeg()];
     if (!pegEnviando && veces === pegVeces) pref.set(clave, { ...locProfe(), d: valen(d) }); // si se ha guardado algo mientras tanto, esto ya es viejo
     ponEstado(valen(d) ? 'ok' : '');
     if (valen(d) && !locProfe().cola.length && JSON.stringify(conCola(d, [])) !== JSON.stringify(d)) apuntarProfe({ repasar: 1 });
@@ -209,7 +242,7 @@ async function leerPegProfe() {
 // Al salir no quedan en el ordenador los nombres de las libretas (salvo que falte algo por enviar)
 function olvidarPegProfe() {
   if (yo() && !locProfe().cola.length) { if (locProfe().pend) pref.set(claveProfe(), { pend: true, usa: locProfe().usa }); else try { localStorage.removeItem('cole-' + claveProfe()); } catch { /* modo privado */ } }
-  clearTimeout(pubEspera); pegLeida = ''; pegEstado = ''; duenoSabido = '';
+  clearTimeout(pubEspera); pegLeida = ''; pegEstado = ''; GRUPOS = { clave: '', todos: {}, profes: [] };
   if (typeof DS !== 'undefined') { DS.otros = {}; DS.hora = 0; }
 }
 // Las pegatinas puestas en este ordenador antes de que hubiera libretas por usuario
@@ -420,6 +453,20 @@ function tocaPublicar(ms = 10000) { if (!locProfe().pend) return; clearTimeout(p
 // Lo que sale a la web, cifrado con el código: las libretas y, si está activado, con qué se echan cartas al buzón (deseos.js).
 // De las cartas solo salen las que son para todos; las demás no dejan la sala de profes.
 const paqueteClase = (d, buz) => cifrarClase({ l: d.l.map(({ id, nombre, dib, peg }) => ({ id, nombre, dib, peg })), deseos: (d.deseos || []).filter((w) => w.f >= dsDesde() && w.para === 'todos').map(({ id, de, para, t, e, f }) => ({ id, de, para, t, e, f })), ...(buz?.k ? { buzon: { k: buz.k, pub: buz.pub } } : {}) }, d.clase.cod);
+// Publica uno o varios grupos: { grupo: datos }
+async function sacarClase(gs, buz) {
+  const json = {};
+  for (const [g, d] of Object.entries(gs)) {
+    const f = await paqueteClase(d, buz), mando = esJefe() || deQuienPeg(g) === yo().id;
+    json[rutaPeg(g)] = { vacio: {}, fn: (a) => {
+      if (mando) return d.con?.length ? { ...f, con: d.con } : f;
+      // Un invitado no puede cambiar con quién se comparte: hasta que el dueño no lo haya publicado, se espera
+      if (!a.con?.includes(yo().id)) throw Object.assign(new Error('Falta que lo publique su dueño.'), { espera: true });
+      return { ...f, con: a.con };
+    } };
+  }
+  await run(() => Nube.commit({ message: 'Pegatinas de la clase', json }));
+}
 async function publicarClase() {
   if (!Nube.isAdmin()) return;
   const clave = claveProfe(), t = locProfe(); let d = t.d;
@@ -428,15 +475,14 @@ async function publicarClase() {
   pubYendo = true; ponEstado('publicando');
   try {
     // Se publica lo último de la sala: quizá el otro profe ha guardado algo hace un momento
-    const ruta = rutaPegProfe(), sala = await run(() => Nube.sala.varios({ [ruta]: { l: [] }, 'buzon.json': {} })), ult = valen(sala[ruta]);
+    const g = duenoPeg(), ruta = rutaPeg(g), sala = await run(() => Nube.sala.varios({ [ruta]: { l: [] }, 'buzon.json': {} })), ult = valen(sala[ruta]);
     if (!Nube.isAdmin() || claveProfe() !== clave) { pubYendo = false; return; }
     if (ult?.clase?.cod && JSON.stringify(locProfe().d) === JSON.stringify(d)) { d = ult; pref.set(clave, { ...locProfe(), d }); }
-    const f = await paqueteClase(d, sala['buzon.json']);
-    await run(() => Nube.commit({ message: 'Pegatinas de la clase', json: { [rutaPegProfe()]: { fn: () => f, vacio: {} } } }));
+    await sacarClase({ [g]: d }, sala['buzon.json']);
     const ahora = pref.get(clave, {});
     if (JSON.stringify(ahora.d) === JSON.stringify(d)) pref.set(clave, { ...ahora, pend: false });
     if (!locProfe().cola.length) ponEstado('publicada');
-  } catch (e) { ponEstado('nopub', e.message); }
+  } catch (e) { if (e.espera) { ponEstado('ok'); tocaPublicar(60000); } else ponEstado('nopub', e.message); }
   pubYendo = false;
 }
 
@@ -451,31 +497,61 @@ async function crearClase() {
   apuntarProfe(...(hay.clase?.cod ? [] : [{ clase: { cod: LETRAS_CLASE() } }]), ...nombres(r.n).map((nombre, i) => { const id = crypto.randomUUID().slice(0, 8); return { en: id, nueva: id, nombre, dib: DIBS_LIB[(desde + i) % DIBS_LIB.length] }; }));
   refrescarLibreta(); confeti();
 }
-async function compartirLibretas() {
-  const mia = `pegatinas/${yo().id}.json`, clave = claveProfe(), t = locProfe();
-  if (t.cola.length || pegEnviando) return toast('Espera un momento: se está guardando lo último.', true);
-  let usa = '', usaNombre = '';
-  if (t.usa) {
-    if (!(await dialogo({ title: '🤝 Dejar de compartir', html: 'Volverás a tener tus propias libretas. Las que compartíais se quedan como están.', ok: 'Dejar de compartir', danger: true }))) return;
-  } else {
-    let op;
-    try {
-      const ps = (await Nube.profes()).filter((p) => p.id !== yo().id), r = await run(() => Nube.sala.varios(Object.fromEntries(ps.map((p) => [`pegatinas/${p.id}.json`, {}]))));
-      op = ps.map((p) => [p.id, p.nombre, (r[`pegatinas/${p.id}.json`].l || []).filter((l) => l.id !== 'clase').length]).filter((x) => x[2]);
-    } catch (e) { return toast(e.message, true); }
-    if (!op.length) return toast('Ningún otro profe ha creado las libretas de su clase.', true);
-    const n = libretasProfe().l.length - 1;
-    const r = await dialogo({ title: '🤝 Compartir las libretas', ok: 'Compartir', html: `Usaréis las mismas libretas, cada uno con su usuario. Todo lo que haga uno, lo verá el otro.${n ? ` Las ${n} que tienes ahora se quedan guardadas aparte.` : ''}`,
-      fields: [{ name: 'id', label: '¿De qué profe?', type: 'select', options: op.map(([id, nombre, c]) => [id, `${nombre} (${c} ${c === 1 ? 'alumno' : 'alumnos'})`]) }] });
-    if (!r) return;
-    usa = r.id; usaNombre = op.find((x) => x[0] === r.id)[1];
+// ---------- Varios grupos de libretas y compartirlos ----------
+async function abrirGrupo(g) {
+  if (g === duenoPeg()) return true;
+  if (locProfe().cola.length || pegEnviando || pubYendo) { toast('Espera un momento: se está guardando lo último.', true); return false; }
+  if (locProfe().pend) { // antes de cambiar se publica lo que falte
+    clearTimeout(pubEspera); toast('⏳ Publicando lo último…'); await publicarClase();
+    if (pegEstado === 'nopub') { toast('No se ha podido publicar lo último. Prueba otra vez.', true); return false; }
   }
-  try { await run(() => Nube.sala.cambiarJson(mia, { l: [] }, (b) => ({ ...b, usa, usaNombre }), 'Libretas compartidas')); } catch (e) { return toast(e.message, true); }
   clearTimeout(pubEspera);
-  pref.set(clave, { usa, usaNombre }); duenoSabido = clave; pegLeida = '';
+  pref.set(claveProfe(), { usa: g, d: valen(GRUPOS.todos[g]) });
+  pegLeida = ''; pegEstado = '';
   if (typeof DS !== 'undefined') { DS.otros = {}; DS.hora = 0; }
-  toast(usa ? `🤝 Ya usas las libretas de ${usaNombre}.` : 'Ya no compartes las libretas.');
+  if (location.hash === '#/clase') paginaClase();
+  return true;
+}
+async function nuevoGrupo() {
+  try { if (!(await run(leerGrupos))) return; } catch (e) { return toast(e.message, true); }
+  const mio = yo().id, g = [mio, ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => `${mio}-${n}`)].find((x) => x !== duenoPeg() && !(x === mio ? alumnosPeg(GRUPOS.todos[x]) : valen(GRUPOS.todos[x])));
+  if (!g) return toast('Ya tienes 9 grupos de libretas. Borra uno para crear otro.', true);
+  const r = await dialogo({ title: '➕ Otras libretas', ok: 'Crear', html: 'Las que tienes ahora se quedan como están. Podrás pasar de unas a otras.', fields: [{ name: 'n', label: '¿De qué grupo son?', placeholder: 'Por ejemplo: 6.º B' }], validate: (v) => (v.n ? '' : 'Escribe un nombre.') });
+  if (!r || !(await abrirGrupo(g))) return;
+  apuntarProfe({ grupo: r.n.slice(0, 30) }, ...(libretasProfe().clase?.cod ? [] : [{ clase: { cod: LETRAS_CLASE() } }]));
+  paginaClase(); crearClase();
+}
+async function nombrarGrupo() {
+  const r = await dialogo({ title: '✏️ Nombre de las libretas', ok: 'Guardar', fields: [{ name: 'n', label: 'Nombre', value: libretasProfe().nombre || '', placeholder: 'Por ejemplo: 5.º A' }] });
+  if (r) { apuntarProfe({ grupo: r.n.slice(0, 30) }); paginaClase(); }
+}
+async function compartirLibretas() {
+  const g = duenoPeg(), d = libretasProfe(), suyo = deQuienPeg(g);
+  let ps; try { ps = (await Nube.profes()).filter((p) => p.id !== suyo); } catch (e) { return toast(e.message, true); }
+  if (!ps.length) return toast('Todavía no hay más profes en la web.', true);
+  const con = d.con || [];
+  const p = dialogo({ title: '🤝 Compartir estas libretas', ok: 'Guardar', html: 'Los profes que marques las verán y podrán cambiarlas, cada uno con su usuario. Todo lo que haga uno lo veréis los demás.',
+    fields: [{ name: 'c', label: '¿Con quién?', type: 'checks', options: ps.map((x) => [x.id, x.nombre]) }], validate: () => '' });
+  document.querySelectorAll('#dlg-fields [name=c]').forEach((x) => { x.checked = con.includes(x.value); });
+  const r = await p;
+  if (!r || (r.c.length === con.length && r.c.every((x) => con.includes(x)))) return;
+  apuntarProfe(...(d.clase?.cod ? [] : [{ clase: { cod: LETRAS_CLASE() } }]), { con: r.c });
+  toast(r.c.length ? `🤝 Compartidas con ${r.c.map((id) => ps.find((x) => x.id === id).nombre).join(', ')}.` : 'Ya no las compartes con nadie.');
   paginaClase();
+}
+async function borrarGrupo() {
+  const g = duenoPeg(), d = libretasProfe(), n = alumnosPeg(d);
+  if (locProfe().cola.length || pegEnviando || pubYendo) return toast('Espera un momento: se está guardando lo último.', true);
+  if (!(await dialogo({ title: `🗑️ Borrar «${nombreGrupo(g, d)}»`, html: `Se ${n === 1 ? 'borra 1 libreta' : `borran ${n} libretas`} con todas sus pegatinas, también para los profes con los que las compartes. No se puede deshacer.`, ok: 'Borrar', danger: true }))) return;
+  clearTimeout(pubEspera);
+  try {
+    // Primero lo publicado (422: todavía no estaba en la web) y después lo de la sala
+    if (d.clase?.cod) await run(() => Nube.commit({ message: 'Pegatinas de la clase', remove: [rutaPeg(g)] })).catch((e) => { if (e.status !== 422) throw e; });
+    await run(() => Nube.commit({ message: 'Libretas de pegatinas borradas', remove: [rutaPeg(g)], repo: Nube.config.sala }));
+  } catch (e) { return toast(e.message, true); }
+  delete GRUPOS.todos[g];
+  pref.set(claveProfe(), {}); pegLeida = ''; pegEstado = '';
+  toast('🗑️ Libretas borradas.'); paginaClase();
 }
 async function quitarLibreta() {
   const l = libreta(), n = Object.keys(l.peg).length;
@@ -518,7 +594,7 @@ async function ensenarCodigo() {
   if (!libretasProfe().clase?.cod) apuntarProfe({ clase: { cod: LETRAS_CLASE() } });
   const { clase } = libretasProfe(), url = enlaceDeClase(clase.cod);
   let qr = ''; try { qr = QR.svg(url); } catch { /* muy largo */ }
-  const p = dialogo({ title: '🔑 Para que lo vea la clase', ok: 'Cerrar', cancel: '🔄 Cambiar el código', html: `<span class="qr">${qr}</span><span class="peg-codigo">${verCod(clase.cod)}</span><small>Con la cámara se abre solo. También pueden entrar en «Las de mi clase», elegir ${esc(yo().nombre)} y escribir el código. Dáselo solo a la clase y a sus familias: quien lo tenga ve los nombres, las pegatinas y las cartas contestadas del buzón.</small><span class="enlace-copiar"><input readonly value="${esc(url)}" aria-label="Enlace"><button class="boton" type="button" id="copiar-clase">📋 Copiar</button></span>` });
+  const p = dialogo({ title: '🔑 Para que lo vea la clase', ok: 'Cerrar', cancel: '🔄 Cambiar el código', html: `<span class="qr">${qr}</span><span class="peg-codigo">${verCod(clase.cod)}</span><small>Con la cámara se abre solo. También pueden entrar en «Las de mi clase», elegir ${esc(deQuienPeg(duenoPeg()) === yo().id ? yo().nombre : nombreProfe(deQuienPeg(duenoPeg())))} y escribir el código. Dáselo solo a la clase y a sus familias: quien lo tenga ve los nombres, las pegatinas y las cartas para todos del buzón.</small><span class="enlace-copiar"><input readonly value="${esc(url)}" aria-label="Enlace"><button class="boton" type="button" id="copiar-clase">📋 Copiar</button></span>` });
   let cambiar = false;
   document.getElementById('copiar-clase').onclick = async (e) => { const $i = e.currentTarget.previousElementSibling; try { await navigator.clipboard.writeText(url); } catch { $i.select(); document.execCommand('copy'); } toast('📋 Enlace copiado.'); };
   document.getElementById('dlg-cancel').addEventListener('click', () => { cambiar = true; }, { once: true });
@@ -545,17 +621,23 @@ function paginaClase(que = '') {
     history.replaceState(null, '', '#/clase'); que = '';
   }
   if (!Nube.isAdmin()) return paginaClaseAlumno(que);
-  const d = libretasProfe(), hay = d.l.length > 1, lado = scrollY;
+  const d = libretasProfe(), hay = d.l.length > 1, lado = scrollY, g = duenoPeg(), mando = esJefe() || deQuienPeg(g) === yo().id, grupos = misGrupos();
+  const con = [deQuienPeg(g), ...(d.con || [])].filter((id) => id !== yo().id).map(nombreProfe);
   marco({ titulo: 'Las libretas de mi clase', color: '#f7c531' });
   migas([['Libretas de mi clase']]);
-  $app.innerHTML = `<div class="libreta-cab"><h1>🏅 Las libretas de mi clase</h1><p class="acciones">
-      ${hay ? '<button class="boton principal" type="button" data-cl="dar">🏅 Dar una pegatina</button><button class="boton" type="button" data-cl="todas">🌟 Para todas las libretas</button><button class="boton" type="button" data-cl="codigo">🔑 Que lo vea la clase</button>' : ''}
-      <button class="boton${hay ? '' : ' principal'}" type="button" data-cl="crear">${hay ? '➕ Añadir alumnos' : '🧑‍🤝‍🧑 Crear las libretas de mi clase'}</button>${esJefe() ? `<button class="boton${hay || locProfe().usa ? '' : ' principal'}" type="button" data-cl="compartir">🤝 ${locProfe().usa ? 'Dejar de compartir' : 'Compartir las de otro profe'}</button>` : ''}</p>
-      ${locProfe().usa ? `<p class="pista">🤝 Son las mismas libretas que las de <b id="clase-con">${esc(locProfe().usaNombre || 'otro profe')}</b>: lo que hace uno lo ve el otro.</p>` : ''}
+  const bot = (que, txt, cls = '') => `<button class="boton${cls}" type="button" data-cl="${que}">${txt}</button>`;
+  $app.innerHTML = `<div class="libreta-cab"><h1>🏅 Las libretas de mi clase</h1>
+      ${grupos.length > 1 ? `<p class="acciones" role="group" aria-label="Grupos de libretas">${grupos.map(([k, x]) => `<button type="button" class="chip${k === g ? ' on' : ''}" data-grupo="${esc(k)}" aria-pressed="${k === g}">${esc(nombreGrupo(k, x))} (${alumnosPeg(x)})</button>`).join('')}</p>` : ''}
+      <p class="acciones">
+      ${hay ? bot('dar', '🏅 Dar una pegatina', ' principal') + bot('todas', '🌟 Para todas las libretas') + bot('codigo', '🔑 Que lo vea la clase') : ''}
+      ${bot('crear', hay ? '➕ Añadir alumnos' : '🧑‍🤝‍🧑 Crear las libretas de mi clase', hay ? '' : ' principal')}</p>
+      <p class="acciones">${hay && mando ? bot('compartir', '🤝 Compartir', ' peque') : ''}${hay || g !== yo().id ? bot('nuevo', '➕ Crear otras libretas', ' peque') + bot('nombre', '✏️ Nombre', ' peque') : ''}${/-[2-9]$/.test(g) && mando ? bot('borrar', '🗑️ Borrar estas', ' peque peligro') : ''}</p>
+      ${con.length ? `<p class="pista">🤝 Las compartes con <b>${con.map(esc).join(', ')}</b>: lo que hace uno lo veis todos.</p>` : ''}
       <p class="pista">${hay ? 'Toca una libreta para abrirla y ponerle pegatinas.' : 'Escribe los nombres de tus alumnos y cada uno tendrá la suya. Se guardan con tu usuario.'}</p><p class="pista" id="lib-estado" role="status"></p></div>
     ${hay ? sumaPegs(d.l) : ''}${grande(d.l[0])}${tablero(d.l, false)}`;
   $app.querySelectorAll('.peg-grande [data-peg]').forEach((b) => (b.onclick = () => verPegatina(pegatina(b.dataset.peg))));
-  $app.querySelectorAll('[data-cl]').forEach((b) => (b.onclick = { dar: darVarias, todas: pegatinasComunes, codigo: ensenarCodigo, crear: crearClase, compartir: compartirLibretas }[b.dataset.cl]));
+  $app.querySelectorAll('[data-cl]').forEach((b) => (b.onclick = { dar: darVarias, todas: pegatinasComunes, codigo: ensenarCodigo, crear: crearClase, compartir: compartirLibretas, nuevo: nuevoGrupo, nombre: nombrarGrupo, borrar: borrarGrupo }[b.dataset.cl]));
+  $app.querySelectorAll('[data-grupo]').forEach((b) => (b.onclick = () => abrirGrupo(b.dataset.grupo)));
   $app.querySelectorAll('[data-lib-id]').forEach((a) => a.addEventListener('click', () => pref.set(claveProfe(), { ...locProfe(), sel: a.dataset.libId })));
   ponEstado(pegEstado); leerPegProfe();
   if (paginaPintada === 'clase') scrollTo(0, lado);
@@ -593,11 +675,20 @@ async function paginaClaseAlumno(que) {
   $app.querySelectorAll('.peg-grande [data-peg]').forEach((b) => (b.onclick = () => verPegatina(pegatina(b.dataset.peg), { ...ls[0], nombre: 'La clase' })));
   document.getElementById('clase-salir').onclick = () => { try { localStorage.removeItem('cole-clase-ver'); } catch { /* modo privado */ } CLASE_VISTA = null; paginaClase(); };
 }
+// Un profe puede tener varios grupos: el código dice cuál es. También vale si el niño elige a un profe que las comparte
+async function buscarGrupo(id, cod, ps) {
+  const baja = async (g) => { try { return [g, await Nube.publico(rutaPeg(g))]; } catch { return null; } };
+  const suyos = await Promise.all([id, ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => `${id}-${n}`)].map(baja));
+  for (const x of suyos) if (x) try { await abrirClase(x[1], cod); return x[0]; } catch { /* no es este */ }
+  for (const x of await Promise.all(ps.filter((p) => p.id !== id).map((p) => baja(p.id)))) if (x) try { await abrirClase(x[1], cod); return x[0]; } catch { /* no es este */ }
+  return id;
+}
 async function entrarClase() {
   let ps = []; try { ps = await Nube.profes(); } catch { /* sin conexión */ }
   if (!ps.length) return toast('No se ha podido leer la lista de profes. Comprueba la conexión.', true);
   const r = await dialogo({ title: '🔑 El código de mi clase', ok: 'Entrar', fields: [{ name: 'id', label: '¿Quién es tu profe?', type: 'select', options: ps.map((p) => [p.id, p.nombre]) }, { name: 'c', label: 'Código', placeholder: 'ABCD-EFGH' }], validate: (x) => (limpiaCod(x.c).length === 8 ? '' : 'El código tiene 8 letras y números.') });
   if (!r) return;
-  pref.set('clase-ver', { id: r.id, cod: limpiaCod(r.c) }); CLASE_VISTA = null;
+  const cod = limpiaCod(r.c); toast('🔑 Buscando las libretas…');
+  pref.set('clase-ver', { id: await buscarGrupo(r.id, cod, ps), cod }); CLASE_VISTA = null;
   if (location.hash === '#/deseos') paginaDeseos(); else paginaClase();
 }
