@@ -127,10 +127,102 @@ function panelDeseos() {
 
 // ---------- Dibujo ----------
 const DS_BUZON = '<svg class="ds-buzon" viewBox="0 0 200 240" aria-hidden="true"><defs><linearGradient id="ds-rojo"><stop offset="0" stop-color="#b3172a"/><stop offset=".3" stop-color="#ff5a5f"/><stop offset=".55" stop-color="#e03131"/><stop offset="1" stop-color="#9c1222"/></linearGradient><clipPath id="ds-ranura"><path d="M0 -140H200V103H0z"/></clipPath></defs><ellipse cx="100" cy="222" rx="92" ry="15" fill="#dfeaf8"/><g stroke="#1d1b2c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M34 196h132v22H34z" fill="#3a3550"/><path d="M42 72h116v126H42z" fill="url(#ds-rojo)"/><path d="M30 74C30 34 62 20 100 20s70 14 70 54z" fill="url(#ds-rojo)"/><path d="M58 94h84v14H58z" fill="#1d1b2c"/><path d="M62 130h76v48H62z" fill="#fffaf0"/><path d="M100 168c-25-18-12-37 0-22 12-15 25 4 0 22z" fill="#ff5f8f" stroke-width="3.5"/></g><path d="M26 62C24 26 60 8 100 8s76 18 74 54c-4 12-15 11-19 0-5 14-19 13-23-1-5 11-17 12-22 1-5 15-21 14-25 0-5 10-17 10-21-1-4 13-20 13-24-1-3 10-12 11-14 2z" fill="#fff" stroke="#1d1b2c" stroke-width="5" stroke-linejoin="round"/><g clip-path="url(#ds-ranura)"><g class="ds-sobre" stroke="#1d1b2c" stroke-width="4.5" stroke-linejoin="round"><path d="M64 58h72v54H64z" fill="#fff3bf"/><path d="M64 58l36 28 36-28" fill="none"/></g></g><path d="M14 224c6-16 24-18 34-8 12-12 32-10 40 0 12-10 30-10 40 0 10-10 32-10 38 0 10-6 20-2 22 8-30 12-146 12-174 0z" fill="#fff"/></svg>';
-const dsTarjeta = (w, pie = '') => `<li class="ds-carta" data-carta="${esc(w.id)}" style="--g:${(([...w.id].reduce((s, c) => s + c.charCodeAt(0), 0) % 5) - 2) * 0.6}deg"><span class="ds-sello" aria-hidden="true">${DS_SELLOS[w.e] || '🎄'}</span><p class="ds-para">Para ${esc(dsProfe(w.para))}</p><p class="ds-t">${esc(w.t)}</p><p class="ds-de">${esc(w.de)}</p>${pie}</li>`;
+const dsTarjeta = (w, pie = '') => `<li class="ds-carta" data-carta="${esc(w.id)}" style="--g:${(([...w.id].reduce((s, c) => s + c.charCodeAt(0), 0) % 5) - 2) * 0.6}deg"><span class="ds-sello" aria-hidden="true">${DS_SELLOS[w.e] || '🎄'}</span><p class="ds-para">Para ${esc(dsProfe(w.para))}</p><p class="ds-t">${esc(w.t)}</p><p class="ds-de">${esc(w.de)}</p><button type="button" class="ds-lupa" aria-label="Ver en grande la carta de ${esc(w.de)}"><span aria-hidden="true">🔍</span></button>${pie}</li>`;
+// Toda la carta es un botón: se abre a pantalla completa, y con las flechas se pasa a las demás de su lista
+document.addEventListener('click', (e) => { const $c = e.target.closest?.('.ds-lupa')?.closest('.ds-carta'); if ($c) dsVerGrande([...$c.parentElement.children], $c); });
+function dsVerGrande(lista, $c) {
+  const cartas = lista.map((x) => { const y = x.cloneNode(true); y.querySelectorAll('.ds-pie, .ds-lupa').forEach((z) => z.remove()); return y.innerHTML; }), $d = document.createElement('dialog');
+  let i = lista.indexOf($c);
+  $d.className = 'ds-ver'; $d.setAttribute('aria-label', 'Carta en grande');
+  $d.innerHTML = `<button type="button" class="boton mini sol-cerrar">✕ Cerrar</button><div class="ds-carta" aria-live="polite"></div>${cartas.length > 1 ? '<p class="ds-pasa"><button type="button" class="boton" data-va="-1" aria-label="Carta anterior">⬅️</button><span></span><button type="button" class="boton" data-va="1" aria-label="Carta siguiente">➡️</button></p>' : ''}`;
+  const $g = $d.querySelector('.ds-carta');
+  // La letra, lo más grande que quepa
+  const ajusta = () => { let f = Math.min(Math.max(innerWidth * 0.075, 42), innerHeight * 0.12, 92); do $g.style.fontSize = `${f}px`; while ((f *= 0.95) > 15 && ($g.scrollHeight > $g.clientHeight + 1 || $g.scrollWidth > $g.clientWidth + 1)); };
+  const pinta = (va = 0) => {
+    i = (i + va + cartas.length) % cartas.length; $g.innerHTML = cartas[i]; ajusta();
+    const $n = $d.querySelector('.ds-pasa span'); if ($n) $n.textContent = `${i + 1} de ${cartas.length}`;
+    if (va && !matchMedia('(prefers-reduced-motion: reduce)').matches) $g.animate([{ transform: `translateX(${va * 60}px) rotate(${va * 2}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  };
+  $d.querySelectorAll('[data-va]').forEach((b) => (b.onclick = () => pinta(+b.dataset.va)));
+  $d.onkeydown = (e) => { const va = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (va && cartas.length > 1) { e.preventDefault(); pinta(va); } };
+  $d.onclick = (e) => { if (e.target === $d || e.target.closest('.sol-cerrar')) $d.close(); };
+  addEventListener('resize', ajusta);
+  $d.onclose = () => { removeEventListener('resize', ajusta); $d.remove(); };
+  document.body.append($d); $d.showModal(); pinta();
+}
 // El buzón grande: las cartas para todos, a la vista de cualquiera
 const dsGrande = (l, pie = () => '') => `<section class="ds-gran" aria-labelledby="ds-gran-t"><div class="ds-nieve" aria-hidden="true"></div><h2 id="ds-gran-t">📬 El buzón de todos</h2><div class="ds-boca" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="ds-dentro">${l.length ? `<ul class="ds-cartas">${l.map((w) => dsTarjeta({ ...w, para: 'todos' }, pie(w))).join('')}</ul>` : '<p class="ds-nada">Todavía está vacío. ¡Echa la primera carta para todos!</p>'}</div><p class="ds-cuantas">${l.length === 1 ? '1 carta' : `${l.length} cartas`}</p></section>`;
+
+// ---------- El viaje de la carta: se mete en el sobre, se cierra, se le pega el sello y vuela hasta la ranura ----------
+// Va en dos partes: mientras el sobre se prepara, la carta se está mandando de verdad; solo vuela (echa) si ha llegado.
+// Un toque, Escape o «Saltar» la aceleran. Si el dispositivo pide menos movimiento, no sale.
+function dsViaje(w) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return { echa: async () => {}, cierra() {} };
+  const W = innerWidth, H = innerHeight, E = Math.min(W * 0.8, H * 0.62, 460), B = Math.min(W * 0.56, H * 0.4, 300), $d = document.createElement('dialog');
+  $d.className = 'dv'; $d.setAttribute('aria-label', 'Tu carta va al buzón');
+  $d.style.cssText = `--e:${E}px;--b:${B}px;--n:${w.t.length > 150 ? 0.04 : w.t.length > 80 ? 0.047 : 0.06}`;
+  $d.innerHTML = `<div class="dv-buzon">${DS_BUZON}</div><div class="dv-corte"><div class="dv-vuelo"><div class="dv-sobre">
+      <div class="dv-dorso"><i class="dv-fondo"></i><svg class="dv-solapa" viewBox="0 0 300 136"><path d="M4 4H296L150 130z"/></svg>
+        <div class="dv-hoja"><b>Para ${esc(dsProfe(w.para))}</b><p>${esc(w.t)}</p><b>${esc(w.de)}</b></div>
+        <svg class="dv-frente" viewBox="0 0 300 198"><path d="M4 8L128 106 4 194z M296 8L172 106 296 194z"/><path d="M4 194L132 96Q150 84 168 96L296 194z"/></svg></div>
+      <div class="dv-cara" hidden><p><small>Para</small>${esc(dsProfe(w.para))}</p><p><small>De</small>${esc(w.de)}</p><span class="dv-sello">${DS_SELLOS[w.e] || '🎄'}</span></div>
+    </div></div></div><button type="button" class="boton mini dv-saltar">Saltar ⏭️</button>`;
+  document.body.append($d); $d.showModal();
+  const $ = (q) => $d.querySelector(q), $vuelo = $('.dv-vuelo'), $sobre = $('.dv-sobre'), $solapa = $('.dv-solapa'), $hoja = $('.dv-hoja'), $buzon = $('.dv-buzon');
+  let deprisa = false, espera = null;
+  const saltar = () => { deprisa = true; $d.getAnimations({ subtree: true }).forEach((a) => { if (a !== espera && a.effect.getComputedTiming().endTime !== Infinity) a.finish(); }); };
+  const mueve = (el, pasos, ms, easing = 'ease-in-out', delay = 0) => el.animate(pasos, { duration: deprisa ? 1 : ms, delay: deprisa ? 0 : delay, easing, fill: 'both' }).finished.catch(() => {});
+  $d.onclick = saltar; $d.oncancel = (e) => { e.preventDefault(); saltar(); };
+  const fuera = -E * 0.62, cae = H / 2 + E;
+  const listo = (async () => {
+    await Promise.all([mueve($vuelo, [{ transform: `translateY(${cae}px)` }, { transform: `translateY(${E * 0.2}px)` }], 650, 'cubic-bezier(.2,.9,.3,1.15)', 350),
+      mueve($hoja, [{ transform: `translateY(${fuera - cae}px) scale(.3) rotate(-12deg)`, opacity: 0 }, { transform: `translateY(${fuera - cae + E * 0.2}px) scale(1.06) rotate(-2deg)`, opacity: 1, offset: 0.35 }, { transform: `translateY(${fuera}px) rotate(-2deg)`, opacity: 1 }], 1000, 'linear')]);
+    await mueve($hoja, [{ transform: `translateY(${fuera}px) rotate(-2deg)` }, { transform: `translateY(${fuera - 12}px)`, offset: 0.3 }, { transform: 'none' }], 750, 'ease-in-out', 300);
+    const cierra = mueve($solapa, [{ transform: 'rotateX(180deg)' }, { transform: 'rotateX(0)' }], 380, 'ease-in');
+    setTimeout(() => { $solapa.style.zIndex = 4; }, deprisa ? 0 : 190);
+    await cierra;
+    await mueve($sobre, [{ transform: 'none' }, { transform: 'rotateY(90deg)' }], 190, 'ease-in', 90);
+    $('.dv-dorso').hidden = true; $('.dv-cara').hidden = false;
+    await mueve($sobre, [{ transform: 'rotateY(-90deg)' }, { transform: 'none' }], 210, 'ease-out');
+    await mueve($('.dv-sello'), [{ transform: 'rotate(40deg) scale(3)', opacity: 0 }, { transform: 'rotate(6deg) scale(.86)', opacity: 1, offset: 0.7 }, { transform: 'rotate(6deg)', opacity: 1 }], 380, 'ease-in', 80);
+    espera = $sobre.animate([{ transform: 'none' }, { transform: 'translateY(-10px) rotate(1.5deg)' }], { duration: 500, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+  })();
+  const cierra = () => { $d.close(); $d.remove(); };
+  const echa = async () => {
+    await listo; espera?.cancel();
+    const ty = H - B * 1.2 - H * 0.07 + B * 0.515, escala = (B * 0.36) / E, alto = E * 0.66 * escala; // ty: la ranura del buzón
+    const sube = mueve($buzon, [{ transform: `translateY(${B * 1.6}px)` }, { transform: 'none' }], 550, 'cubic-bezier(.2,.9,.3,1.2)');
+    // El camino: sale hacia un lado, da una vuelta entera por arriba y baja recto a la ranura
+    const x1 = W * 0.28, y0 = E * 0.2, y1 = -H * 0.24, r = Math.min(W * 0.16, H * 0.13), y2 = ty - H / 2 - alto / 2 - 14, camino = [], N = 48;
+    const curva = (a, b, c, d, t) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N; let x, y, g;
+      if (t < 0.35) { const u = t / 0.35; x = curva(0, -x1 * 1.2, -x1 * 1.1, 0, u); y = curva(y0, y0, y1 + r, y1 + r, u); g = -14 * Math.sin(u * Math.PI); }
+      else if (t < 0.65) { const a = ((t - 0.35) / 0.3) * 2 * Math.PI; x = r * Math.sin(a); y = y1 + r * Math.cos(a); g = -(a * 180) / Math.PI; }
+      else { const u = (t - 0.65) / 0.35; x = curva(0, x1 * 1.1, 0, 0, u); y = curva(y1 + r, y1 + r, y2 - H * 0.14, y2, u); g = -360 + 12 * Math.sin(u * Math.PI); }
+      const z = 1 + (escala - 1) * Math.min(1, t / 0.75) ** 0.6;
+      camino.push({ x, y, transform: `translate(${x}px, ${y}px) rotate(${g}deg) scale(${z})` });
+    }
+    const ms = 1400;
+    if (!deprisa) for (let i = 4; i < N - 2; i += 3) { // estrellitas por donde pasa
+      const $e = document.createElement('span'); $e.className = 'dv-estela'; $e.textContent = ['✨', '⭐', '❄️'][i % 3]; $e.style.cssText = `left:${W / 2 + camino[i].x}px;top:${H / 2 + camino[i].y}px`;
+      $d.append($e); mueve($e, [{ transform: 'translate(-50%,-50%) scale(0)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: 0.3 }, { transform: 'translate(-50%,40px) scale(.5)', opacity: 0 }], 900, 'ease-out', (i / N) * ms);
+    }
+    await Promise.all([sube, mueve($vuelo, camino.map(({ transform }) => ({ transform })), ms, 'cubic-bezier(.4,.1,.7,1)')]);
+    $('.dv-corte').style.clipPath = `inset(-100px 0 ${H - ty}px)`; // lo que pasa de la ranura ya está dentro
+    const en = (y, z) => ({ transform: `translate(0, ${y}px) rotate(-360deg) scale(${z})` });
+    await mueve($vuelo, [en(y2, escala), en(y2 - 14, escala), en(y2 + alto + 20, escala)], 480, 'ease-in');
+    if (!deprisa) for (let i = 0; i < 9; i++) {
+      const $e = document.createElement('span'), a = Math.PI * (1.08 + (i / 8) * 0.84); $e.className = 'dv-estela'; $e.textContent = ['❤️', '✨', DS_SELLOS[w.e] || '🎄'][i % 3]; $e.style.cssText = `left:${W / 2}px;top:${ty}px`;
+      $d.append($e); mueve($e, [{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * B * 0.85}px), calc(-50% + ${Math.sin(a) * B * 0.75}px)) scale(1.5)`, opacity: 1, offset: 0.7 }, { transform: `translate(calc(-50% + ${Math.cos(a) * B * 0.9}px), calc(-50% + ${Math.sin(a) * B * 0.6}px)) scale(1)`, opacity: 0 }], 850, 'ease-out');
+    }
+    await mueve($buzon, [{ transform: 'none' }, { transform: 'scale(1.1,.88)' }, { transform: 'scale(.94,1.08) rotate(-2deg)' }, { transform: 'scale(1.04,.97) rotate(1.5deg)' }, { transform: 'none' }], 600, 'ease-out');
+    await mueve($d, [{ opacity: 1 }, { opacity: 0 }], 200, 'ease-in', 100);
+    cierra();
+  };
+  return { echa, cierra };
+}
 
 // ---------- Escribir ----------
 function dsFormulario({ clase = false } = {}) {
@@ -174,8 +266,11 @@ async function dsEnClase() {
   const $h = $d.querySelector('.ds-hoja');
   const pinta = () => {
     $h.innerHTML = `<div class="ds-cab">${DS_BUZON}<div><h2>Una carta de Navidad</h2><p>Escribe un buen deseo y échalo al buzón.</p></div></div>${dsFormulario({ clase: true })}`;
-    dsPonFormulario($h.querySelector('form'), (w) => {
-      dsGuardar(w); n++; if (w.para === 'todos') todas.push(w); confeti();
+    dsPonFormulario($h.querySelector('form'), async (w) => {
+      $h.querySelector('.ds-enviar').disabled = true;
+      dsGuardar(w); n++; if (w.para === 'todos') todas.push(w);
+      await dsViaje(w).echa(); if (!$d.isConnected) return;
+      confeti();
       $h.innerHTML = `<div class="ds-fin echada">${DS_BUZON}<h2>¡Carta echada, ${esc(w.de)}!</h2><p>Tu carta ya está en el buzón.</p><button type="button" class="boton principal">✏️ Que escriba otro</button></div>`;
       $h.querySelector('button').onclick = pinta; $h.querySelector('button').focus();
     });
@@ -269,9 +364,9 @@ async function dsPaginaNinos() {
 }
 async function dsEchar(w) {
   $app.querySelectorAll('.ds-enviar, [data-enviar]').forEach((b) => { b.disabled = true; });
-  let ok = false;
-  try { toast('📮 Echando la carta…'); ok = await dsMandar(w); }
-  catch (e) { toast(e.status ? 'El buzón no responde. Enséñale la carta a tu profe.' : e.message, true); }
+  let ok = false; const viaje = dsViaje(w);
+  try { ok = await dsMandar(w); if (ok) await viaje.echa(); else viaje.cierra(); }
+  catch (e) { if (!ok) viaje.cierra(); toast(e.status ? 'El buzón no responde. Enséñale la carta a tu profe.' : e.message, true); }
   if (ok) {
     confeti();
     if (location.hash !== '#/deseos') return;
