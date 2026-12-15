@@ -21,6 +21,40 @@ const dsLee = (c) => { try { return dsCarta(JSON.parse(new TextDecoder().decode(
 const dsEnlace = (w) => `${Nube.config.base}#/deseos/carta.${dsCodifica(w)}`;
 async function dsProfes() { if (!DS.profes.length) try { DS.profes = await Nube.profes(); } catch { /* sin conexión */ } return DS.profes; }
 
+// --- CHARLA (las mismas líneas en deseos.js y en Publicar/guardian.mjs: crear-guardian.mjs comprueba que no cambien por separado) ---
+// ¿Es una carta o un mensaje de chat? Cada señal suma puntos y con 3 no pasa. Devuelve '' | 'datos' | 'charla'
+const CHARLA_DATOS = [
+  /(\d[ .-]?){9}/, /https?:|www\.|\b[\w-]+\.(com|net|org|gg)\b/, /(^|\s)@\w{2,}|\w@\w/,
+  /\b(mi|tu|pasame|dame|das|paso|doy|es) (el |tu |mi )?(whats?app?|wh?ats?app?|wasap|guasap|wpp|insta|instagram|tik ?tok|discord|snap|snapchat|telegram)\b/,
+  /\b(pasame|dame|me das|te paso|te doy|este es) (el |tu |mi )(numero|movil|telefono|usuario|correo)\b/,
+];
+const CHARLA_SENAS = [
+  [3, /\b(agregame|sigueme|anademe|escribeme|hablame|llamame|contestame|respondeme|contestad|responded|chatear|chateamos)\b/],
+  [3, /(^|[,.!?] *)(contesta|responde)\b|\b(contesta|responde) (porfa|xfa|ya|rapido|plis)\b/],
+  [3, /\b(luego|manana|despues|mas tarde|esta tarde) (te )?(hablamos|escribo|llamo|contesto|respondo)\b|\bte (contesto|respondo|escribo|llamo) (luego|manana|despues|mas tarde)\b|\bhablamos (luego|ahora|manana|despues|mas tarde|por)\b/],
+  [3, /\b(que|q|k) (haces|ases|aces)\b *(\?|$|tu\b|hoy|ahora|luego|esta)/],
+  [3, /\b(estas|sigues) ahi\b|(^|[¿?!.,] *|hola )(donde estas|quien eres)\b/],
+  [3, /\bquedamos (a|en|esta|hoy|manana|luego|el|para)\b|\b(quieres|puedes|podemos) quedar\b|\bvienes (a (mi casa|jugar|casa)|al (parque|patio))\b|\ba que hora\b|\bnos vemos (a las|luego|en el (parque|patio|recreo))\b/],
+  [3, /\bvienes (luego|hoy|manana|.{0,14}(parque|patio|casa|plaza))/], [3, /^\W*(\w+ )?te gusta [^,.]*\?$/],
+  [3, /\b(que deberes|que hay de deberes|has hecho los deberes|que entra en)\b/],
+  [3, /^\W*(hola|ok|okey|vale|si|no|nada|bien|aqui|ya|ja(ja)+|hey|ey|adios|luego|que|q|k|yo|buenas)(\W+(hola|ok|vale|si|no|nada|bien|aqui|ya|ja(ja)+|tu|y|yo|que|q|k|tal|como|estas|todos|gente|adios))*\W*$/],
+  [2, /^\W*(oye|ey|hey|bro)\b/], [2, /\by tu( que)? *\?/], [1, /\b(que|q|k) tal\b|\bcomo estas\b/], [1, /\? *$/],
+  [1, /\b(q|k|tb|tmb|xq|pq|xfa|bn|dnd|wtf|lol|xd|(ja){2,})\b/], [1, /\b(whatsapp|wasap|guasap|instagram|tik ?tok|discord|snapchat|telegram)\b/],
+];
+// Lo que tiene una carta: un deseo, unas gracias, cariño, la Navidad… (también en asturiano, inglés y alguna lengua más)
+const CHARLA_CARTA = /\b(dese(o|a|amos|arte|aros|arle|arles|ar|os)|feli\w+|navida\w*|naviden\w*|graci(a|e)s|ojala|esper(o|amos|anza)|(te|os|le|les|lo|la) (quiero|queremos|adoro|amo|echo de menos|echare de menos)|quiero (que|un|una|unos|unas)|me acuerdo|recuerdo|pasa(lo|dlo)|famili\w+|gusta\w*|encanta\w*|reyes|regal\w+|papa noel|santa|mejor\w*|carino|abrazo\w*|beso\w*|amistad|paz|salud|amor|alegr\w+|suerte|animo|querid\w+|fiest(a|e)s|vacaciones|nieve|nevar|turron|sonri\w+|genial|bonit\w+|maravill\w+|tqm|enhorabuena|cuida\w*|ensena\w*|divert\w+|disfrut\w+|feliz|eres (el|la|muy|super|un sol|una estrella)|sois (el|la|los|las|muy|super|un)|(pido|pedimos)|buena|buenisim\w+|molas?|molais|aprend\w+|saludos?|contigo|con vosotros|profes?|seno|maestr\w+|amig\w+|ano (nuevo|que viene)|buen (ano|viaje)|merry|christmas|happy|wish|love|thanks?|joyeux|noel|buon|natal|boas|festas|bones|fericit)\b|^\W*que (no )?(haya|nieve|teng\w+|sea\w*|todos|todas|nadie|el|la|los|las|mi|este|os|te|nos|lleg\w+|vuelva\w*|pase\w*)\b/;
+function esCharla(w) {
+  const llano = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/([a-z!?])\1{2,}/g, '$1').replace(/\s+/g, ' ').trim();
+  const t = llano(w.t);
+  if (CHARLA_DATOS.some((r) => r.test(t)) || /\d{3}|@/.test(llano(w.de))) return 'datos';
+  // «Todo lo que haces» y «nos quedamos en casa» son de carta, no de chat
+  const u = t.replace(/\b(lo|la|el|los|las|cosas|todo) que haces\b/g, '').replace(/\bnos quedamos\b/g, '');
+  const latinas = (t.match(/[a-z]/g) || []).length; // en otro alfabeto no se puede saber: pasa
+  const sin = latinas < 3 || CHARLA_CARTA.test(t) ? 0 : t.length < 70 ? 3 : 2;
+  return CHARLA_SENAS.reduce((n, [p, r]) => n + (r.test(u) ? p : 0), sin) >= 3 ? 'charla' : '';
+}
+// --- FIN CHARLA ---
+
 // ---------- El sobre: solo lo abre un profe (RSA + AES, porque RSA no admite textos largos) ----------
 const DS_RSA = { name: 'RSA-OAEP', hash: 'SHA-256' }, DS_PAT = 'github_pat_'; // la llave se guarda sin este principio, para que no salte ningún buscador de llaves
 const dsB = (b) => btoa(String.fromCharCode(...new Uint8Array(b))), dsU = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
@@ -48,6 +82,7 @@ async function dsMandar(w) {
 }
 // Pone o quita cartas en el buzón grande. Es público: solo sale la primera palabra del nombre, por si alguien pone apellidos
 async function dsPublicar(ws, poner = true) {
+  if (poner && ws.some(esCharla)) { ws = ws.filter((w) => !esCharla(w)); toast('🛡️ Parece un mensaje de chat y no una carta: no se puede publicar.', true); if (!ws.length) return false; }
   if (!ws.length) return true;
   try {
     const r = await run(() => Nube.commit({ message: 'Buzón de los deseos', json: { 'cartas.json': { vacio: { cartas: [] }, fn: (d) => {
@@ -98,8 +133,15 @@ async function dsRecoger() {
   let l;
   try { l = await Nube.buzon.lista(DS_PAT + DS.buz.k); } catch (e) { DS.fallo = [401, 403, 404].includes(e.status); return; }
   if (!l.length) return;
-  const rsa = await crypto.subtle.importKey('jwk', DS.buz.priv, DS_RSA, false, ['decrypt']), nuevas = [];
-  for (const x of l) { const w = await dsAbreSobre(x.t, rsa); if (w) { DS.num[w.id] = x.n; nuevas.push(w); } }
+  const rsa = await crypto.subtle.importKey('jwk', DS.buz.priv, DS_RSA, false, ['decrypt']), nuevas = []; let charlas = 0;
+  for (const x of l) {
+    const w = await dsAbreSobre(x.t, rsa); if (!w) continue;
+    // El formulario ya no deja echarlas: si llega una charla, se ha saltado la web. Se quita sin guardarla
+    // (Las del 15 de diciembre se escribieron antes de que el formulario avisara: esas llegan todas)
+    if (w.f > '2026-12-15' && esCharla(w)) { charlas++; Nube.buzon.cerrar(DS_PAT + DS.buz.k, x.n).catch(() => {}); continue; }
+    DS.num[w.id] = x.n; nuevas.push(w);
+  }
+  if (charlas) toast(`🛡️ ${charlas === 1 ? 'Se ha quitado un mensaje' : `Se han quitado ${charlas} mensajes`} del buzón: ${charlas === 1 ? 'era' : 'eran'} de chat, no ${charlas === 1 ? 'una carta' : 'cartas'}.`);
   const hay = new Set([libretasProfe(), ...Object.values(DS.otros)].flatMap((o) => (o?.deseos || []).map((w) => w.id)));
   const ops = nuevas.filter((w) => !hay.has(w.id)).map((w) => ({ deseo: w }));
   if (ops.length) apuntarProfe(...ops);
@@ -233,6 +275,7 @@ function dsFormulario({ clase = false } = {}) {
     <div class="ds-ideas"><span>¿No sabes cómo empezar?</span>${DS_IDEAS.map((t, i) => `<button type="button" class="chip" data-idea="${i}">${t.trim()}…</button>`).join('')}</div>
     <label>Mi deseo<textarea name="t" rows="4" maxlength="${DS_LARGO}" placeholder="Te deseo…" required></textarea></label><small class="ds-cuenta" aria-live="off">Te quedan ${DS_LARGO} letras</small>
     <fieldset class="ds-sellos"><legend>Elige un sello</legend>${DS_SELLOS.map((s, i) => `<label><input type="radio" name="e" value="${i}"${i ? '' : ' checked'}><span>${s}</span></label>`).join('')}</fieldset>
+    <p class="ds-no" role="alert" hidden></p>
     <button class="boton principal ds-enviar">📮 Echar al buzón</button></form>`;
 }
 function dsPonFormulario($f, alEnviar) {
@@ -243,6 +286,8 @@ function dsPonFormulario($f, alEnviar) {
     e.preventDefault();
     const w = dsCarta([crypto.randomUUID().slice(0, 8), $f.elements.de.value, $f.elements.para.value, $t.value, $f.elements.e.value, diaFiesta()]);
     if (!w) return toast('Escribe tu nombre y tu deseo.', true);
+    const no = esCharla(w), $no = $f.querySelector('.ds-no'); $no.hidden = !no;
+    if (no) { $no.textContent = no === 'datos' ? '🛡️ En las cartas no se ponen teléfonos, usuarios, correos ni enlaces. Quítalos y vuelve a echarla.' : '🛡️ Esto parece un mensaje de chat. El buzón es para cartas con un buen deseo: no sirve para hablar ni para quedar. Cámbiala: puedes empezar con «Te deseo…» o «Gracias por…».'; return $t.focus(); }
     alEnviar(w);
   };
 }
@@ -351,7 +396,7 @@ async function dsPaginaNinos() {
   const aqui = location.hash;
   const [publicas] = await Promise.all([Nube.publico('cartas.json').then((d) => d.cartas || [], () => []), dsProfes()]);
   if (location.hash !== aqui || Nube.isAdmin()) return;
-  const mias = pref.get('mis-deseos', []).filter(dsVale);
+  const mias = pref.get('mis-deseos', []).filter((w) => dsVale(w) && !esCharla(w));
   $app.innerHTML = `${dsCabecera('Escribe un buen deseo a un profe, a todos los profes o a todos.', '')}
     <section class="ds-hoja">${dsFormulario()}</section>
     ${mias.length ? `<h2 class="seccion">✉️ Cartas sin enviar</h2><ul class="ds-cartas">${mias.map((w) => dsTarjeta(w, '<p class="acciones ds-pie"><button type="button" class="boton peque principal" data-enviar>📮 Echar al buzón</button></p>')).join('')}</ul>` : ''}
@@ -377,6 +422,7 @@ async function dsEchar(w) {
 async function dsAbrirCarta(w) { // enlace o QR de una carta
   const aqui = location.hash;
   if (!w) { $app.innerHTML = '<div class="vacio"><span>💔</span><p>Esta carta no se puede leer. Puede que el enlace esté cortado.</p></div>'; return; }
+  if (esCharla(w)) { $app.innerHTML = '<div class="vacio"><span>🛡️</span><p>Esto es un mensaje de chat, no una carta. No se puede guardar en el buzón.</p></div>'; return; }
   await dsProfes();
   if (location.hash !== aqui) return;
   const profe = Nube.isAdmin(), ya = profe && (libretasProfe().deseos || []).some((x) => x.id === w.id);

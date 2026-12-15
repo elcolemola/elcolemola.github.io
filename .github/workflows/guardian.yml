@@ -38,6 +38,8 @@ jobs:
           // cambiar nada en .github/workflows, así que no pueden tocar el robot).
           import crypto from "node:crypto";
           import { execFileSync } from "node:child_process";
+          import fs from "node:fs";
+          import path from "node:path";
 
           const MAC_PUB = "qKihXpEB9Hji12_bc_uGHX7uivztXEvPyxiKH9MWIgg";
           const [REPO = ".", ANTES = process.env.ANTES, DESPUES = process.env.DESPUES] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -145,6 +147,40 @@ jobs:
             return estado === "M" && Array.isArray(antes?.con) && antes.con.includes(id) && igual(antes.con, despues?.con);
           }
 
+          // --- CHARLA (las mismas líneas en deseos.js y en Publicar/guardian.mjs: crear-guardian.mjs comprueba que no cambien por separado) ---
+          // ¿Es una carta o un mensaje de chat? Cada señal suma puntos y con 3 no pasa. Devuelve '' | 'datos' | 'charla'
+          const CHARLA_DATOS = [
+            /(\d[ .-]?){9}/, /https?:|www\.|\b[\w-]+\.(com|net|org|gg)\b/, /(^|\s)@\w{2,}|\w@\w/,
+            /\b(mi|tu|pasame|dame|das|paso|doy|es) (el |tu |mi )?(whats?app?|wh?ats?app?|wasap|guasap|wpp|insta|instagram|tik ?tok|discord|snap|snapchat|telegram)\b/,
+            /\b(pasame|dame|me das|te paso|te doy|este es) (el |tu |mi )(numero|movil|telefono|usuario|correo)\b/,
+          ];
+          const CHARLA_SENAS = [
+            [3, /\b(agregame|sigueme|anademe|escribeme|hablame|llamame|contestame|respondeme|contestad|responded|chatear|chateamos)\b/],
+            [3, /(^|[,.!?] *)(contesta|responde)\b|\b(contesta|responde) (porfa|xfa|ya|rapido|plis)\b/],
+            [3, /\b(luego|manana|despues|mas tarde|esta tarde) (te )?(hablamos|escribo|llamo|contesto|respondo)\b|\bte (contesto|respondo|escribo|llamo) (luego|manana|despues|mas tarde)\b|\bhablamos (luego|ahora|manana|despues|mas tarde|por)\b/],
+            [3, /\b(que|q|k) (haces|ases|aces)\b *(\?|$|tu\b|hoy|ahora|luego|esta)/],
+            [3, /\b(estas|sigues) ahi\b|(^|[¿?!.,] *|hola )(donde estas|quien eres)\b/],
+            [3, /\bquedamos (a|en|esta|hoy|manana|luego|el|para)\b|\b(quieres|puedes|podemos) quedar\b|\bvienes (a (mi casa|jugar|casa)|al (parque|patio))\b|\ba que hora\b|\bnos vemos (a las|luego|en el (parque|patio|recreo))\b/],
+            [3, /\bvienes (luego|hoy|manana|.{0,14}(parque|patio|casa|plaza))/], [3, /^\W*(\w+ )?te gusta [^,.]*\?$/],
+            [3, /\b(que deberes|que hay de deberes|has hecho los deberes|que entra en)\b/],
+            [3, /^\W*(hola|ok|okey|vale|si|no|nada|bien|aqui|ya|ja(ja)+|hey|ey|adios|luego|que|q|k|yo|buenas)(\W+(hola|ok|vale|si|no|nada|bien|aqui|ya|ja(ja)+|tu|y|yo|que|q|k|tal|como|estas|todos|gente|adios))*\W*$/],
+            [2, /^\W*(oye|ey|hey|bro)\b/], [2, /\by tu( que)? *\?/], [1, /\b(que|q|k) tal\b|\bcomo estas\b/], [1, /\? *$/],
+            [1, /\b(q|k|tb|tmb|xq|pq|xfa|bn|dnd|wtf|lol|xd|(ja){2,})\b/], [1, /\b(whatsapp|wasap|guasap|instagram|tik ?tok|discord|snapchat|telegram)\b/],
+          ];
+          // Lo que tiene una carta: un deseo, unas gracias, cariño, la Navidad… (también en asturiano, inglés y alguna lengua más)
+          const CHARLA_CARTA = /\b(dese(o|a|amos|arte|aros|arle|arles|ar|os)|feli\w+|navida\w*|naviden\w*|graci(a|e)s|ojala|esper(o|amos|anza)|(te|os|le|les|lo|la) (quiero|queremos|adoro|amo|echo de menos|echare de menos)|quiero (que|un|una|unos|unas)|me acuerdo|recuerdo|pasa(lo|dlo)|famili\w+|gusta\w*|encanta\w*|reyes|regal\w+|papa noel|santa|mejor\w*|carino|abrazo\w*|beso\w*|amistad|paz|salud|amor|alegr\w+|suerte|animo|querid\w+|fiest(a|e)s|vacaciones|nieve|nevar|turron|sonri\w+|genial|bonit\w+|maravill\w+|tqm|enhorabuena|cuida\w*|ensena\w*|divert\w+|disfrut\w+|feliz|eres (el|la|muy|super|un sol|una estrella)|sois (el|la|los|las|muy|super|un)|(pido|pedimos)|buena|buenisim\w+|molas?|molais|aprend\w+|saludos?|contigo|con vosotros|profes?|seno|maestr\w+|amig\w+|ano (nuevo|que viene)|buen (ano|viaje)|merry|christmas|happy|wish|love|thanks?|joyeux|noel|buon|natal|boas|festas|bones|fericit)\b|^\W*que (no )?(haya|nieve|teng\w+|sea\w*|todos|todas|nadie|el|la|los|las|mi|este|os|te|nos|lleg\w+|vuelva\w*|pase\w*)\b/;
+          function esCharla(w) {
+            const llano = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/([a-z!?])\1{2,}/g, '$1').replace(/\s+/g, ' ').trim();
+            const t = llano(w.t);
+            if (CHARLA_DATOS.some((r) => r.test(t)) || /\d{3}|@/.test(llano(w.de))) return 'datos';
+            // «Todo lo que haces» y «nos quedamos en casa» son de carta, no de chat
+            const u = t.replace(/\b(lo|la|el|los|las|cosas|todo) que haces\b/g, '').replace(/\bnos quedamos\b/g, '');
+            const latinas = (t.match(/[a-z]/g) || []).length; // en otro alfabeto no se puede saber: pasa
+            const sin = latinas < 3 || CHARLA_CARTA.test(t) ? 0 : t.length < 70 ? 3 : 2;
+            return CHARLA_SENAS.reduce((n, [p, r]) => n + (r.test(u) ? p : 0), sin) >= 3 ? 'charla' : '';
+          }
+          // --- FIN CHARLA ---
+
           // Revisa un commit. Devuelve { ok, quien, motivos[], aviso }
           function revisa(c) {
             const padres = git("rev-list", "--parents", "-n", "1", c).split(" ").slice(1);
@@ -229,7 +265,30 @@ jobs:
           console.log(informe.join("\n") || "Sin commits nuevos.");
           const salida = { bueno, malos, avisos };
           if (SECO) { console.log(JSON.stringify(salida, null, 2)); process.exit(0); }
-          if (!malos.length) { if (avisos.length) await avisar("🔑 " + avisos[0], avisos.join("\n")); process.exit(0); }
+          if (!malos.length) { await limpiaCartas(); if (avisos.length) await avisar("🔑 " + avisos[0], avisos.join("\n")); process.exit(0); }
+
+          // Buzón grande: quita las cartas que son mensajes de chat, las publique quien las publique, y deja las demás.
+          // El aviso es público: no dice ni quién ni qué.
+          async function limpiaCartas() {
+            git("config", "user.name", "Robot vigilante del cole");
+            git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com");
+            for (let intento = 0; intento < 5; intento++) {
+              git("fetch", "-q", "origin", "main");
+              const d = leer("origin/main", "cartas.json", null);
+              if (!Array.isArray(d?.cartas)) return;
+              const quedan = d.cartas.filter((x) => !esCharla(x)), n = d.cartas.length - quedan.length;
+              if (!n) return;
+              git("checkout", "-q", "-B", "limpio", "origin/main");
+              fs.writeFileSync(path.join(REPO, "cartas.json"), JSON.stringify({ ...d, cartas: quedan }, null, 2) + "\n");
+              const t = `🛡️ ${n === 1 ? "Quitada una carta" : `Quitadas ${n} cartas`} del buzón grande`;
+              git("add", "cartas.json"); git("commit", "-q", "-m", `${t}\n\nEran mensajes de chat, no cartas.`);
+              if (!gitOk("push", "-q", "origin", "limpio:main")) continue;
+              console.log(t);
+              await avisar(t, "El buzón de los deseos es para cartas. El robot ha quitado del buzón grande lo que parecía una conversación o llevaba teléfonos, usuarios o enlaces.");
+              try { await api("POST", "/pages/builds"); } catch { /* GitHub Pages se publica solo */ }
+              return;
+            }
+          }
 
           // Deshacer: todo lo que cambió desde el último commit bueno vuelve a como estaba en ese commit
           const rutas = cambios(bueno, DESPUES);
