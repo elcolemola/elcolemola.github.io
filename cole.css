@@ -1392,3 +1392,6 @@ canvas.nv-cuajada { inset: auto 0 0; z-index: 11; }
 .temas h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 1.4rem; } .temas h2 small { font-size: .9rem; color: var(--suave); }
 .temas .grupo { margin: 18px 0 10px; } .temas > .pista { margin: 0; }
 .temas-subir { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 2px dashed var(--linea); } .temas-subir label { font-weight: 800; } .temas-subir input[type=text], .temas-subir #tema-nombre { flex: 1 1 200px; width: auto; max-width: 320px; } .temas-subir .pista, .temas-subir .progreso { flex-basis: 100%; margin: 0; }
+
+.carpeta { border-radius: 16px; transition: background .15s; } .carpeta.encima { background: color-mix(in srgb, #f7c531 38%, transparent); outline: 3px dashed var(--linea); outline-offset: 6px; }
+.temas .grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .carpeta-ops { display: inline-flex; flex-wrap: wrap; gap: 6px; } .carpeta-vacia { margin: 0 0 6px; }

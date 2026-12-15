@@ -131,7 +131,9 @@ const claveRevision = (m) => `${m.ruta || m.url || ''}|${m.tam || 0}|${m.fecha |
 const dictamen = (m) => { const v = REVISION.items?.[m.id]; return v && v.clave === claveRevision(m) ? v : null; };
 const apartado = (m) => dictamen(m)?.r === 'no';
 const porMirar = (m) => m.pendiente || ['no', 'duda'].includes(dictamen(m)?.r);
-const lista = () => LISTA.filter(visible);
+// Las carpetas de temas creadas a mano van en la misma lista con «carpeta: true» (así cada profe puede crearlas con sus permisos)
+const MATS = () => LISTA.filter((m) => !m.carpeta);
+const lista = () => MATS().filter(visible);
 // Materias de cada profe (las marca el profe principal en Ajustes): COLE.permisos[id] = ['5-primaria/matematicas', '5-primaria/', 'todos/'].
 // Si un profe no tiene lista, puede en todas.
 const misMaterias = () => (esJefe() || !yo() ? null : COLE.permisos?.[yo().id] || null);
@@ -361,7 +363,7 @@ function pintarBarraProfe() {
   const $b = document.getElementById('profe');
   document.body.classList.toggle('es-profe', Nube.isAdmin());
   if (Nube.isAdmin()) {
-    const pend = esJefe() ? LISTA.filter(porMirar).length : 0;
+    const pend = esJefe() ? MATS().filter(porMirar).length : 0;
     $b.innerHTML = `<span class="profe-on" title="${esJefe() ? 'Profe principal' : 'Profe'}">${esJefe() ? '👑' : '✏️'} ${esc(yo().nombre)}</span>
       ${pend ? `<a class="boton peque aviso-revisar" href="#/ajustes">🔔 ${pend} por revisar</a>` : ''}
       <a class="boton peque" href="#/profe">🧰 Zona del profe</a>
@@ -425,6 +427,7 @@ function tarjeta(m, { conCurso = false, marcar = [], donde = '' } = {}) {
       ${m.pendiente && esJefe() ? `<button class="boton mini aprobar" data-aprobar="${id}" type="button">✅ Aprobar</button><button class="boton mini peligro" data-rechazar="${id}" type="button">❌ Rechazar</button>` : ''}
       ${esArchivo(m) ? `<a class="boton mini" href="${esc(urlDe(m))}" download="${esc(m.ruta.split('/').pop())}" title="Descargar el archivo">⬇️ Descargar</a>` : ''}
       ${puede(m) ? `<button class="boton mini" data-editar="${id}" type="button" title="Cambiar nombre, carpeta o asignatura">✏️ Cambiar</button>` : ''}
+      ${puede(m) && m.asig ? `<button class="boton mini" data-mover="${id}" type="button" title="Pasarlo a otra carpeta">📂 Mover</button>` : ''}
       ${esJefe() ? partesDe(m).map((p) => `<button class="boton mini${p.abierta ? '' : ' aprobar'}" data-parte="${esc(p.id)}" type="button">${p.abierta ? `🙈 Ocultar ${esc(p.titulo)}` : `👁️ Publicar ${esc(p.titulo)}`}</button>`).join('') : ''}
       ${esJefe() && !m.pendiente ? `<button class="boton mini" data-destacar="${id}" type="button" title="Ponerlo el primero">${m.destacado ? '📌 Quitar' : '📌 Destacar'}</button>` : ''}
       ${puede(m) && m.ruta ? `<button class="boton mini" data-version="${id}" type="button" title="Cambiar el archivo por uno nuevo">🔄 Nueva versión</button>` : ''}
@@ -444,7 +447,7 @@ function listaAgrupada(mats, marcar = []) {
   for (const m of [...mats].filter((x) => !x.destacado).sort((a, b) => ordenar(a.titulo, b.titulo))) { const g = m.grupo || ''; if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(m); }
   return (dest.length ? `<h3 class="grupo">📌 Destacado</h3><ul class="materiales">${dest.map((m) => tarjeta(m, { marcar })).join('')}</ul>` : '') +
     [...grupos.keys()].sort((a, b) => (a !== '') - (b !== '') || ordenar(a, b)).map((g) =>
-      `${g ? `<h3 class="grupo">📂 ${esc(g)}</h3>` : ''}<ul class="materiales">${grupos.get(g).map((m) => tarjeta(m, { marcar })).join('')}</ul>`).join('');
+      `<div class="carpeta" data-carpeta="${esc(g)}">${g ? `<h3 class="grupo">📂 ${esc(g)}</h3>` : ''}<ul class="materiales">${grupos.get(g).map((m) => tarjeta(m, { marcar })).join('')}</ul></div>`).join('');
 }
 const vacio = (texto = 'Aquí todavía no hay nada.') => `<div class="vacio"><span>🪁</span><p>${esc(texto)}</p>${Nube.isAdmin() ? '<p class="pista">Sube algo con el recuadro de arriba.</p>' : ''}</div>`;
 function migas(items) {
@@ -837,28 +840,107 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-zip-asig
 // una de dentro: «Temas › Tema 4». Desde el Mac vale igual con una carpeta llamada Temas dentro de la asignatura.
 const TEMAS = 'Temas';
 const enTemas = (m) => m.grupo === TEMAS || (m.grupo || '').startsWith(TEMAS + ' › ');
+const carpetasDe = (c, a) => LISTA.filter((m) => m.carpeta && visible(m) && m.curso === c.slug && m.asig === a.slug);
+const limpiaCarpeta = (n) => String(n || '').replace(/[›/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+const entradaCarpeta = (cs, as, grupo) => ({ id: crypto.randomUUID().slice(0, 8), curso: cs, asig: as, grupo, titulo: grupo.slice(TEMAS.length + 3), carpeta: true, fecha: new Date().toISOString(), autor: yo().id, por: yo().nombre, ...(revisar() && !esJefe() ? { pendiente: true } : {}) });
 function carpetaTemas(c, a, mats) {
-  const temas = mats.filter(enTemas), dentro = new Map();
+  const temas = mats.filter(enTemas), dentro = new Map(carpetasDe(c, a).filter(enTemas).map((x) => [x.grupo.slice(TEMAS.length + 3), []]));
   for (const m of [...temas].sort((x, y) => ordenar(x.titulo, y.titulo))) { const g = m.grupo.slice(TEMAS.length + 3); if (!dentro.has(g)) dentro.set(g, []); dentro.get(g).push(m); }
   const nombres = [...dentro.keys()].sort((x, y) => (x !== '') - (y !== '') || ordenar(x, y));
   const puedo = Nube.isAdmin() && puedeEn(c.slug, a.slug);
-  return `<section class="temas" id="temas" style="--c:${a.color}" aria-label="Temas de ${esc(a.carpeta)}">
-    <h2><span aria-hidden="true">📚</span> Temas <small>${temas.length ? nMat(temas.length) : 'vacía'}</small></h2>
-    ${nombres.map((g) => `${g ? `<h3 class="grupo">📂 ${esc(g)}</h3>` : ''}<ul class="materiales">${dentro.get(g).map((m) => tarjeta(m)).join('')}</ul>`).join('') || `<p class="pista">${puedo ? 'Reúne aquí los temas de la asignatura. La clase los verá en esta carpeta.' : 'Todavía no hay temas subidos.'}</p>`}
-    ${puedo ? `<div class="temas-subir"><label for="tema-nombre">¿De qué tema es? <span class="opc">(opcional)</span></label>
-      <input id="tema-nombre" placeholder="Por ejemplo: Tema 4" list="temas-lista" maxlength="60" autocomplete="off"><datalist id="temas-lista">${nombres.filter(Boolean).map((g) => `<option value="${esc(g)}">`).join('')}</datalist>
-      <button class="boton principal" type="button" data-sube-tema="archivos">📤 Subir temas</button><button class="boton" type="button" data-sube-tema="enlace">🔗 Enlace</button>
-      <input type="file" id="tema-archivos" multiple hidden><p class="pista">También puedes arrastrar aquí los archivos o una carpeta por tema.</p>
+  const caja = (g) => {
+    const ms = dentro.get(g), grupo = `${TEMAS} › ${g}`, mia = puedo && todosMios(c, a, grupo);
+    return `<div class="carpeta" data-carpeta="${esc(g ? grupo : TEMAS)}">${g ? `<h3 class="grupo">📂 ${esc(g)}${puedo ? `<span class="carpeta-ops"><button class="boton mini" type="button" data-carpeta-subir="${esc(g)}">📤 Subir aquí</button>${mia ? `<button class="boton mini" type="button" data-carpeta-nombre="${esc(g)}" aria-label="Cambiar el nombre de ${esc(g)}">✏️ Nombre</button><button class="boton mini peligro" type="button" data-carpeta-quitar="${esc(g)}" aria-label="Quitar la carpeta ${esc(g)}">🗑️ Quitar</button>` : ''}</span>` : ''}</h3>` : ''}${ms.length ? `<ul class="materiales">${ms.map((m) => tarjeta(m)).join('')}</ul>` : '<p class="pista carpeta-vacia">Todavía está vacía.</p>'}</div>`;
+  };
+  return `<section class="temas" id="temas" data-carpeta="${TEMAS}" style="--c:${a.color}" aria-label="Temas de ${esc(a.carpeta)}">
+    <h2><span aria-hidden="true">📚</span> Temas <small>${temas.length ? nMat(temas.length) : nombres.length ? '' : 'vacía'}</small></h2>
+    ${nombres.map(caja).join('') || `<p class="pista">${puedo ? 'Reúne aquí los temas de la asignatura. La clase los verá en esta carpeta.' : 'Todavía no hay temas subidos.'}</p>`}
+    ${puedo ? `<div class="temas-subir"><button class="boton principal" type="button" data-carpeta-nueva>📁 Nueva carpeta</button>
+      <button class="boton" type="button" data-sube-tema="archivos">📤 Subir temas</button><button class="boton" type="button" data-sube-tema="enlace">🔗 Enlace</button>
+      ${mats.some(puede) ? '<button class="boton" type="button" data-mover-varios>📂 Mover archivos</button>' : ''}
+      <input type="file" id="tema-archivos" multiple hidden><p class="pista">También puedes arrastrar: un material de una carpeta a otra, o archivos del ordenador encima de la carpeta donde los quieras.</p>
       <div class="progreso" hidden><p class="progreso-texto"></p><div class="barra-p"><div></div></div></div></div>` : ''}</section>`;
+}
+const enCarpeta = (c, a, grupo) => (m) => m.curso === c.slug && (m.asig || '') === a.slug && (m.grupo === grupo || (m.grupo || '').startsWith(grupo + ' › '));
+const todosMios = (c, a, grupo) => LISTA.filter(enCarpeta(c, a, grupo)).every(puede);
+async function pedirCarpeta(c, a, titulo, valor = '') {
+  const r = await dialogo({ title: titulo, ok: valor ? 'Guardar' : 'Crear', fields: [{ name: 'n', label: 'Nombre de la carpeta', value: valor, placeholder: 'Por ejemplo: Tema 5 - El sistema solar' }],
+    validate: (v) => { const n = limpiaCarpeta(v.n); return !n ? 'Escribe un nombre.' : n !== valor && gruposDe(c, a).some((g) => norm(g) === norm(`${TEMAS} › ${n}`)) && norm(n) !== norm(valor) ? 'Ya hay una carpeta con ese nombre.' : ''; } });
+  return r ? limpiaCarpeta(r.n) : '';
+}
+async function guardarCarpetas(mensaje, fn, aviso) { try { await guardarLista(mensaje, fn); toast(aviso); } catch (e) { toast(e.message, true); } }
+async function nuevaCarpeta(c, a) {
+  const n = await pedirCarpeta(c, a, '📁 Nueva carpeta de tema');
+  if (n) await guardarCarpetas(`${a.carpeta} (${nombreCurso(c)}): carpeta «${n}»`, (l) => [...l, entradaCarpeta(c.slug, a.slug, `${TEMAS} › ${n}`)], `Carpeta «${n}» creada.`);
+}
+async function renombrarCarpeta(c, a, g) {
+  const n = await pedirCarpeta(c, a, '✏️ Nombre de la carpeta', g), de1 = `${TEMAS} › ${g}`, a1 = `${TEMAS} › ${n}`;
+  if (!n || n === g) return;
+  const dentro = enCarpeta(c, a, de1);
+  await guardarCarpetas(`Cambia la carpeta «${g}» por «${n}»`, (l) => l.map((m) => (dentro(m) && puede(m) ? { ...m, grupo: (a1 + m.grupo.slice(de1.length)).slice(0, 80), ...(m.carpeta && m.grupo === de1 ? { titulo: n } : {}) } : m)), `Ahora se llama «${n}».`);
+}
+async function quitarCarpeta(c, a, g) {
+  const grupo = `${TEMAS} › ${g}`, dentro = enCarpeta(c, a, grupo), n = MATS().filter(dentro).length;
+  const r = await dialogo({ title: `🗑️ Quitar la carpeta «${g}»`, html: n ? `No se borra ningún archivo: ${n === 1 ? 'el que hay dentro se queda' : `los ${n} que hay dentro se quedan`} en «Temas».` : 'Está vacía.', ok: 'Quitar', danger: true });
+  if (r) await guardarCarpetas(`Quita la carpeta «${g}»`, (l) => l.filter((m) => !(m.carpeta && dentro(m) && puede(m))).map((m) => (dentro(m) && puede(m) ? { ...m, grupo: TEMAS } : m)), 'Carpeta quitada.');
+}
+// Mover: solo cambia la carpeta que se ve; el archivo no se toca, así que los enlaces compartidos siguen valiendo
+async function moverA(c, a, ids, grupo) {
+  const mov = new Set(LISTA.filter((m) => ids.includes(m.id) && !m.carpeta && puede(m) && (m.grupo || '') !== grupo).map((m) => m.id));
+  if (!mov.size) { toast(LISTA.some((m) => ids.includes(m.id) && !puede(m)) ? 'Solo puedes mover lo que has subido tú.' : 'Ya está en esa carpeta.'); return; }
+  const uno = mov.size === 1 && LISTA.find((m) => mov.has(m.id)), que = uno ? `«${uno.titulo}»` : `${mov.size} materiales`, donde = grupo ? `«${grupo}»` : 'fuera de las carpetas';
+  await guardarCarpetas(`Mueve ${que} a ${donde}`, (l) => {
+    const antes = new Set(l.filter((m) => mov.has(m.id) && (m.grupo || '').startsWith(TEMAS + ' › ')).map((m) => m.grupo));
+    const r = l.map((m) => (mov.has(m.id) ? { ...m, grupo } : m));
+    const mismo = (m, g) => m.curso === c.slug && m.asig === a.slug && m.grupo === g;
+    for (const g of [...antes, grupo]) if (g.startsWith(TEMAS + ' › ') && !r.some((m) => mismo(m, g))) r.push(entradaCarpeta(c.slug, a.slug, g)); // una carpeta de tema no desaparece al vaciarla
+    return r;
+  }, `${uno ? que + ' está' : que + ' están'} en ${donde}.`.replace('en fuera', 'fuera'));
+}
+async function mover(c, a, m = null) {
+  const mios = de(c.slug, a.slug).filter(puede).sort((x, y) => ordenar(x.grupo || '', y.grupo || '') || ordenar(x.titulo, y.titulo));
+  const otros = gruposDe(c, a).filter((g) => !m || g !== m.grupo);
+  const r = await dialogo({ title: m ? `📂 Mover «${m.titulo}»` : '📂 Mover archivos', ok: 'Mover', ancho: !m,
+    fields: [
+      ...(m ? [] : [{ name: 'ids', label: '¿Cuáles?', type: 'checks', options: mios.map((x) => [x.id, `${x.titulo}${x.grupo ? ` (${x.grupo})` : ''}`]) }]),
+      { name: 'a', label: '¿A qué carpeta?', type: 'select', options: [...otros.map((g) => [g, g === TEMAS ? 'Temas (sin carpeta de tema)' : g]), ['+', '➕ Una carpeta nueva de tema'], ...(m && !m.grupo ? [] : [['', 'Fuera de las carpetas']])] },
+      { name: 'n', label: 'Nombre, si es nueva', optional: true, placeholder: 'Por ejemplo: Tema 5' },
+    ],
+    validate: (v) => (!m && !v.ids.length ? 'Marca al menos uno.' : v.a === '+' && !limpiaCarpeta(v.n) ? 'Escribe el nombre de la carpeta nueva.' : '') });
+  if (r) await moverA(c, a, m ? [m.id] : r.ids, r.a === '+' ? `${TEMAS} › ${limpiaCarpeta(r.n)}` : r.a);
+}
+// Arrastrar un material, o archivos del ordenador, encima de una carpeta
+const ES_MAT = 'text/x-material', llevaMat = (e) => [...(e.dataTransfer?.types || [])].includes(ES_MAT);
+function activarCarpetas(root, c, a) {
+  if (!Nube.isAdmin() || !puedeEn(c.slug, a.slug)) return;
+  root.querySelectorAll('a.material').forEach((x) => x.addEventListener('dragstart', (e) => { const m = LISTA.find((y) => y.id === x.dataset.id); if (m && puede(m)) e.dataTransfer.setData(ES_MAT, m.id); }));
+  [...(root.matches('[data-carpeta]') ? [root] : []), ...root.querySelectorAll('[data-carpeta]')].forEach((z) => {
+    z.addEventListener('dragover', (e) => { if (!llevaMat(e) && z === root) return; e.preventDefault(); e.stopPropagation(); document.querySelectorAll('[data-carpeta].encima').forEach((o) => o !== z && o.classList.remove('encima')); z.classList.add('encima'); });
+    z.addEventListener('dragleave', (e) => { if (!z.contains(e.relatedTarget)) z.classList.remove('encima'); });
+    z.addEventListener('drop', async (e) => {
+      if (!llevaMat(e) && z === root) return; // archivos sueltos en la caja grande: lo hace soltarArchivos
+      e.preventDefault(); e.stopPropagation(); z.classList.remove('encima');
+      if (llevaMat(e)) return moverA(c, a, [e.dataTransfer.getData(ES_MAT)], z.dataset.carpeta);
+      const items = await archivosSoltados(e);
+      if (items.length) subir(c, a, items, document.getElementById('temas'), z.dataset.carpeta); else toast('No había archivos que subir.', true);
+    });
+  });
 }
 function activarTemas(c, a) {
   const $t = document.getElementById('temas'), $arch = document.getElementById('tema-archivos');
   if (!$arch) return;
-  const grupo = () => [TEMAS, document.getElementById('tema-nombre').value.trim()].filter(Boolean).join(' › ');
-  $t.querySelector('[data-sube-tema=archivos]').onclick = () => $arch.click();
-  $t.querySelector('[data-sube-tema=enlace]').onclick = () => anadirEnlace(c, a, grupo());
-  $arch.onchange = () => { const items = [...$arch.files].map((f) => ({ file: f, path: f.name })); $arch.value = ''; if (items.length) subir(c, a, items, $t, grupo()); };
-  soltarArchivos($t, (items) => subir(c, a, items, $t, grupo()));
+  let grupo = TEMAS;
+  const elegir = (g) => { grupo = g; $arch.click(); };
+  $t.querySelector('[data-carpeta-nueva]').onclick = () => nuevaCarpeta(c, a);
+  $t.querySelector('[data-sube-tema=archivos]').onclick = () => elegir(TEMAS);
+  $t.querySelector('[data-sube-tema=enlace]').onclick = () => anadirEnlace(c, a, TEMAS);
+  const $v = $t.querySelector('[data-mover-varios]'); if ($v) $v.onclick = () => mover(c, a);
+  $t.querySelectorAll('[data-carpeta-subir]').forEach((b) => (b.onclick = () => elegir(`${TEMAS} › ${b.dataset.carpetaSubir}`)));
+  $t.querySelectorAll('[data-carpeta-nombre]').forEach((b) => (b.onclick = () => renombrarCarpeta(c, a, b.dataset.carpetaNombre)));
+  $t.querySelectorAll('[data-carpeta-quitar]').forEach((b) => (b.onclick = () => quitarCarpeta(c, a, b.dataset.carpetaQuitar)));
+  $arch.onchange = () => { const items = [...$arch.files].map((f) => ({ file: f, path: f.name })); $arch.value = ''; if (items.length) subir(c, a, items, $t, grupo); };
+  activarCarpetas($t, c, a);
+  soltarArchivos($t, (items) => subir(c, a, items, $t, TEMAS));
 }
 function paginaAsignatura(c, a) {
   recordarCurso(c);
@@ -897,6 +979,7 @@ function paginaAsignatura(c, a) {
     else if (!resto.length) $l.innerHTML = zip;
     else if (ord === 'carpetas') $l.innerHTML = zip + listaAgrupada(resto, t ? t.split(/\s+/) : []);
     else $l.innerHTML = `${zip}<ul class="materiales">${[...resto].sort(ord === 'az' ? (x, y) => ordenar(x.titulo, y.titulo) : (x, y) => (y.fecha || '').localeCompare(x.fecha || '')).map((m) => tarjeta(m, { marcar: t ? t.split(/\s+/) : [] })).join('')}</ul>`;
+    activarCarpetas($l, c, a);
     animarEntrada($l);
   };
   document.getElementById('filtrar')?.addEventListener('input', pintar);
@@ -1070,7 +1153,7 @@ async function compartir(url, titulo) {
 }
 
 // ---------- Subir (solo profe) ----------
-const gruposDe = (c, a) => [...new Set([...(a ? [TEMAS] : []), ...de(c.slug, a ? a.slug : '').map((m) => m.grupo)].filter(Boolean))].sort(ordenar);
+const gruposDe = (c, a) => [...new Set([...(a ? [TEMAS, ...carpetasDe(c, a).map((m) => m.grupo)] : []), ...de(c.slug, a ? a.slug : '').map((m) => m.grupo)].filter(Boolean))].sort(ordenar);
 function subida(c, a) {
   if (!Nube.isAdmin()) return '';
   if (!puedeEn(c.slug, a?.slug)) return `<p class="sin-permiso">🔒 ${a ? `<b>${esc(a.carpeta)}</b> de ${esc(nombreCurso(c))}` : 'Esta sección'} no es una de tus materias, así que aquí no puedes subir ni cambiar nada. Si la necesitas, pídesela al profe principal.</p>`;
@@ -1137,16 +1220,21 @@ function leerEntrada(entry, base) {
     } else resolve([]);
   });
 }
+async function archivosSoltados(e) {
+  const entries = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), sueltos = [...e.dataTransfer.files];
+  if (!entries.length) return sueltos.map((f) => ({ file: f, path: f.name }));
+  const items = [];
+  for (const en of entries) items.push(...await leerEntrada(en, ''));
+  return items;
+}
 function soltarArchivos($drop, alSoltar) {
-  $drop.addEventListener('dragover', (e) => { e.preventDefault(); $drop.classList.add('encima'); });
+  $drop.addEventListener('dragover', (e) => { if (llevaMat(e)) return; e.preventDefault(); $drop.classList.add('encima'); });
   $drop.addEventListener('dragleave', (e) => { if (!$drop.contains(e.relatedTarget)) $drop.classList.remove('encima'); });
   $drop.addEventListener('drop', async (e) => {
+    if (llevaMat(e)) return;
     e.preventDefault();
     $drop.classList.remove('encima');
-    const entries = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
-    let items = [];
-    if (entries.length) for (const en of entries) items.push(...await leerEntrada(en, ''));
-    else items = [...e.dataTransfer.files].map((f) => ({ file: f, path: f.name }));
+    const items = await archivosSoltados(e);
     if (items.length) alSoltar(items); else toast('No había archivos que subir.', true);
   });
 }
@@ -1366,8 +1454,8 @@ async function aprobar(id) {
 
 // Apartado del robot revisor en Ajustes: si está en marcha, cuánto ha mirado y lo último que ha decidido
 function panelRobot() {
-  const vistos = LISTA.map((m) => ({ m, v: dictamen(m) })).filter((x) => x.v).sort((a, b) => String(b.v.fecha).localeCompare(String(a.v.fecha)));
-  const n = (r) => vistos.filter((x) => x.v.r === r).length, faltan = LISTA.length - vistos.length, conIA = ['sí', 'propia'].includes(REVISION.ia);
+  const vistos = MATS().map((m) => ({ m, v: dictamen(m) })).filter((x) => x.v).sort((a, b) => String(b.v.fecha).localeCompare(String(a.v.fecha)));
+  const n = (r) => vistos.filter((x) => x.v.r === r).length, faltan = MATS().length - vistos.length, conIA = ['sí', 'propia'].includes(REVISION.ia);
   const dice = { ok: '✅ Educativo', duda: '🤔 Tiene dudas', no: '⛔ Apartado' };
   return `<section class="panel panel-robot">
       <h2>🤖 Robot revisor <span class="robot-estado${conIA ? '' : ' medio'}">${conIA ? '● En marcha, con inteligencia artificial' : '● Solo detecta lo muy claro'}</span></h2>
@@ -1480,7 +1568,7 @@ async function editarAsignatura(s) {
   } catch (e) { toast(e.message, true); }
 }
 async function borrarAsignatura(s) {
-  const a = asignatura(s), n = LISTA.filter((m) => m.asig === s).length;
+  const a = asignatura(s), n = MATS().filter((m) => m.asig === s).length;
   if (n) { toast(`«${a.carpeta}» tiene ${nMat(n)}. Bórralos o muévelos a otra asignatura antes.`, true); return; }
   if (!(await dialogo({ title: `¿Quitar ${a.carpeta}?`, html: 'Dejará de salir en todos los cursos.', ok: 'Quitar', danger: true }))) return;
   try { await guardarCole(`Quita la asignatura ${a.carpeta}`, (cj) => ({ ...cj, asignaturas: cj.asignaturas.filter((x) => x.slug !== s) })); toast('Asignatura quitada.'); }
@@ -1523,21 +1611,21 @@ function paginaAjustes() {
   marco({ titulo: 'Ajustes', color: '#f7c531' });
   migas([['Ajustes']]);
   const peso = LISTA.reduce((n, m) => n + (m.tam || 0), 0);
-  const cuentaTipos = LISTA.reduce((o, m) => ((o[tipoDe(m).tipo] = (o[tipoDe(m).tipo] || 0) + 1), o), {});
+  const cuentaTipos = MATS().reduce((o, m) => ((o[tipoDe(m).tipo] = (o[tipoDe(m).tipo] || 0) + 1), o), {});
   $app.innerHTML = `<header class="cabecera" style="--c:#f7c531"><span class="emoji grande">⚙️</span>
       <div class="cab-texto"><p class="antetitulo">Modo profe</p><h1>Ajustes de la web</h1><p class="cuenta">Solo los ves tú</p></div></header>
     <section class="panel">
       <h2>📊 Resumen</h2>
       <div class="cifras">
-        <div><b>${LISTA.length}</b><span>materiales</span></div>
-        <div><b>${LISTA.filter(esNuevo).length}</b><span>nuevos (2 semanas)</span></div>
+        <div><b>${MATS().length}</b><span>materiales</span></div>
+        <div><b>${MATS().filter(esNuevo).length}</b><span>nuevos (2 semanas)</span></div>
         <div><b>${avisosActivos().length}</b><span>avisos activos</span></div>
         <div><b>${(peso / 1048576).toFixed(1)} MB</b><span>de archivos</span></div>
       </div>
       <p class="pista">${Object.entries(cuentaTipos).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${esc(t)}: ${n}`).join(' · ') || 'Todavía no hay materiales.'}</p>
       <div class="barras">${cursos().map((c) => { const n = de(c.slug).length; return `<a href="#/${c.slug}" class="barra-curso" style="--c:${c.color};--p:${LISTA.length ? (n / LISTA.length) * 100 : 0}%"><span>${esc(corto(c))}</span><i></i><b>${n}</b></a>`; }).join('')}</div>
     </section>
-    ${(() => { const pend = LISTA.filter(porMirar); return pend.length ? `<section class="panel por-revisar">
+    ${(() => { const pend = MATS().filter(porMirar); return pend.length ? `<section class="panel por-revisar">
       <h2>🔔 Por revisar (${pend.length})</h2>
       <p class="pista">Lo que pone «🤖 Apartado» o «⏳ Por revisar» no lo ve nadie más hasta que lo apruebes. Si el robot solo tiene dudas, se ve mientras lo miras.</p>
       <ul class="materiales">${pend.map((m) => tarjeta(m, { conCurso: true })).join('')}</ul>
@@ -1616,7 +1704,7 @@ async function pintarProfes() {
   if (!$l) return;
   let profes = [];
   try { profes = await Nube.profes(); } catch { $l.innerHTML = '<li class="pista">No se ha podido cargar la lista.</li>'; return; }
-  const cuenta = (id) => LISTA.filter((m) => m.autor === id).length;
+  const cuenta = (id) => MATS().filter((m) => m.autor === id).length;
   $l.innerHTML = profes.map((p) => `<li style="--a:${p.rol === 'jefe' ? '#f7c531' : '#3b8fe6'}">
       <span class="emoji peque">${p.rol === 'jefe' ? '👑' : '🧑‍🏫'}</span>
       <span class="fila-txt"><b>${esc(p.nombre)}${p.id === yo().id ? ' (tú)' : ''}</b><small>${p.rol === 'jefe' ? 'Profe principal: lo controla todo' : textoMaterias(p.id)} · ${nMat(cuenta(p.id))} · ${p.firma ? '🔏 Firma lista' : '⏳ Su firma se creará cuando vuelva a entrar'}</small></span>
@@ -1766,6 +1854,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if ((b = q('[data-editar]'))) editar(b.dataset.editar);
+  else if ((b = q('[data-mover]'))) { const m = LISTA.find((x) => x.id === b.dataset.mover); if (m) mover(curso(m.curso), asignatura(m.asig), m); }
   else if ((b = q('[data-borrar]'))) borrar(b.dataset.borrar);
   else if ((b = q('[data-rechazar]'))) borrar(b.dataset.rechazar, true);
   else if ((b = q('[data-aprobar]'))) aprobar(b.dataset.aprobar);

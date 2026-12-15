@@ -220,7 +220,7 @@ jobs:
 
           // ---------- Programa ----------
           if (!SECO) { git("fetch", "-q", "origin", "main"); git("checkout", "-q", "-B", "revision", "origin/main"); }
-          const cole = leer("cole.json", {}), mats = leer("materiales.json", { materiales: [] }).materiales || [], rev = leer("revision.json", { items: {} });
+          const cole = leer("cole.json", {}), mats = (leer("materiales.json", { materiales: [] }).materiales || []).filter((m) => !m.carpeta), rev = leer("revision.json", { items: {} });
           const jefes = new Set((leer("llave.json", { llaves: [] }).llaves || []).filter((x) => x.rol === "jefe").map((x) => x.id));
           const nombre = (l, s) => (l || []).find((x) => x.slug === s)?.carpeta || s || "Para todos";
           const VERSION = 2; // al mejorar la IA propia se sube, y vuelve a mirar sus dudas
