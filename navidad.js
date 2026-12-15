@@ -28,11 +28,13 @@ const NV_RESTO = ['galleta', 'pinguino', 'trasgu', 'oso'];
 // Cada luz se enciende a las 9:30 de su día, con los niños ya en clase. En enero están todas encendidas.
 // Para probarlo: ?dia=2026-12-14&hora=09:29 (con ?dia y sin hora, la luz de ese día sale encendida)
 const NV_HORA = 9.5 * 3600;
+const nvPref = { get: (k, d) => (ensayo ? ensayo.p[k] ?? d : pref.get(k, d)), set: (k, v) => { if (ensayo) ensayo.p[k] = v; else pref.set(k, v); } }; // en un ensayo no se guarda nada
 const nvSegundos = () => { // segundos desde medianoche
+  if (ensayo) return ensayo.seg + (performance.now() - ensayo.t0) / 1000;
   const q = new URLSearchParams(location.search), h = (q.get('hora') || '').match(/^(\d\d):(\d\d)$/);
   if (h) return h[1] * 3600 + h[2] * 60 + performance.now() / 1000;
   if (q.get('dia')) return 86399;
-  const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+  const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000;
 };
 const nvLuces = (f) => (f.slice(5, 7) !== '12' ? 31 : +f.slice(8) - (nvSegundos() < NV_HORA ? 1 : 0));
 function nvEspera() { // lo que falta para la luz de hoy
@@ -58,7 +60,7 @@ function nvArbol() {
   const estrellas = Array.from({ length: 16 }, (_, i) => `<circle cx="${Math.round(suerte(i + 400) * 900)}" cy="${Math.round(suerte(i + 500) * 330)}" r="1.6" style="--d:${(-4 * suerte(i + 600)).toFixed(2)}s"/>`).join('');
   const ultima = n >= 25;
   return `<section class="nv-arbol" id="arbol"><h2 class="seccion">🎄 El árbol de Navidad gigante</h2>
-    <p class="nv-arbol-txt">${!enero && n < +f.slice(8) ? `⏰ La luz <b>${n + 1}</b> se enciende hoy a las <b>9:30</b>. Faltan <b id="nv-espera">${nvEspera()}</b>.` : enero || n === 31 ? '¡Todas las luces están encendidas!' : `Cada día de diciembre se enciende una luz. Hoy, la <b>${n}</b>${n < 25 ? '. El día 25 brillará la estrella.' : '. ¡Y la estrella ya brilla!'}`} Cada luz encendida guarda un reto de 5.º: si aciertas, ganas una pegatina.${n ? ' <button type="button" class="boton peque nv-ver" data-nv-encender>✨ Ver cómo se enciende</button>' : ''} <a class="boton peque nv-ver" id="arbol-peg" href="#/libreta">📒 Mi libreta (${cuantas()})</a></p>
+    <p class="nv-arbol-txt">${!enero && n < +f.slice(8) ? `⏰ La luz <b>${n + 1}</b> se enciende hoy a las <b>9:30</b>. Faltan <b id="nv-espera">${nvEspera()}</b>.` : enero || n === 31 ? '¡Todas las luces están encendidas!' : `Cada día de diciembre se enciende una luz. Hoy, la <b>${n}</b>${n < 25 ? '. El día 25 brillará la estrella.' : '. ¡Y la estrella ya brilla!'}`} Cada luz encendida guarda un reto de 5.º: si aciertas, ganas una pegatina.${nvDiaRegalo(f) ? ` <b>🎁 ${nvDiaRegalo(f) === 'r' ? 'Los Reyes han dejado' : 'Papá Noel ha dejado'} regalos: tócalos para abrirlos.</b>` : ''}${n ? ' <button type="button" class="boton peque nv-ver" data-nv-encender>✨ Ver cómo se enciende</button>' : ''} <a class="boton peque nv-ver" id="arbol-peg" href="#/libreta">📒 Mi libreta (${cuantas()})</a></p>
     <div class="nv-marco"><svg viewBox="0 0 900 800" preserveAspectRatio="xMidYMid slice" role="group" aria-label="Árbol de Navidad con ${n} de 31 luces encendidas">
       <defs>${colores.map((k, i) => `<radialGradient id="nv-h${i}"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="${k}" stop-opacity=".75"/><stop offset="1" stop-color="${k}" stop-opacity="0"/></radialGradient>`).join('')}
         <radialGradient id="nv-vidrio" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity=".06"/><stop offset=".75" stop-color="#05102a" stop-opacity=".16"/><stop offset="1" stop-color="#05102a" stop-opacity=".6"/></radialGradient>
@@ -67,12 +69,13 @@ function nvArbol() {
       <image href="figuras/arbol.webp" width="900" height="800" preserveAspectRatio="none"/><g class="nv-mini fria">${estrellas}</g><g class="nv-mini">${mini}</g>
       <g class="nv-estrella${ultima ? ' on' : ''}"><circle class="halo" cx="450" cy="78" r="120" fill="url(#nv-brillo-e)"/>${Array.from({ length: 10 }, (_, i) => { const p = (k) => { const q = ((k - 2.5) * Math.PI) / 5, z = k % 2 ? 19 : 46; return `${(450 + Math.cos(q) * z).toFixed(1)} ${(78 + Math.sin(q) * z).toFixed(1)}`; }; const cs = ultima ? ['#fff3b0', '#f2b21b'] : ['#b9ad84', '#6f6748']; return `<path d="M450 78L${p(i)}L${p(i + 1)}z" fill="${cs[i % 2]}"/>`; }).join('')}</g>
       ${bolas}
+      ${nvRegalosArbol(f)}
       ${fig('pinguino', 32, 636, 92, 127, ' nv-ancho')}${fig('oso', 108, 560, 168, 202)}${fig('nieve', 640, 512, 172, 241)}
     </svg></div></section>`;
 }
 
 // ---------- Escenas a pantalla completa ----------
-const nvEscenaDe = (f = diaFiesta()) => ({ '12-25': 'noel', '12-31': 'fuegos', '01-01': 'fuegos', '01-06': 'reyes' }[f.slice(5)] || null);
+const nvEscenaDe = (f = diaFiesta()) => ({ '12-25': 'noel', '12-31': nvSegundos() < NV_CAMPANADAS + 37 ? 'campanadas' : 'fuegos', '01-01': 'fuegos', '01-06': 'reyes' }[f.slice(5)] || null);
 const NV_ESC_BOTON = { noel: '🎅 ¡Ver a Papá Noel!', fuegos: '🎆 ¡Ver los fuegos artificiales!', reyes: '👑 ¡Ver a los Reyes Magos!' };
 const nvPata = (x, y, h, a, c) => `<path d="M${x} ${y}l${a} ${h}" stroke="#1d1b2c" stroke-width="15" stroke-linecap="round"/><path d="M${x} ${y}l${a} ${h}" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`;
 const nvRenoVolando = (x, y) => `<g transform="translate(${x} ${y})">${nvPata(28, 62, 26, -18, '#9c6b3c')}${nvPata(40, 64, 28, -10, '#9c6b3c')}${nvPata(86, 62, 24, 20, '#9c6b3c')}${nvPata(96, 58, 18, 26, '#9c6b3c')}<ellipse cx="62" cy="52" rx="46" ry="24" fill="#a9733f" ${NV_B}/><path d="M18 44q-12-8-10-16 10 2 16 12z" fill="#fff" ${NV_B}/><path d="M88 44l18-32 22 10-18 36z" fill="#a9733f" ${NV_B}/><path d="M108 2c-8-12-8-22-4-30M103-14l-14-6M120 2c2-14 8-20 16-26M126-14l16 2" fill="none" stroke="#1d1b2c" stroke-width="5" stroke-linecap="round"/><ellipse cx="126" cy="18" rx="24" ry="17" fill="#b98048" ${NV_B}/><circle cx="124" cy="12" r="3.5" fill="#1d1b2c"/><circle cx="149" cy="20" r="8" fill="#e03131" ${NV_B}/><path d="M86 34l14 42" stroke="#e03131" stroke-width="8"/></g>`;
@@ -105,6 +108,7 @@ const NV_ESTRELLA = '<svg class="nv-cometa" viewBox="0 0 520 300" aria-hidden="t
 
 let nvParar = null;
 function nvEscena(tipo) {
+  if (tipo === 'campanadas') return nvPuertaDelSol();
   nvParar?.();
   const f = diaFiesta(), anyo = +f.slice(0, 4) + (f.slice(5, 7) === '12' ? 1 : 0);
   const T = {
@@ -121,7 +125,7 @@ function nvEscena(tipo) {
   document.body.append($d);
   $d.showModal();
   let vivo = true;
-  const cerrar = () => { if (!vivo) return; vivo = false; nvParar = null; $d.remove(); };
+  const cerrar = () => { if (!vivo) return; vivo = false; nvParar = null; $d.remove(); document.dispatchEvent(new Event('nv-cerrada')); };
   nvParar = cerrar;
   $d.addEventListener('close', cerrar);
   $d.addEventListener('cancel', cerrar);
@@ -157,11 +161,17 @@ function nvEscena(tipo) {
       s.firstElementChild.animate([{ transform: 'skewX(-5deg)' }, { transform: 'skewX(5deg)' }], { duration: 480, direction: 'alternate', iterations: 18, easing: 'ease-in-out' });
     });
   }
-  if (tipo === 'fuegos') nvFuegos($d.querySelector('canvas'), () => vivo);
+  if (tipo === 'fuegos') nvFuegos($d.querySelector('canvas'), () => vivo, String(anyo));
 }
-function nvFuegos(cv, vivo) {
+function nvFuegos(cv, vivo, texto = '') { // «texto»: de vez en cuando, los cohetes lo escriben en el cielo
   const x = cv.getContext('2d'), P = [], cohetes = [], cs = ['#ff5252', '#ffd43b', '#4dabf7', '#69db7c', '#f783ac', '#b197fc', '#ffa94d', '#ffffff'];
-  let W, H, antes = performance.now(), prox = 0;
+  let W, H, antes = performance.now(), prox = 0, proxT = 0.6;
+  const escribe = () => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), an = Math.min(W * 0.86, 820), al = an * 0.36; c.width = an; c.height = al;
+    g.font = `800 ${al * 0.95}px Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(texto, an / 2, al / 2, an);
+    const b = g.getImageData(0, 0, c.width, c.height), paso = Math.max(6, Math.round(an / 110));
+    for (let y = 0; y < b.height; y += paso) for (let z = 0; z < b.width; z += paso) if (b.data[(y * b.width + z) * 4 + 3] > 130) P.push({ x: W / 2, y: H * 0.2, x0: W / 2, y0: H * 0.2, tx: (W - an) / 2 + z, ty: H * 0.2 - al / 2 + y, t: 0, d: 4.2 + Math.random() * 0.8, c: cs[Math.floor((z / an) * 4) + (Math.random() < 0.25 ? 4 : 0)] });
+  };
   const medir = () => { const r = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; x.setTransform(r, 0, 0, r, 0, 0); x.fillStyle = '#0b1030'; x.fillRect(0, 0, W, H); };
   medir(); addEventListener('resize', medir);
   const estalla = (c) => {
@@ -173,16 +183,17 @@ function nvFuegos(cv, vivo) {
     const dt = Math.min(0.04, Math.max(0, (ahora - antes) / 1000)); antes = ahora;
     x.globalAlpha = 1; x.fillStyle = 'rgba(11,16,48,.2)'; x.fillRect(0, 0, W, H);
     if ((prox -= dt) <= 0) { cohetes.push({ x: W * (0.12 + Math.random() * 0.76), y: H, vy: -H * (0.75 + Math.random() * 0.3), meta: H * (0.12 + Math.random() * 0.33), c: cs[Math.floor(Math.random() * cs.length)] }); prox = 0.45 + Math.random() * 0.6; }
+    if (texto && (proxT -= dt) <= 0) { escribe(); proxT = 7.5; }
     for (let i = cohetes.length - 1; i >= 0; i--) { const c = cohetes[i]; c.y += c.vy * dt; x.fillStyle = '#ffe8a3'; x.fillRect(c.x - 1.5, c.y, 3, 10); if (c.y <= c.meta) { estalla(c); cohetes.splice(i, 1); } }
-    for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t += dt; if (p.t > p.d) { P.splice(i, 1); continue; } p.vx *= 1 - 1.1 * dt; p.vy = p.vy * (1 - 1.1 * dt) + 70 * dt; p.x += p.vx * dt; p.y += p.vy * dt; x.globalAlpha = 1 - p.t / p.d; x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, 2.3, 0, 7); x.fill(); }
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t += dt; if (p.t > p.d) { P.splice(i, 1); continue; } if (p.tx !== undefined) { const q = 1 - Math.pow(1 - Math.min(1, p.t / 0.9), 3); p.x = p.x0 + (p.tx - p.x0) * q; p.y = p.y0 + (p.ty - p.y0) * q + Math.max(0, p.t - 3.2) ** 2 * 22; x.globalAlpha = Math.min(1, (p.d - p.t) * 1.2); x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, 2.6, 0, 7); x.fill(); continue; } p.vx *= 1 - 1.1 * dt; p.vy = p.vy * (1 - 1.1 * dt) + 70 * dt; p.x += p.vx * dt; p.y += p.vy * dt; x.globalAlpha = 1 - p.t / p.d; x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, 2.3, 0, 7); x.fill(); }
     requestAnimationFrame(pinta);
   })(antes);
 }
 // Al abrir la web ese día sale sola una vez. Si el dispositivo pide menos movimiento, solo con el botón.
 function nvEscenaDelDia() {
   const t = nvEscenaDe(), f = diaFiesta();
-  if (!t || !fiestaActiva() || Nube.isAdmin() || pref.get('escena-vista', '') === f || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('dialog[open]')) return;
-  pref.set('escena-vista', f);
+  if (!t || t === 'campanadas' || nvPref.get('campanadas-vistas', '') === f || !fiestaActiva() || Nube.isAdmin() || nvPref.get('escena-vista', '') === f || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('dialog[open]')) return;
+  nvPref.set('escena-vista', f);
   nvEscena(t);
 }
 function nvVerArbol() {
@@ -205,11 +216,11 @@ function nvArbolALaVista() {
 function nvVigilarLuz() {
   nvOjo?.disconnect(); nvOjo = null;
   const $m = document.querySelector('.nv-marco'), f = diaFiesta(), n = nvLuces(f);
-  if (!$m || f.slice(5, 7) !== '12' || n !== +f.slice(8) || pref.get('luz-vista', '') === f) return;
+  if (!$m || f.slice(5, 7) !== '12' || n !== +f.slice(8) || nvPref.get('luz-vista', '') === f) return;
   nvOjo = new IntersectionObserver((es) => {
     if (!es.some((e) => e.isIntersecting) || !nvArbolALaVista()) return;
     nvOjo.disconnect(); nvOjo = null;
-    pref.set('luz-vista', f);
+    nvPref.set('luz-vista', f);
     nvEncender(n);
   }, { threshold: [0.5, 0.6, 0.75, 0.9] });
   nvOjo.observe($m);
@@ -309,7 +320,7 @@ setInterval(() => {
   esconderPanda('portada');
   const [fa, na] = antes.split(',');
   if (fa === f && n > +na && f.slice(5, 7) === '12') {
-    if (nvArbolALaVista()) { pref.set('luz-vista', f); nvEncender(n); } else { toast(`💡 ¡Se ha encendido la luz ${n}! Baja hasta el árbol para verla.`); nvVigilarLuz(); }
+    if (nvArbolALaVista()) { nvPref.set('luz-vista', f); nvEncender(n); } else { toast(`💡 ¡Se ha encendido la luz ${n}! Baja hasta el árbol para verla.`); nvVigilarLuz(); }
   }
 }, 1000);
 function nvPulsarLuz(g) {
@@ -318,7 +329,9 @@ function nvPulsarLuz(g) {
   retoLuz(d, `${f.slice(5, 7) === '01' ? +f.slice(0, 4) - 1 : f.slice(0, 4)}-12-${String(d).padStart(2, '0')}`);
 }
 document.addEventListener('click', (e) => {
-  const c = e.target.closest('[data-nv-cara]'), l = e.target.closest('[data-nv-luz]');
+  const c = e.target.closest('[data-nv-cara]'), l = e.target.closest('[data-nv-luz]'), r = e.target.closest('[data-nv-regalo]');
+  if (r) return nvAbrirRegalo(r);
+  if (e.target.closest('[data-nv-sol]')) return nvPuertaDelSol(e.target.closest('[data-nv-sol]').dataset.nvSol === 'otra');
   if (c) {
     toast(`${NV_CARAS[c.dataset.nvCara][0]}: «${NV_CARAS[c.dataset.nvCara][1]}»`);
     c.firstElementChild.animate([{ transform: 'none' }, { transform: 'translateY(-22px) rotate(-12deg) scale(1.15)' }, { transform: 'translateY(0) rotate(8deg)' }, { transform: 'none' }], { duration: 600, easing: 'ease-out' });
@@ -327,7 +340,7 @@ document.addEventListener('click', (e) => {
   else if (e.target.closest('[data-nv-arbol]')) nvVerArbol();
   else if (e.target.closest('[data-nv-escena]')) nvEscena(nvEscenaDe());
 });
-document.addEventListener('keydown', (e) => { const l = e.target.closest?.('[data-nv-luz]'); if (l && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); nvPulsarLuz(l); } });
+document.addEventListener('keydown', (e) => { const l = e.target.closest?.('[data-nv-luz], [data-nv-regalo]'); if (l && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (l.dataset.nvRegalo) nvAbrirRegalo(l); else nvPulsarLuz(l); } });
 
 // ---------- Guirnalda de bombillas ----------
 // Se enciende por pasos cambiando clases, así que también funciona en equipos con «reducir movimiento».
@@ -442,4 +455,180 @@ function nvNieve() {
   const alCambiar = () => { clearTimeout(espera); espera = setTimeout(() => { medir(); if (innerWidth !== ancho) { ancho = innerWidth; nvGuirnalda(); } }, 150); };
   medir(); addEventListener('resize', alCambiar); requestAnimationFrame(cuadro);
   nvPararNieve = () => { vivo = false; nvPararNieve = null; clearTimeout(espera); clearInterval(nvReloj); removeEventListener('resize', alCambiar); fondo.remove(); suelo.remove(); };
+}
+
+// ---------- Los regalos del árbol ----------
+// Están pintados en figuras/arbol.webp. Se abren desde el 25 de diciembre (Papá Noel) y, el 6 de enero, los Reyes los
+// rellenan. Cada uno guarda una pegatina especial. Con un profe dentro, la pegatina es para toda la clase.
+const NV_REGALOS = [ // x, y, ancho, alto, fondo (dx, dy), arriba del lazo, color, oscuro, cinta
+  [292, 694, 70, 56, 14, -14, 668, '#d62839', '#8f1420', '#f2c14e'], [370, 716, 52, 39, 11, -8, 696, '#2f7fd6', '#174a86', '#e9eef7'],
+  [520, 689, 76, 58, 15, -11, 662, '#7546c9', '#3c1d7d', '#f2c14e'], [604, 717, 46, 34, 10, -8, 698, '#249455', '#0f5a31', '#e03131'],
+];
+const nvDiaRegalo = (f = diaFiesta()) => { const md = f.slice(5); return md >= '12-25' ? 'n' : md <= '01-05' ? 'n' : md <= '01-07' ? 'r' : ''; };
+function nvRegalosArbol(f) {
+  const q = nvDiaRegalo(f);
+  return NV_REGALOS.map(([x, y, w, h, dx, dy, lazo, c, os, ci], i) => {
+    const id = q && `e-${q}${i + 1}`, p = id && pegatina(id), m = x + (w + dx) / 2;
+    return `<g class="nv-don${q ? ' listo' : ''}${id && tengo(id) ? ' abierto' : ''}" data-nv-regalo="${i + 1}" data-p="${id}" role="button" tabindex="0" aria-label="Regalo ${i + 1} del árbol${q ? '' : ', cerrado hasta el 25 de diciembre'}" style="--d:${-i * 0.6}s">
+      ${q ? `<g class="don-aura"><ellipse cx="${m}" cy="${y + h / 2 - 6}" rx="${w * 0.95}" ry="${h * 1.05}" fill="url(#nv-brillo-e)"/></g>` : ''}<rect x="${x - 4}" y="${lazo - 2}" width="${w + dx + 8}" height="${y + h - lazo + 8}" fill="transparent"/>
+      ${q ? `<g class="don-lleno"><text x="${x - 2}" y="${lazo + 8}">✨</text><text x="${x + w}" y="${y + h - 4}" style="--d:-1s">✨</text></g>
+      <g class="don-abierto"><path d="M${x} ${y}l${dx} ${dy}h${w}l${-dx} ${-dy}z" fill="${os}"/><path d="M${x + 6} ${y}L${x - 22} ${lazo - 44}H${x + w + dx + 22}L${x + w - 4} ${y}z" fill="url(#nv-rayo)"/><path d="M${x} ${y}l-13 11v14l13-9zM${x + w} ${y}l${dx + 9} 2v13l${-dx - 9} 3z" fill="${c}"/><path d="M${x} ${y}h${w}v7h${-w}z" fill="${ci}"/><text class="don-peg" x="${m - 4}" y="${lazo + 4}" text-anchor="middle">${p.e}</text></g>` : ''}</g>`;
+  }).join('') + '<defs><linearGradient id="nv-rayo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff3bf" stop-opacity=".98"/><stop offset=".45" stop-color="#ffe066" stop-opacity=".8"/><stop offset="1" stop-color="#ffe066" stop-opacity="0"/></linearGradient></defs>';
+}
+async function nvAbrirRegalo(g) {
+  const q = nvDiaRegalo(), i = +g.dataset.nvRegalo;
+  if (!q) return toast('🎁 ¡No se puede mirar! Los regalos del árbol se abren el 25 de diciembre y el 6 de enero.');
+  leerPegProfe();
+  const p = pegatina(`e-${q}${i}`), [, , , , , , , c, os, ci] = NV_REGALOS[i - 1], profe = Nube.isAdmin();
+  if (tengo(p.id)) return toast(`${p.e} Este ya está abierto: tenía la pegatina «${p.n}».`);
+  const espera = dialogo({ title: q === 'r' ? '👑 Un regalo de los Reyes Magos' : '🎅 Un regalo de Papá Noel', ok: 'Cerrar', sinCancelar: true,
+    html: `<button type="button" class="caja" style="--c:${c};--os:${os};--ci:${ci}" aria-label="Abrir el regalo"><span class="caja-rayos"></span><span class="caja-peg">${dibPegatina(p)}</span><span class="caja-base"></span><span class="caja-tapa"><i></i></span></button><b class="peg-nombre" aria-live="polite">Tócalo para abrirlo</b><span class="caja-txt"></span>` });
+  const $c = document.querySelector('#dlg-text .caja');
+  $c.focus();
+  $c.onclick = () => {
+    if ($c.classList.contains('abre')) return;
+    $c.classList.add('abre'); ganar(p.id);
+    setTimeout(() => { confeti(); const $n = document.querySelector('#dlg-text .peg-nombre'), $x = document.querySelector('#dlg-text .caja-txt'); if ($n) { $n.textContent = p.n; $x.textContent = ensayo ? 'Es un ensayo: el regalo sigue cerrado para la clase.' : profe ? 'Pegatina especial para todas las libretas de la clase.' : 'Pegatina especial para tu libreta.'; document.getElementById('dlg-ok').textContent = '¡Gracias!'; } }, nvQuieto() ? 0 : 750);
+  };
+  await espera;
+  marcarLucesHechas();
+}
+
+// ---------- Las campanadas en la Puerta del Sol: 31 de diciembre a las 17:40 ----------
+// La primera campanada suena a las 17:40:00. Antes baja la bola (30 s) y suenan los cuartos. Quien llega tarde se une por
+// donde vayan. Después se pueden repetir hasta el 7 de enero. Para probarlas: ?dia=2026-12-31&hora=17:39
+const NV_CAMPANADAS = 17 * 3600 + 40 * 60, NV_FINAL = 37;
+const nvAnyoNuevo = (f = diaFiesta()) => +f.slice(0, 4) + (f.slice(5, 7) === '12' ? 1 : 0);
+const nvCuenta = (s) => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = String(Math.floor((s % 3600) / 60)).padStart(2, '0'); return `${h ? `${h}:` : ''}${m}:${String(s % 60).padStart(2, '0')}`; };
+function nvPanelSol() {
+  const f = diaFiesta(), md = f.slice(5), a = nvAnyoNuevo(f), deseo = nvPref.get(`deseo-${a}`, '');
+  if (md === '12-31' && nvSegundos() < NV_CAMPANADAS + NV_FINAL) return `<div class="sol-panel"><span class="sol-reloj" aria-hidden="true">🕛</span><span><b>Las campanadas del cole, hoy a las 17:40</b><small>Preparad doce uvas. Faltan <strong id="sol-cuenta">${nvCuenta(NV_CAMPANADAS - nvSegundos())}</strong></small></span><button type="button" class="boton principal" data-nv-sol="hoy">🔔 Ir a la Puerta del Sol</button></div>`;
+  if (md === '12-31' || md < '01-08') return `<div class="sol-panel"><span class="sol-reloj" aria-hidden="true">🥳</span><span><b>¡Feliz ${a}!</b><small>${deseo ? `${Nube.isAdmin() ? 'El deseo de la clase' : 'Tu deseo'}: «${esc(deseo)}»` : '¿Te perdiste las campanadas del cole? Puedes verlas ahora.'}</small></span><button type="button" class="boton" data-nv-sol="otra">🔔 Ver las campanadas</button></div>`;
+  return '';
+}
+setInterval(() => {
+  const $c = document.getElementById('sol-cuenta'), f = diaFiesta();
+  if ($c) $c.textContent = nvCuenta(NV_CAMPANADAS - nvSegundos());
+  const s = nvSegundos() - NV_CAMPANADAS;
+  if (f.slice(5) !== '12-31' || s < -60 || s > 30 || !fiestaActiva() || nvPref.get('campanadas-vistas', '') === f || document.querySelector('dialog[open]') || document.querySelector('.nv-escena')) return;
+  nvPref.set('campanadas-vistas', f);
+  nvPuertaDelSol();
+}, 1000);
+
+// Sonido hecho con osciladores: no hay ningún archivo que descargar
+let nvAudio = null;
+const nvSonar = () => { try { nvAudio ||= new (window.AudioContext || window.webkitAudioContext)(); if (nvAudio.state !== 'running') nvAudio.resume(); } catch { /* sin sonido */ } };
+function nvCampana(hz, fuerza = 0.3, dura = 3.2, cuando = 0) {
+  if (!nvAudio || nvAudio.state !== 'running') return;
+  const t = nvAudio.currentTime + cuando;
+  [[0.5, 0.5, 1.3], [1, 1, 1], [1.19, 0.6, 0.8], [1.5, 0.35, 0.65], [2, 0.5, 0.55], [2.74, 0.22, 0.35], [3.76, 0.14, 0.22]].forEach(([k, v, d]) => {
+    const o = nvAudio.createOscillator(), g = nvAudio.createGain();
+    o.frequency.value = hz * k; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(fuerza * v * 0.5, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dura * d);
+    o.connect(g).connect(nvAudio.destination); o.start(t); o.stop(t + dura * d + 0.05);
+  });
+}
+function nvPlaza() { // la Casa de Correos, con su torre, el reloj y la bola
+  const v = (x, y, w, h, arco = 0) => `<path d="M${x} ${y + h}V${y + (arco ? w / 2 : 0)}${arco ? `a${w / 2} ${w / 2} 0 0 1 ${w} 0` : `h${w}`}V${y + h}z" fill="url(#sol-ventana)" stroke="#f3dfb8" stroke-width="4"/><path d="M${x + w / 2} ${y}v${h}M${x} ${y + h * 0.5}h${w}" stroke="#6b3a1d" stroke-width="2"/>`;
+  const xs = [262, 338, 414, 490, 572, 654, 730, 806, 882], gente = Array.from({ length: 46 }, (_, i) => { const x = (i * 67) % 1240 - 20, y = 742 + ((i * 29) % 44), g = i % 3; return `<g class="sol-gente" style="--d:${-(i % 7) * 0.23}s"><circle cx="${x}" cy="${y}" r="15"/><path d="M${x - 25} ${y + 70}q0-52 25-52t25 52z"/>${g === 0 ? `<path d="M${x - 11} ${y - 11}l11-30 11 30z" fill="${['#ff6b6b', '#fcc419', '#4dabf7', '#51cf66'][i % 4]}"/>` : g === 1 ? `<path d="M${x + 14} ${y + 26}l17-44" stroke="#0d0b1e" stroke-width="9" stroke-linecap="round"/>` : ''}</g>`; }).join('');
+  return `<svg class="sol-plaza" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs>
+    <linearGradient id="sol-cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070a24"/><stop offset=".6" stop-color="#1c2560"/><stop offset="1" stop-color="#5a3f78"/></linearGradient>
+    <linearGradient id="sol-pared" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9c4a33"/><stop offset="1" stop-color="#d27a4c"/></linearGradient>
+    <linearGradient id="sol-piedra" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b99d74"/><stop offset=".4" stop-color="#fbeccb"/><stop offset="1" stop-color="#a98c63"/></linearGradient>
+    <linearGradient id="sol-ventana" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#f5a63c"/></linearGradient>
+    <radialGradient id="sol-bola" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff8d6"/><stop offset=".35" stop-color="#ffd43b"/><stop offset="1" stop-color="#9a6a00"/></radialGradient>
+    <radialGradient id="sol-esfera"><stop offset="0" stop-color="#fffef4"/><stop offset=".8" stop-color="#fff3cf"/><stop offset="1" stop-color="#f0d494"/></radialGradient><radialGradient id="sol-halo"><stop offset="0" stop-color="#fff0b8" stop-opacity=".85"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1200" height="800" fill="url(#sol-cielo)"/>${Array.from({ length: 60 }, (_, i) => `<circle cx="${(i * 197) % 1200}" cy="${(i * 83) % 380}" r="${1 + (i % 3) * 0.6}" fill="#fff" opacity="${0.4 + (i % 5) * 0.12}"/>`).join('')}
+    <path d="M0 800V560h60v-40h70v30h60v250zM1200 800V540h-70v-30h-60v50h-70v240z" fill="#171638"/>${Array.from({ length: 20 }, (_, i) => `<rect x="${i < 10 ? 14 + (i % 5) * 34 : 1018 + (i % 5) * 34}" y="${590 + Math.floor((i % 10) / 5) * 50}" width="13" height="20" fill="#ffd98a" opacity="${0.35 + (i % 4) * 0.18}"/>`).join('')}
+    <g><rect x="236" y="440" width="728" height="290" fill="url(#sol-pared)"/><rect x="222" y="424" width="756" height="20" fill="url(#sol-piedra)"/><path d="M236 408h728v16H236z" fill="#cdb084"/>${Array.from({ length: 46 }, (_, i) => `<rect x="${240 + i * 15.8}" y="396" width="6" height="28" fill="#e8d3a8"/>`).join('')}<rect x="232" y="390" width="736" height="8" fill="#f3dfb8"/>
+      ${xs.map((x) => v(x, 468, 40, 62)).join('')}<rect x="236" y="548" width="728" height="10" fill="#e8d3a8"/>${xs.map((x) => v(x, 574, 40, 66)).join('')}<rect x="236" y="656" width="728" height="84" fill="#c9ad7f"/>${xs.map((x) => v(x, 668, 40, 72, 1)).join('')}
+      ${[236, 462, 712, 946].map((x) => `<rect x="${x}" y="444" width="18" height="296" fill="url(#sol-piedra)"/>`).join('')}
+      <path d="M470 424h260l-130-58z" fill="url(#sol-piedra)" stroke="#8b6f47" stroke-width="3"/></g>
+    <g><rect x="520" y="256" width="160" height="150" fill="url(#sol-piedra)"/><rect x="508" y="394" width="184" height="16" fill="#e8d3a8"/><rect x="508" y="244" width="184" height="16" fill="#f3dfb8"/><rect x="528" y="262" width="12" height="130" fill="#b5543c"/><rect x="660" y="262" width="12" height="130" fill="#b5543c"/>
+      <path d="M552 244v-58h96v58z" fill="url(#sol-piedra)"/><path d="M576 244v-30a24 24 0 0 1 48 0v30z" fill="#2a1c38"/><g class="sol-campana"><path d="M584 236c5-6 4-26 16-26s11 20 16 26z" fill="#d9a441" stroke="#7a5200" stroke-width="2"/><circle cx="600" cy="239" r="4" fill="#7a5200"/></g>
+      <path d="M542 188h116l-22-22h-72z" fill="#6c7a96"/><path d="M568 166h64l-18-18h-28z" fill="#8896b3"/>
+      <path d="M572 148L594 46M628 148L606 46M580 112h40M586 82h28" stroke="#c9d2e6" stroke-width="4" fill="none"/><path d="M600 148V22" stroke="#e7ecf8" stroke-width="5"/><circle cx="600" cy="20" r="5" fill="#ffd43b"/></g>
+    <circle class="sol-halo" cx="600" cy="327" r="150" fill="url(#sol-halo)"/>
+    <g><circle cx="600" cy="327" r="62" fill="#6b4a1f"/><circle cx="600" cy="327" r="56" fill="url(#sol-esfera)"/>${Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6; return `<text x="${(600 + Math.sin(a) * 43).toFixed(1)}" y="${(327 - Math.cos(a) * 43 + 4.5).toFixed(1)}" text-anchor="middle">${['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'][i]}</text>`; }).join('')}
+      <path id="sol-hora" d="M600 331V301" stroke="#1d1b2c" stroke-width="7" stroke-linecap="round"/><path id="sol-min" d="M600 333V287" stroke="#1d1b2c" stroke-width="4.5" stroke-linecap="round"/><circle cx="600" cy="327" r="5" fill="#1d1b2c"/></g>
+    <g id="sol-bola-g"><circle cx="600" cy="50" r="46" fill="url(#sol-halo)"/><circle cx="600" cy="50" r="21" fill="url(#sol-bola)" stroke="#7a5200" stroke-width="2"/><path d="M579 50h42M600 29c-12 12-12 30 0 42 12-12 12-30 0-42" fill="none" stroke="#9a6a00" stroke-width="2"/></g>
+    <path d="M0 735h1200v65H0z" fill="#2b2550"/><g fill="#0d0b1e">${gente}</g></svg>`;
+}
+function nvPuertaDelSol(otra = false) {
+  nvParar?.();
+  const f = diaFiesta(), a = nvAnyoNuevo(f), profe = Nube.isAdmin(), ini = performance.now();
+  const ya = !otra && f.slice(5) === '12-31' && nvSegundos() < NV_CAMPANADAS + NV_FINAL;
+  if (ya && nvSegundos() > NV_CAMPANADAS - 60) nvPref.set('campanadas-vistas', f);
+  const reloj = () => (ya ? nvSegundos() - NV_CAMPANADAS : (performance.now() - ini) / 1000 - 34);
+  nvSonar(); leerPegProfe();
+  const $d = document.createElement('dialog');
+  $d.className = 'nv-escena plaza'; $d.setAttribute('aria-label', 'Las campanadas en la Puerta del Sol');
+  $d.innerHTML = `${nvPlaza()}<canvas aria-hidden="true" hidden></canvas><div class="sol-faroles" aria-hidden="true"></div><button type="button" class="boton mini sol-cerrar" data-s="cerrar">✕ Salir</button><button type="button" class="boton mini sol-sonido" data-s="sonido">🔊 Activar el sonido</button>
+    <div class="sol-mando"><p class="sol-txt" role="status" aria-live="polite"></p><p class="sol-sub"></p><div class="sol-uvas" aria-hidden="true">${'<i>🟢</i>'.repeat(12)}</div><button type="button" class="boton principal sol-comer" data-s="uva" disabled>🍇 ¡Comer la uva!</button></div>`;
+  document.body.append($d); $d.showModal();
+  const $ = (s) => $d.querySelector(s), $txt = $('.sol-txt'), $sub = $('.sol-sub'), $uva = $('.sol-comer');
+  let vivo = true, uvas = 0, sonadas = 0, fin = false, visto = '';
+  const cerrar = () => { if (!vivo) return; vivo = false; nvParar = null; clearInterval(tic); if (ya && reloj() > -60) nvPref.set('campanadas-vistas', f); $d.remove(); document.dispatchEvent(new Event('nv-cerrada')); if (/^#?\/?$/.test(location.hash)) ruta(); marcarLucesHechas(); };
+  nvParar = cerrar;
+  $d.addEventListener('close', cerrar); $d.addEventListener('cancel', cerrar);
+  const pon = (t, s) => { if (visto === t + s) return; visto = t + s; $txt.textContent = t; $sub.textContent = s; };
+  const pintaUvas = () => { [...$('.sol-uvas').children].forEach((u, i) => { u.className = i < uvas ? 'comida' : i < sonadas ? 'toca' : ''; }); $uva.disabled = uvas >= sonadas; $uva.textContent = uvas >= 12 ? '¡Las doce!' : `🍇 ¡Comer la uva ${uvas + 1}!`; };
+  const golpe = () => { if (nvQuieto()) return; $('.sol-campana').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(16deg)' }, { transform: 'rotate(-13deg)' }, { transform: 'rotate(0)' }], { duration: 1100, easing: 'ease-in-out' }); $('.sol-halo').animate([{ opacity: 1, transform: 'scale(1.25)' }, { opacity: 0.35, transform: 'scale(1)' }], { duration: 1500, easing: 'ease-out' }); };
+  // Lo que pasa en cada momento (en segundos desde la primera campanada)
+  const pasos = [
+    ...Array.from({ length: 22 }, (_, i) => [-30 + i * 0.62, () => nvCampana([1047, 1319, 1568, 2093, 1760, 1397][i % 6], 0.1, 1.2)]), // el carillón, mientras baja la bola
+    ...[-12, -9, -6, -3].map((t) => [t, () => { nvCampana(523, 0.25, 1.8); nvCampana(392, 0.25, 2, 0.7); golpe(); }]),
+    ...Array.from({ length: 12 }, (_, i) => [i * 3, () => { sonadas = i + 1; nvCampana(196, 0.6, 4.6); golpe(); pintaUvas(); }]),
+    [NV_FINAL, () => final()],
+  ];
+  let sig = 0; { const t = reloj(); while (sig < pasos.length - 1 && pasos[sig][0] < t - 1) sig++; sonadas = Math.max(0, Math.min(12, Math.floor(t / 3) + 1)); pintaUvas(); }
+  const marca = () => {
+    if (!vivo) return;
+    const t = reloj();
+    while (sig < pasos.length && pasos[sig][0] <= t) pasos[sig++][1]();
+    $('.sol-sonido').hidden = !nvAudio || nvAudio.state === 'running';
+    if (fin) return;
+    const m = Math.min(0, t) / 60; // el reloj de la torre marca nuestra medianoche
+    $('#sol-min').setAttribute('transform', `rotate(${m * 6} 600 327)`); $('#sol-hora').setAttribute('transform', `rotate(${m * 0.5} 600 327)`);
+    $('#sol-bola-g').setAttribute('transform', `translate(0 ${t < -30 ? 0 : t > -15 ? 88 : ((t + 30) / 15) * 88})`);
+    if (t < -30) pon(nvCuenta(-t), 'Preparad las doce uvas. A las 17:40, una con cada campanada.');
+    else if (t < -13) pon('¡Baja la bola!', 'Ahora suenan los cuartos. Todavía no se come ninguna uva.');
+    else if (t < 0) pon('¡Los cuartos!', 'Ding, dong. ¡Quietos con las uvas!');
+    else pon(String(Math.min(12, Math.floor(t / 3) + 1)), t < 33 ? '¡Una uva con cada campanada!' : '¡La última!');
+    $('.sol-mando').classList.toggle('grande', t < -30 || (t >= 0 && t < 36));
+  };
+  const tic = setInterval(marca, 60);
+  function final() {
+    fin = true; $d.classList.add('fin');
+    const todas = uvas === 12, nueva = ganar('e-campanadas', todas), cv = $('canvas');
+    cv.hidden = false; nvFuegos(cv, () => vivo, String(a)); confeti();
+    [0, 0.25, 0.5, 0.75, 1].forEach((s, i) => nvCampana([523, 659, 784, 1047, 1319][i], 0.22, 2.4, s));
+    const deseo = nvPref.get(`deseo-${a}`, '');
+    $('.sol-mando').className = 'sol-mando sol-fin';
+    $('.sol-mando').innerHTML = `<h2>¡Feliz ${a}!</h2><p>${todas ? '¡Las doce uvas a tiempo! Este año viene con suerte.' : uvas ? `${uvas === 1 ? 'Una uva' : `${uvas} uvas`} de doce. ¡El año que viene, todas!` : '¡Que sea un año estupendo para toda la clase!'}</p>
+      ${nueva ? `<p class="sol-premio">${dibPegatina(pegatina('e-campanadas'), { oro: todas })}<span>Pegatina especial «Las doce campanadas»${todas ? ', dorada' : ''}${profe ? ', para toda la clase' : ''}.</span></p>` : ''}
+      <form class="sol-deseo"><label for="sol-deseo">🏮 ${profe ? `El deseo de la clase para ${a}` : `Mi deseo para ${a}`}</label><span><input id="sol-deseo" maxlength="60" autocomplete="off" placeholder="Aprender a…" value="${esc(deseo)}"><button class="boton principal">Soltar el farolillo</button></span><small>Se guarda solo en este dispositivo.</small></form>`;
+    $('.sol-deseo').onsubmit = (e) => {
+      e.preventDefault();
+      const t = $('#sol-deseo').value.trim(); if (!t) return $('#sol-deseo').focus();
+      nvPref.set(`deseo-${a}`, t); const otraPeg = ganar('e-farol');
+      $('.sol-deseo').innerHTML = `<p class="sol-premio">${dibPegatina(pegatina('e-farol'))}<span>Tu farolillo ya vuela sobre la plaza.${otraPeg ? ' Has ganado la pegatina «Farolillo de los deseos».' : ''}</span></p><button type="button" class="boton" data-s="cerrar">Volver a la web</button>`;
+      nvFarolillos($('.sol-faroles'), t);
+    };
+  }
+  $d.addEventListener('click', (e) => {
+    nvSonar();
+    const s = e.target.closest('[data-s]')?.dataset.s;
+    if (s === 'cerrar') cerrar();
+    else if (s === 'uva' && uvas < sonadas) { uvas++; pintaUvas(); }
+  });
+  marca();
+}
+function nvFarolillos($f, texto) { // el del deseo sube despacio, acompañado de otros
+  const uno = (t, x, tam, dur, espera) => {
+    const el = document.createElement('div'); el.className = 'farol'; el.style.cssText = `left:${x}%;--t:${tam}px`; el.innerHTML = '<span></span>'; el.firstChild.textContent = t; $f.append(el);
+    const a = el.animate([{ transform: 'translate(-50%, 20vh)' }, { transform: `translate(calc(-50% + ${Math.random() * 16 - 8}vw), -125vh)` }], { duration: dur, delay: espera, easing: 'linear', fill: 'both' });
+    a.onfinish = () => el.remove();
+  };
+  uno(texto, 50, Math.min(210, innerWidth * 0.48), 17000, 0);
+  for (let i = 0; i < 16; i++) uno('', 4 + ((i * 23) % 93), 30 + ((i * 17) % 44), 12000 + ((i * 1300) % 9000), 500 + i * 450);
 }

@@ -371,6 +371,7 @@ function pintarBarraProfe() {
       ${pend ? `<a class="boton peque aviso-revisar" href="#/ajustes">🔔 ${pend} por revisar</a>` : ''}
       <a class="boton peque" href="#/profe">🧰 Zona del profe</a>
       <a class="boton peque" href="#/clase">🏅 Pegatinas</a>
+      <button class="boton peque" type="button" data-escenas>🎬 Escenas</button>
       <a class="boton peque" href="#/sala">🗄️ Sala</a>
       ${esJefe() ? '<a class="boton peque" href="#/ajustes">⚙️ Ajustes</a>' : ''}
       <button class="boton peque" id="cambiar-pw" type="button">🔑 Contraseña</button>

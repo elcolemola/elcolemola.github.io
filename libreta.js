@@ -76,18 +76,25 @@ const DEL_PROFE = [
   ['p-participa', '🙋', 'Siempre participa', '#ffec99'], ['p-arte', '🖌️', 'Artista', '#fcc2d7'], ['p-calculo', '🧮', 'Rayo del cálculo', '#96f2d7'],
   ['p-orden', '🗂️', 'Todo en orden', '#e8c39e'], ['p-mejora', '🌱', 'Cuánto has mejorado', '#c0eb75'], ['p-trofeo', '🏆', 'Orgullo del profe', '#ffd43b'],
 ].map(([id, e, n, c]) => ({ id, e, n, c, como: 'La da el profe.' }));
-const TODAS_PEG = () => [...RETOS_ARBOL, ...LOGROS, ...DEL_PROFE];
+// ---------- Especiales de Navidad: los regalos del árbol (25 dic y 6 ene) y las campanadas (navidad.js) ----------
+const ESPECIALES = [
+  ['e-n1', '🎅', 'Papá Noel', '#ff8787', 'n'], ['e-n2', '🧝', 'Duende juguetero', '#8ce99a', 'n'], ['e-n3', '🧸', 'Osito de peluche', '#e8c39e', 'n'], ['e-n4', '🪀', 'Yoyó mágico', '#a5d8ff', 'n'],
+  ['e-campanadas', '🕛', 'Las doce campanadas', '#ffe066', 'c'], ['e-farol', '🏮', 'Farolillo de los deseos', '#ffc078', 'f'],
+  ['e-r1', '🐪', 'Camello de Oriente', '#ffd8a8', 'r'], ['e-r2', '🌠', 'Estrella de Oriente', '#b197fc', 'r'], ['e-r3', '🥯', 'Roscón de Reyes', '#fcc2d7', 'r'], ['e-r4', '💌', 'Carta a los Reyes', '#99e9f2', 'r'],
+].map(([id, e, n, c, t]) => ({ id, e, n, c, esp: 1, como: { n: 'Está en un regalo del árbol. Se abren a partir del 25 de diciembre.', r: 'Está en un regalo del árbol. Los Reyes los dejan el 6 de enero.', c: 'Ven a las campanadas del 31 de diciembre a las 17:40.', f: 'Suelta tu deseo después de las campanadas.' }[t] }));
+const TODAS_PEG = () => [...RETOS_ARBOL, ...LOGROS, ...DEL_PROFE, ...ESPECIALES];
 const pegatina = (id) => TODAS_PEG().find((p) => p.id === id);
 
 // ---------- Libretas guardadas (puede haber varias en el mismo ordenador) ----------
 const valen = (d) => (d && Array.isArray(d.l) && d.l.length ? d : null);
 const libretas = () => (Nube.isAdmin() ? libretasProfe() : valen(pref.get('libretas', null)) || { i: 0, l: [{ nombre: '', peg: {} }] });
-const libreta = () => { const d = libretas(); return d.l[d.i] || d.l[0]; };
+const libreta = () => { if (ensayo) return ensayo.lib; const d = libretas(); return d.l[d.i] || d.l[0]; };
 const tengo = (id) => !!libreta().peg[id];
 const cuantas = () => Object.keys(libreta().peg).length;
-const claveFallo = (id) => `${Nube.isAdmin() ? `${yo()?.id}-clase` : libretas().i}-${id}`;
+const claveFallo = (id) => ensayo ? `ensayo-${ensayo.t0}-${id}` : `${Nube.isAdmin() ? `${yo()?.id}-clase` : libretas().i}-${id}`;
 // Cambio de la libreta abierta: { peg, v } (v: la pegatina, o null para quitarla), { nombre } o { nueva: id, nombre }
 function cambiarLibreta(x) {
+  if (ensayo) return aplicar(ensayo.lib, x);
   if (Nube.isAdmin()) return apuntarProfe({ en: libreta().id, ...x });
   const d = libretas(); if (!d.l[d.i]) d.i = 0;
   aplicar(d.l[d.i], x);
@@ -108,7 +115,7 @@ const rutaPegProfe = () => `pegatinas/${yo()?.id || 'x'}.json`;
 const LIB_CLASE = () => ({ l: [{ id: 'clase', nombre: 'mi clase', peg: {} }] });
 // El árbol se hace en clase entre todos: en las libretas del profe, sus pegatinas están siempre en todas (también en las
 // de los alumnos que se añadan después)
-const delArbol = (id) => /^a\d+$/.test(id) || id === 'l-arbol10' || id === 'l-arbol31';
+const delArbol = (id) => /^(a\d+|e-\w+)$/.test(id) || id === 'l-arbol10' || id === 'l-arbol31';
 function arbolParaTodos(d) {
   const comun = {};
   for (const l of d.l) for (const [id, v] of Object.entries(l.peg)) if (delArbol(id) && (!comun[id] || (v.oro && !comun[id].oro))) comun[id] = v;
@@ -194,6 +201,7 @@ async function traerLibreta() {
 }
 // Mira si se ha cumplido algún logro. Solo para 5.º o para quien ya use la libreta.
 function revisarLogros() {
+  if (ensayo) return;
   if (Nube.isAdmin() || document.querySelector('dialog[open]') || (!pref.get('libretas', null) && pref.get('mi-curso', '') !== '5-primaria')) return;
   const nuevas = [];
   for (let vuelta = 0; vuelta < 2; vuelta++) for (const l of logrosVisibles()) if (!tengo(l.id) && l.va() >= l.meta && ganar(l.id)) nuevas.push(l);
@@ -235,7 +243,7 @@ async function pedirCodigo() {
 async function darPegatina() { // solo el profe
   const r = await dialogo({ title: '🏅 Dar una pegatina', ok: 'Crear código', html: 'Elige a quién y cuál. Saldrá un código corto para escribirlo en la libreta. Vale 15 días.',
     fields: [
-      { name: 'peg', label: 'Pegatina', type: 'select', options: [...DEL_PROFE, ...LOGROS, ...RETOS_ARBOL].map((p) => [p.id, `${p.e} ${p.n}`]) },
+      { name: 'peg', label: 'Pegatina', type: 'select', options: [...DEL_PROFE, ...LOGROS, ...RETOS_ARBOL, ...ESPECIALES].map((p) => [p.id, `${p.e} ${p.n}`]) },
       { name: 'quien', label: 'Nombre', optional: true, placeholder: 'Vacío: toda la clase', help: 'El nombre de pila, igual que en su libreta. El nombre no se guarda ni se publica.' },
     ], validate: (v) => (v.quien && !nombreCod(v.quien) ? 'Escribe el nombre con letras.' : '') });
   if (!r) return;
@@ -251,7 +259,7 @@ const esNavidadPeg = () => fiestaActiva()?.id === 'navidad';
 function dibPegatina(p, { falta = false, oro = false, giro = 0 } = {}) {
   const f = formaDe(p), nav = esNavidadPeg();
   const adorno = !nav ? '' : f === 'galleta' || f === 'baston' ? '<i class="peg-nieve"></i>' : f === 'bola' || f === 'etiqueta' ? '<i class="peg-acebo"></i>' : '';
-  return `<span class="peg f-${f}${falta ? ' falta' : ''}${oro ? ' oro' : ''}" style="--p:${p.c};--g:${giro}deg"><span class="peg-fondo"></span>${f === 'bola' ? '<i class="peg-gancho"></i>' : ''}<span class="peg-dib">${p.e}</span>${adorno}<i class="peg-chispa"></i></span>`;
+  return `<span class="peg f-${f}${falta ? ' falta' : ''}${oro ? ' oro' : ''}${p.esp && !falta ? ' esp' : ''}" style="--p:${p.c};--g:${giro}deg"><span class="peg-fondo"></span>${f === 'bola' ? '<i class="peg-gancho"></i>' : ''}<span class="peg-dib">${p.e}</span>${adorno}<i class="peg-chispa"></i></span>`;
 }
 async function premio(p, oro = false) {
   confeti();
@@ -293,6 +301,7 @@ async function retoLuz(d, dia) {
 // Las luces con el reto hecho llevan una marca
 function marcarLucesHechas() {
   document.querySelectorAll('[data-nv-luz]').forEach((g) => g.classList.toggle('hecha', tengo(`a${g.dataset.nvLuz}`)));
+  document.querySelectorAll('[data-nv-regalo]').forEach((g) => g.classList.toggle('abierto', !!g.dataset.p && tengo(g.dataset.p)));
   const $c = document.getElementById('arbol-peg'); if ($c) $c.textContent = `📒 Mi libreta (${cuantas()})`;
 }
 
@@ -324,7 +333,7 @@ const enlaceLibreta = (cs) => enlaceClase() + (cs !== '5-primaria' ? '' : `<a cl
 function hojasLibreta(l, { arbol = '' } = {}) {
   const hueco = (p, i) => { const t = l.peg[p.id]; return `<li><button type="button" data-peg="${p.id}" aria-label="${esc(p.n)}${t ? `, conseguida${t.oro ? ', dorada' : ''}` : ', sin conseguir'}">${dibPegatina(p, { falta: !t, oro: t?.oro, giro: ((i * 37) % 13) - 6 })}<small>${esc(p.n)}</small></button></li>`; };
   const hoja = (titulo, sub, ps) => `<section class="hoja"><h2>${titulo} <span>${ps.filter((p) => l.peg[p.id]).length} de ${ps.length}</span></h2><p>${sub}</p><ul>${ps.map(hueco).join('')}</ul></section>`;
-  return `<div class="libreta${esNavidadPeg() ? ' navidad' : ''}">${hoja('🏅 Las del profe', 'Las da el profe.', DEL_PROFE)}${hoja('🌟 Logros', 'Por las cosas que se consiguen en la web.', logrosVisibles())}${hoja('🎄 Los retos del árbol', `Cada luz encendida tiene un reto. Si aciertas a la primera, la pegatina sale dorada.${arbol}`, RETOS_ARBOL)}</div>`;
+  return `<div class="libreta${esNavidadPeg() ? ' navidad' : ''}">${hoja('🏅 Las del profe', 'Las da el profe.', DEL_PROFE)}${hoja('🌟 Logros', 'Por las cosas que se consiguen en la web.', logrosVisibles())}${hoja('🎁 Especiales de Navidad', 'En los regalos del árbol (25 de diciembre y 6 de enero) y en las campanadas del 31.', ESPECIALES)}${hoja('🎄 Los retos del árbol', `Cada luz encendida tiene un reto. Si aciertas a la primera, la pegatina sale dorada.${arbol}`, RETOS_ARBOL)}</div>`;
 }
 function paginaLibreta() {
   const c = curso('5-primaria'), l = libreta(), clase = l.id === 'clase', profe = Nube.isAdmin(), lado = scrollY;
@@ -427,7 +436,7 @@ function enTodas(ids, poner) {
 async function pegatinasComunes() {
   const total = libretasProfe().l.length;
   const r = await dialogo({ title: '🌟 Pegatinas para todas las libretas', ok: 'Hecho', ancho: true, html: `Marca las que quieras: salen en tus ${total} libretas. Quien ya la tenga se queda como está.`,
-    fields: [{ name: 'q', label: '¿Qué quieres hacer?', type: 'select', options: [['poner', 'Ponerlas en todas las libretas'], ['quitar', 'Quitarlas de todas las libretas']] }, { name: 'p', label: 'Pegatinas', type: 'checks', options: [...DEL_PROFE, ...LOGROS, ...RETOS_ARBOL].map((p) => [p.id, `${p.e} ${p.n}`]) }],
+    fields: [{ name: 'q', label: '¿Qué quieres hacer?', type: 'select', options: [['poner', 'Ponerlas en todas las libretas'], ['quitar', 'Quitarlas de todas las libretas']] }, { name: 'p', label: 'Pegatinas', type: 'checks', options: [...DEL_PROFE, ...LOGROS, ...RETOS_ARBOL, ...ESPECIALES].map((p) => [p.id, `${p.e} ${p.n}`]) }],
     validate: (v) => (v.p.length ? '' : 'Marca al menos una pegatina.') });
   if (!r) return;
   const poner = r.q === 'poner', n = enTodas(r.p, poner), que = r.p.length === 1 ? `«${pegatina(r.p[0]).n}»` : `${r.p.length} pegatinas`;

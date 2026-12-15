@@ -2,7 +2,8 @@
 // Cada tema tiene sus fechas, lo que cae por el fondo, sus dibujos, una frase y una «sorpresa del día» (cambia cada día).
 // Para ver otro día sin esperar: añade ?dia=2027-02-05 a la dirección de la web.
 'use strict';
-const diaFiesta = () => { const d = new URLSearchParams(location.search).get('dia'); return /^\d{4}-\d\d-\d\d$/.test(d || '') && !isNaN(new Date(d + 'T12:00')) ? d : hoy(); };
+let ensayo = null; // un profe está viendo una escena de Navidad en otro día (final de este archivo): no se guarda nada
+const diaFiesta = () => { if (ensayo) return ensayo.dia; const d = new URLSearchParams(location.search).get('dia'); return /^\d{4}-\d\d-\d\d$/.test(d || '') && !isNaN(new Date(d + 'T12:00')) ? d : hoy(); };
 const sumaDias = (f, n) => { const d = new Date(f + 'T12:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv'); };
 const faltan = (de, a) => Math.round((new Date(a + 'T12:00') - new Date(de + 'T12:00')) / 864e5);
 function domingoPascua(a) { // cálculo de Butcher: Carnaval depende de él
@@ -82,14 +83,16 @@ function fiestaDe(f = diaFiesta()) {
     return t.de <= t.a ? md >= t.de && md <= t.a : md >= t.de || md <= t.a; // Navidad cruza el año
   });
 }
-const fiestaActiva = () => (pref.get('decorado', true) ? fiestaDe() : null);
+const fiestaActiva = () => (ensayo ? fiestaDe() : pref.get('decorado', true) ? fiestaDe() : null);
 
 // ---------- Decorado ----------
 // El árbol, los personajes y las escenas de Navidad van aparte (navidad.js) y solo se descargan en Navidad
 let navidadLista = null;
 const VERSION_WEB = new URL(document.currentScript.src).search; // la misma que en index.html
 function prepararFiesta() {
-  if (fiestaDe()?.id !== 'navidad') return Promise.resolve();
+  return fiestaDe()?.id === 'navidad' ? cargarNavidad() : Promise.resolve();
+}
+function cargarNavidad() {
   return (navidadLista ||= new Promise((ok) => { setTimeout(ok, 5000); const s = document.createElement('script'); s.src = `navidad.js${VERSION_WEB}`; s.onload = s.onerror = ok; document.head.append(s); }));
 }
 const enNavidad = () => fiestaActiva()?.id === 'navidad' && typeof nvArbol !== 'undefined' && typeof nvNieve !== 'undefined' && typeof NV_FIGURAS !== 'undefined';
@@ -131,7 +134,7 @@ function lineaFiesta() {
   const t = fiestaActiva();
   if (!t) return '';
   const [ico, txt] = t.frase(diaFiesta());
-  return `<p class="fiesta-linea"><span>${ico} ${esc(txt)}</span><button type="button" data-sorpresa>${t.id === 'navidad' ? '🎁' : '✨'} Sorpresa del día</button>${enNavidad() ? `<button type="button" class="nv-verde" data-nv-arbol>🎄 Ver el árbol</button>${nvEscenaDe() ? `<button type="button" class="nv-rojo" data-nv-escena>${NV_ESC_BOTON[nvEscenaDe()]}</button>` : ''}` : ''}</p>`;
+  return `<p class="fiesta-linea"><span>${ico} ${esc(txt)}</span><button type="button" data-sorpresa>${t.id === 'navidad' ? '🎁' : '✨'} Sorpresa del día</button>${enNavidad() ? `<button type="button" class="nv-verde" data-nv-arbol>🎄 Ver el árbol</button>${nvEscenaDe() && nvEscenaDe() !== 'campanadas' ? `<button type="button" class="nv-rojo" data-nv-escena>${NV_ESC_BOTON[nvEscenaDe()]}</button>` : ''}` : ''}</p>${enNavidad() ? nvPanelSol() : ''}`;
 }
 // ---------- Mis dibujos ----------
 // Dibujos elegidos en este dispositivo (por ejemplo, la pantalla de clase). Nunca se suben: se guardan solo aquí.
@@ -276,3 +279,57 @@ async function abrirSorpresa(dia = diaFiesta()) {
   });
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-sorpresa]')) abrirSorpresa(); });
+
+// ---------- Escenas de Navidad para los profes ----------
+// El botón «🎬 Escenas» de la barra del profe enseña cualquier escena en cualquier fecha. Mientras dura, la web cree que es
+// ese día (ensayo) y las pegatinas van a una libreta de mentira: no cambia nada de la clase.
+const ESCENAS = [ // clave, dibujo, nombre, explicación, mes-día, hora (en segundos)
+  ['noel', '🎅', 'Llega Papá Noel', '25 de diciembre', '12-25', 36000],
+  ['regalos-n', '🎁', 'Los regalos de Papá Noel', 'Desde el 25 de diciembre, en el árbol', '12-25', 36000],
+  ['campanadas', '🕛', 'Las campanadas', '31 de diciembre a las 17:40', '12-31', 63560],
+  ['fuegos', '🎆', 'Los fuegos artificiales', 'Después de las campanadas y el 1 de enero', '01-01', 36000],
+  ['reyes', '👑', 'Los Reyes Magos', '6 de enero', '01-06', 36000],
+  ['regalos-r', '🐪', 'Los regalos de los Reyes', '6 de enero, en el árbol', '01-06', 36000],
+  ['encender', '🌟', 'Se enciende la estrella', 'La luz del 25, en el árbol', '12-25', 36000],
+];
+const enPortada = () => /^#?\/?$/.test(location.hash);
+function elegirEscena() {
+  dialogo({ title: '🎬 Escenas de Navidad', ok: 'Cerrar', sinCancelar: true, ancho: true,
+    html: `<span class="escenas-txt">Puedes verlas cuando quieras. Es un ensayo: no se guarda nada ni se dan pegatinas.</span><span class="escenas">${ESCENAS.map(([k, e, n, t]) => `<button type="button" data-escena="${k}"><i aria-hidden="true">${e}</i><span><b>${n}</b><small>${t}</small></span></button>`).join('')}</span>` });
+}
+async function verEscena(k) {
+  document.getElementById('dialog').close();
+  await cargarNavidad();
+  if (typeof nvPuertaDelSol === 'undefined') return toast('No se han podido cargar las escenas. Revisa la conexión y recarga la página.', true);
+  if (ensayo) acabarEnsayo();
+  const [, , nombre, , md, seg] = ESCENAS.find((x) => x[0] === k), h = new Date(), a = h.getFullYear() - (h.getMonth() === 0 ? 1 : 0), dia = `${md < '02' ? a + 1 : a}-${md}`;
+  const casa = k.startsWith('regalos') || k === 'encender';
+  ensayo = { dia, seg, t0: performance.now(), casa, lib: { id: 'ensayo', nombre: '', peg: {} }, p: { 'luz-vista': dia, 'campanadas-vistas': dia } };
+  nvAntes = null;
+  document.body.classList.add('ensayo');
+  if (!casa) return k === 'campanadas' ? nvPuertaDelSol() : nvEscena(k);
+  if (!enPortada()) location.hash = '#/';
+  aplicarFiesta(); ruta();
+  const $b = document.createElement('div');
+  $b.className = 'ensayo-barra'; $b.setAttribute('role', 'status');
+  $b.innerHTML = `<span>🎬 Ensayo: <b>${nombre}</b>. No se guarda nada.</span><button type="button" class="boton peque" data-escenas>Ver otra</button><button type="button" class="boton peque principal" data-ensayo-fin>Terminar</button>`;
+  document.body.append($b);
+  setTimeout(() => { document.querySelector('.nv-marco')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (k === 'encender') setTimeout(() => ensayo && nvEncender(25, true), 900); }, 450);
+}
+function acabarEnsayo() {
+  if (!ensayo) return;
+  ensayo = null; nvAntes = null;
+  nvApagarMagia?.();
+  document.body.classList.remove('ensayo');
+  document.querySelector('.ensayo-barra')?.remove();
+  aplicarFiesta();
+  if (enPortada()) ruta();
+}
+document.addEventListener('nv-cerrada', () => { if (ensayo && !ensayo.casa) { acabarEnsayo(); setTimeout(() => { if (!ensayo && !document.querySelector('dialog[open]')) elegirEscena(); }, 50); } }); // al cerrar una escena, se vuelve a la lista
+addEventListener('hashchange', () => { if (!enPortada()) acabarEnsayo(); });
+document.addEventListener('click', (e) => {
+  const k = e.target.closest('[data-escena]');
+  if (k) verEscena(k.dataset.escena);
+  else if (e.target.closest('[data-escenas]')) elegirEscena();
+  else if (e.target.closest('[data-ensayo-fin]')) acabarEnsayo();
+});
