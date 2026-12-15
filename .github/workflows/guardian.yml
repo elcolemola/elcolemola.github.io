@@ -182,6 +182,12 @@ jobs:
               else if (ruta === "avisos.json") motivos.push(...revisaTablon("avisos.json", leer(padre, ruta, { avisos: [] }).avisos || [], leer(c, ruta, { avisos: [] }).avisos || [], id, permisos));
               else if (ruta === "info.json") motivos.push(...revisaTablon("info.json", leer(padre, ruta, { info: [] }).info || [], leer(c, ruta, { info: [] }).info || [], id, permisos));
               else if (ruta === "llave.json") motivos.push(...revisaLlave(llaveA, llaveD, id, registro));
+              else if (ruta.startsWith("pegatinas/")) {
+                // Libretas de la clase: cada profe la suya, y siempre cifrada (llevan nombres de niños)
+                const p = leer(c, ruta, null);
+                if (ruta !== `pegatinas/${id}.json`) motivos.push(`toca las pegatinas de la clase de otro profe (${ruta})`);
+                else if (estado !== "D" && (!p || Object.keys(p).some((k) => !["v", "iter", "salt", "iv", "data"].includes(k)) || !/^[A-Za-z0-9+/=]+$/.test(String(p.data)) || String(p.data).length > 600000)) motivos.push("publica las pegatinas de la clase sin cifrar");
+              }
               else if (ruta.startsWith("archivos/")) {
                 const [, cs, as] = ruta.split("/");
                 if (!puedeEn(permisos, cs, as === "general" ? "" : as)) { motivos.push(`toca un archivo fuera de sus materias (${ruta})`); continue; }

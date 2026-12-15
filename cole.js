@@ -370,7 +370,7 @@ function pintarBarraProfe() {
     $b.innerHTML = `<span class="profe-on" title="${esJefe() ? 'Profe principal' : 'Profe'}">${esJefe() ? '👑' : '✏️'} ${esc(yo().nombre)}</span>
       ${pend ? `<a class="boton peque aviso-revisar" href="#/ajustes">🔔 ${pend} por revisar</a>` : ''}
       <a class="boton peque" href="#/profe">🧰 Zona del profe</a>
-      <a class="boton peque" href="#/libreta">🏅 Pegatinas</a>
+      <a class="boton peque" href="#/clase">🏅 Pegatinas</a>
       <a class="boton peque" href="#/sala">🗄️ Sala</a>
       ${esJefe() ? '<a class="boton peque" href="#/ajustes">⚙️ Ajustes</a>' : ''}
       <button class="boton peque" id="cambiar-pw" type="button">🔑 Contraseña</button>
@@ -2014,6 +2014,7 @@ function pintarPagina([cs, as], forzar) {
   else if (zona && ZONA_PAGINAS[cs] && (!as || ZONA_CON_ID.includes(cs))) ZONA_PAGINAS[cs](as);
   else if (cs === 'info' && !as) paginaInfo();
   else if (cs === 'libreta' && !as) paginaLibreta();
+  else if (cs === 'clase') paginaClase(as);
   else if (cs === 'repaso' && repasos().some((r) => r.id === as)) paginaRepaso(repasos().find((r) => r.id === as));
   else if (a) paginaAsignatura(c, a);
   else if (c && !as) paginaCurso(c);
