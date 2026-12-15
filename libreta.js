@@ -1,5 +1,6 @@
 // libreta.js — Libreta de pegatinas de 5.º. Las pegatinas se ganan con los retos del árbol de Navidad, con logros de la
-// web (repasos, juegos, panda) o con un código que da el profe. Todo se guarda solo en el dispositivo del alumno.
+// web (repasos, juegos, panda) o con un código que da el profe. La del alumno se guarda solo en su dispositivo; las del
+// profe, en la sala de profes (privada), cada una con su usuario.
 // Los códigos se calculan con el nombre, la pegatina y el día, así que no hace falta publicar nada ni salen nombres a internet.
 // (Son para clase: alguien que sepa programar podría fabricarlos.)
 'use strict';
@@ -79,15 +80,99 @@ const TODAS_PEG = () => [...RETOS_ARBOL, ...LOGROS, ...DEL_PROFE];
 const pegatina = (id) => TODAS_PEG().find((p) => p.id === id);
 
 // ---------- Libretas guardadas (puede haber varias en el mismo ordenador) ----------
-const libretas = () => { const d = pref.get('libretas', null); return d && Array.isArray(d.l) && d.l.length ? d : { i: 0, l: [{ nombre: '', peg: {} }] }; };
+const valen = (d) => (d && Array.isArray(d.l) && d.l.length ? d : null);
+const libretas = () => (Nube.isAdmin() ? libretasProfe() : valen(pref.get('libretas', null)) || { i: 0, l: [{ nombre: '', peg: {} }] });
 const libreta = () => { const d = libretas(); return d.l[d.i] || d.l[0]; };
 const tengo = (id) => !!libreta().peg[id];
-const cambiarLibreta = (fn) => { const d = libretas(); if (!d.l[d.i]) d.i = 0; fn(d.l[d.i], d); pref.set('libretas', d); };
 const cuantas = () => Object.keys(libreta().peg).length;
+const claveFallo = (id) => `${Nube.isAdmin() ? libreta().id : libretas().i}-${id}`;
+// Cambio de la libreta abierta: { peg, v } (v: la pegatina, o null para quitarla), { nombre } o { nueva: id, nombre }
+function cambiarLibreta(x) {
+  if (Nube.isAdmin()) return apuntarProfe({ en: libreta().id, ...x });
+  const d = libretas(); if (!d.l[d.i]) d.i = 0;
+  aplicar(d.l[d.i], x);
+  pref.set('libretas', d);
+}
+const aplicar = (l, x) => { if (x.peg) { if (x.v) l.peg[x.peg] = x.v; else delete l.peg[x.peg]; } if (x.nombre !== undefined) l.nombre = x.nombre; };
 function ganar(id, oro = false) { // true si es nueva
   if (tengo(id)) return false;
-  cambiarLibreta((l) => { l.peg[id] = { f: diaFiesta(), ...(oro ? { oro: 1 } : {}) }; });
+  cambiarLibreta({ peg: id, v: { f: diaFiesta(), ...(oro ? { oro: 1 } : {}) } });
   return true;
+}
+
+// ---------- Libretas del profe: en la sala de profes (repositorio privado), una lista por usuario ----------
+// Se guardan en pegatinas/<id del profe>.json. En el dispositivo queda una copia (d) y los cambios sin enviar (cola),
+// que se aplican sobre lo último guardado: así valen a la vez la pizarra de clase y el ordenador de casa.
+const claveProfe = () => `pegatinas-${yo()?.id || 'x'}`;
+const rutaPegProfe = () => `pegatinas/${yo()?.id || 'x'}.json`;
+const LIB_CLASE = () => ({ l: [{ id: 'clase', nombre: 'mi clase', peg: {} }] });
+const conCola = (base, cola) => {
+  const d = structuredClone(valen(base) || LIB_CLASE());
+  for (const x of cola) {
+    let l = d.l.find((y) => y.id === x.en);
+    if (!l) { if (!x.nueva && x.en !== 'clase') continue; d.l.push(l = { id: x.en, nombre: 'mi clase', peg: {} }); }
+    aplicar(l, x);
+  }
+  return d;
+};
+const locProfe = () => ({ d: null, cola: [], sel: 'clase', ...pref.get(claveProfe(), {}) });
+function libretasProfe() {
+  const t = locProfe(), d = conCola(t.d, t.cola);
+  return { ...d, i: Math.max(0, d.l.findIndex((l) => l.id === t.sel)) };
+}
+let pegEstado = '', pegLeida = '', pegEspera = 0, pegEnviando = false;
+const TXT_ESTADO = { '': 'Se guarda en la web con tu usuario.', leyendo: '⏳ Abriendo tus libretas…', guardando: '⏳ Guardando en la web…', ok: '☁️ Guardada en la web con tu usuario.', mal: '⚠️ Guardada solo en este ordenador. Se enviará a la web cuando se pueda.' };
+function ponEstado(e, motivo = '') { pegEstado = e; const $e = document.getElementById('lib-estado'); if ($e) $e.textContent = TXT_ESTADO[e] + (motivo ? ` (${motivo})` : ''); }
+function apuntarProfe(x) {
+  const t = locProfe();
+  t.cola.push({ ...x, k: crypto.randomUUID().slice(0, 8) });
+  if (x.nueva) t.sel = x.en;
+  pref.set(claveProfe(), t);
+  ponEstado('guardando');
+  clearTimeout(pegEspera); pegEspera = setTimeout(enviarPegProfe, 1500); // varias seguidas, en un solo guardado
+}
+async function enviarPegProfe() {
+  if (!Nube.isAdmin() || pegEnviando) return;
+  const clave = claveProfe(), { cola } = locProfe();
+  if (!cola.length) return;
+  pegEnviando = true;
+  const hechas = new Set(cola.map((x) => x.k));
+  let bien = false;
+  try {
+    const d = await run(() => Nube.sala.cambiarJson(rutaPegProfe(), { l: [] }, (b) => conCola(b, cola), 'Libreta de pegatinas'));
+    const t = { cola: [], ...pref.get(clave, {}) };
+    pref.set(clave, { ...t, d, cola: t.cola.filter((x) => !hechas.has(x.k)) });
+    bien = true; ponEstado('ok');
+  } catch (e) { ponEstado('mal', e.message); }
+  pegEnviando = false;
+  if (bien && Nube.isAdmin() && claveProfe() === clave && locProfe().cola.length) { ponEstado('guardando'); enviarPegProfe(); }
+}
+// Al entrar en la libreta se lee lo último que haya en la web
+async function leerPegProfe() {
+  if (!Nube.isAdmin()) return;
+  const clave = claveProfe();
+  if (pegLeida === clave) return;
+  pegLeida = clave; ponEstado('leyendo');
+  try {
+    const d = await run(() => Nube.sala.json(rutaPegProfe(), { l: [] }));
+    if (!Nube.isAdmin() || claveProfe() !== clave) return;
+    if (!pegEnviando) pref.set(clave, { ...locProfe(), d: valen(d) });
+    ponEstado(valen(d) ? 'ok' : '');
+    if (locProfe().cola.length) { ponEstado('guardando'); enviarPegProfe(); }
+    refrescarLibreta(); marcarLucesHechas();
+  } catch (e) { pegLeida = ''; ponEstado('mal', e.message); }
+}
+// Al salir no quedan en el ordenador los nombres de las libretas (salvo que falte algo por enviar)
+function olvidarPegProfe() { if (yo() && !locProfe().cola.length) { try { localStorage.removeItem('cole-' + claveProfe()); } catch { /* modo privado */ } } pegLeida = ''; pegEstado = ''; }
+// Las pegatinas puestas en este ordenador antes de que hubiera libretas por usuario
+const libretaDeAqui = () => { const d = valen(pref.get('libretas', null)); return d ? d.l.filter((l) => Object.keys(l.peg).length) : []; };
+async function traerLibreta() {
+  const ls = libretaDeAqui();
+  const r = await dialogo({ title: '📥 Traer una libreta de este ordenador', html: `Sus pegatinas se suman a la libreta de ${esc(libreta().nombre)}.`, ok: 'Traer',
+    fields: [{ name: 'i', label: 'Libreta', type: 'select', options: ls.map((l, i) => [String(i), `${l.nombre || 'Sin nombre'} (${Object.keys(l.peg).length})`]) }] });
+  if (!r) return;
+  for (const [id, v] of Object.entries(ls[+r.i].peg)) if (!tengo(id)) cambiarLibreta({ peg: id, v });
+  refrescarLibreta(); toast('Pegatinas traídas.');
 }
 // Mira si se ha cumplido algún logro. Solo para 5.º o para quien ya use la libreta.
 function revisarLogros() {
@@ -158,6 +243,7 @@ async function premio(p, oro = false) {
 
 // ---------- Reto de una luz del árbol ----------
 async function retoLuz(d, dia) {
+  leerPegProfe();
   const r = RETOS_ARBOL[d - 1], ya = tengo(r.id), clave = `retos-fallos`, orden = r.o.map((t, i) => ({ t, bien: !i })).sort(() => Math.random() - 0.5);
   const t = fiestaActiva(), n = Math.floor(new Date(dia + 'T12:00Z') / 864e5), adiv = t && t.sorpresas[n % t.sorpresas.length];
   const extra = adiv ? `<details class="reto-adiv"><summary>🎁 Sorpresa de la luz</summary><span>${esc(adiv[0])}</span><details><summary>Ver la respuesta</summary>${esc(adiv[1])}</details></details>` : '';
@@ -170,14 +256,14 @@ async function retoLuz(d, dia) {
     const fallos = pref.get(clave, {});
     if (!orden[b.dataset.op].bien) {
       b.disabled = true; b.classList.add('mal');
-      if (!ya) { fallos[`${libretas().i}-${r.id}`] = 1; pref.set(clave, fallos); }
+      if (!ya) { fallos[claveFallo(r.id)] = 1; pref.set(clave, fallos); }
       $fb.textContent = 'Esa no es. Léelo otra vez y prueba de nuevo.';
       return;
     }
     $t.querySelectorAll('[data-op]').forEach((x) => (x.disabled = true));
     b.classList.add('bien');
     $fb.innerHTML = `<b>¡Correcto!</b> ${esc(r.x)}`;
-    oro = !fallos[`${libretas().i}-${r.id}`];
+    oro = !fallos[claveFallo(r.id)];
     if (!ya && ganar(r.id, oro)) { ganada = true; confeti(); document.getElementById('dlg-ok').textContent = 'Recoger la pegatina'; }
     document.getElementById('dlg-ok').focus();
   }));
@@ -193,15 +279,24 @@ function marcarLucesHechas() {
 
 // ---------- Página ----------
 async function ponerNombre() {
+  if (Nube.isAdmin()) {
+    const r = await dialogo({ title: '✏️ ¿De quién es esta libreta?', html: 'De un grupo o de un alumno (solo el nombre de pila). Se guarda con tu usuario en la parte privada de la web: las familias no la ven.', ok: 'Guardar', fields: [{ name: 'n', label: 'Nombre', value: libreta().nombre, placeholder: 'Por ejemplo: 5.º A' }] });
+    if (r) { cambiarLibreta({ nombre: r.n.slice(0, 30) }); refrescarLibreta(); }
+    return;
+  }
   const r = await dialogo({ title: '✏️ ¿De quién es esta libreta?', html: 'Escribe tu nombre, sin apellidos. Solo se guarda en este dispositivo.', ok: 'Guardar', fields: [{ name: 'n', label: 'Nombre', value: libreta().nombre, placeholder: 'Tu nombre' }],
     validate: (v) => (nombreCod(v.n) ? '' : 'Escribe tu nombre con letras.') });
-  if (r) { cambiarLibreta((l) => { l.nombre = r.n.slice(0, 20); }); refrescarLibreta(); mirarLogros(300); }
+  if (r) { cambiarLibreta({ nombre: r.n.slice(0, 20) }); refrescarLibreta(); mirarLogros(300); }
 }
 async function otraLibreta() {
   const d = libretas();
-  const r = await dialogo({ title: '📒 Cambiar de libreta', html: 'Si compartís el ordenador, cada uno puede tener la suya.', ok: 'Abrir',
+  const r = await dialogo({ title: '📒 Cambiar de libreta', html: Nube.isAdmin() ? 'Puedes tener una por grupo o por alumno. Todas se guardan con tu usuario.' : 'Si compartís el ordenador, cada uno puede tener la suya.', ok: 'Abrir',
     fields: [{ name: 'i', label: 'Libreta', type: 'select', value: String(d.i), options: [...d.l.map((l, i) => [String(i), `${l.nombre || 'Sin nombre'} (${Object.keys(l.peg).length})`]), ['nueva', '➕ Una libreta nueva']] }] });
   if (!r) return;
+  if (Nube.isAdmin()) {
+    if (r.i === 'nueva') { const n = await dialogo({ title: '📒 Libreta nueva', html: 'De un grupo o de un alumno (solo el nombre de pila).', ok: 'Crear', fields: [{ name: 'n', label: 'Nombre', placeholder: 'Por ejemplo: 5.º A' }] }); if (n) { const id = crypto.randomUUID().slice(0, 8); cambiarLibreta({ en: id, nueva: id, nombre: n.n.slice(0, 30) }); } } else pref.set(claveProfe(), { ...locProfe(), sel: d.l[+r.i].id });
+    return refrescarLibreta();
+  }
   if (r.i === 'nueva') { d.l.push({ nombre: '', peg: {} }); d.i = d.l.length - 1; } else d.i = +r.i;
   pref.set('libretas', d);
   refrescarLibreta();
@@ -217,23 +312,25 @@ function paginaLibreta() {
   const hoja = (titulo, sub, ps) => `<section class="hoja"><h2>${titulo} <span>${ps.filter((p) => l.peg[p.id]).length} de ${ps.length}</span></h2><p>${sub}</p><ul>${ps.map(hueco).join('')}</ul></section>`;
   const arbol = typeof enNavidad === 'function' && enNavidad();
   $app.innerHTML = `<div class="libreta-cab"><h1>📒 ${l.nombre ? `La libreta de ${esc(l.nombre)}` : 'Mi libreta de pegatinas'}</h1>${esNavidadPeg() ? '<p class="pista">🎄 Edición de Navidad</p>' : ''}<p class="acciones">
-      <button class="boton peque principal" type="button" data-lib="codigo">🔑 Tengo un código</button>
+      ${profe ? '' : '<button class="boton peque principal" type="button" data-lib="codigo">🔑 Tengo un código</button>'}
       <button class="boton peque" type="button" data-lib="nombre">✏️ ${l.nombre ? 'Cambiar el nombre' : 'Poner mi nombre'}</button>
       <button class="boton peque" type="button" data-lib="otra">📒 Cambiar de libreta</button>
-      ${profe ? '<button class="boton peque principal" type="button" data-lib="dar">🏅 Dar una pegatina</button>' : ''}</p>
-      ${profe ? '<p class="pista">Como profe también puedes tocar cualquier pegatina para ponerla o quitarla en este ordenador.</p>' : ''}</div>
+      ${profe ? '<button class="boton peque principal" type="button" data-lib="dar">🏅 Código para un alumno</button>' : ''}
+      ${profe && libretaDeAqui().length ? '<button class="boton peque" type="button" data-lib="traer">📥 Traer la de este ordenador</button>' : ''}</p>
+      ${profe ? '<p class="pista">Toca cualquier pegatina para ponerla o quitarla.</p><p class="pista" id="lib-estado" role="status"></p>' : ''}</div>
     <div class="libreta${esNavidadPeg() ? ' navidad' : ''}">${hoja('🏅 Las del profe', 'Te las da el profe con un código.', DEL_PROFE)}${hoja('🌟 Logros', 'Se pegan solas cuando consigues cada cosa en la web.', logrosVisibles())}${hoja('🎄 Los retos del árbol', `Cada luz encendida tiene un reto. Si aciertas a la primera, la pegatina sale dorada.${arbol ? ' <a href="#/" data-nv-arbol>Ir al árbol</a>' : ''}`, RETOS_ARBOL)}</div>
-    <p class="pista libreta-pie">La libreta se guarda en este dispositivo y en este navegador.</p>`;
-  $app.querySelectorAll('[data-lib]').forEach((b) => (b.onclick = { codigo: pedirCodigo, nombre: ponerNombre, otra: otraLibreta, dar: darPegatina }[b.dataset.lib]));
+    <p class="pista libreta-pie">${profe ? 'Tus libretas se guardan con tu usuario: entra con tu contraseña en cualquier ordenador y las tendrás. El alumnado y las familias no las ven.' : 'La libreta se guarda en este dispositivo y en este navegador.'}</p>`;
+  $app.querySelectorAll('[data-lib]').forEach((b) => (b.onclick = { codigo: pedirCodigo, nombre: ponerNombre, otra: otraLibreta, dar: darPegatina, traer: traerLibreta }[b.dataset.lib]));
   $app.querySelectorAll('[data-peg]').forEach((b) => (b.onclick = () => verPegatina(pegatina(b.dataset.peg))));
+  if (profe) { ponEstado(pegEstado); leerPegProfe(); }
   if (paginaPintada === 'libreta') scrollTo(0, lado);
 }
 async function verPegatina(p) {
   const t = libreta().peg[p.id];
   if (Nube.isAdmin()) {
-    const r = await dialogo({ title: `${p.e} ${p.n}`, html: `${dibPegatina(p, { falta: !t, oro: t?.oro })}<span>${t ? '¿Quitarla de esta libreta?' : `¿Ponerla en la libreta de ${esc(libreta().nombre || 'este ordenador')}?`}</span>`, ok: t ? 'Quitar' : 'Poner', danger: !!t });
+    const r = await dialogo({ title: `${p.e} ${p.n}`, html: `${dibPegatina(p, { falta: !t, oro: t?.oro })}<span>${t ? '¿Quitarla de esta libreta?' : `¿Ponerla en la libreta de ${esc(libreta().nombre || 'la clase')}?`}</span>`, ok: t ? 'Quitar' : 'Poner', danger: !!t });
     if (!r) return;
-    if (t) cambiarLibreta((l) => { delete l.peg[p.id]; }); else ganar(p.id);
+    if (t) cambiarLibreta({ peg: p.id, v: null }); else ganar(p.id);
     return refrescarLibreta();
   }
   const va = !t && p.va ? Math.min(p.meta, p.va()) : 0;

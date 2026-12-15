@@ -353,6 +353,7 @@ async function elegirContrasena(primera = false) {
   try { await run(() => Nube.setPassword(r.a, r.nombre)); pintarBarraProfe(); return true; } catch (e) { toast(e.message, true); return false; }
 }
 function salir(caducada = false) {
+  olvidarPegProfe();
   Nube.logout();
   pintarBarraProfe();
   pintarPie();
