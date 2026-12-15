@@ -187,5 +187,13 @@
         }
       ]
     }
+  ],
+  "partes": [
+    {
+      "id": "u4",
+      "material": "7d05deb0",
+      "titulo": "la unidad 4",
+      "abierta": false
+    }
   ]
 }

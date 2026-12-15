@@ -25,6 +25,7 @@ function esconderPanda(pagina) {
     if (nuevo) { l.push(f); pref.set('pandas', l); confeti(); }
     b.classList.add('visto');
     toast(`🐼 ${nuevo ? '¡Has encontrado al panda!' : 'A este panda ya lo habías encontrado.'} ${l.length === 1 ? 'Llevas 1' : `Llevas ${l.length}`}. Mañana se esconderá en otro sitio.`);
+    mirarLogros(2500);
   };
   $s.classList.add('con-panda');
   $s.append(b);

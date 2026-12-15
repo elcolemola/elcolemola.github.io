@@ -226,7 +226,7 @@ const zone=(e,r)=>`<div class="zones" aria-hidden="true"><div class="z me">🧍<
 const DEMQ=(e,r,t,a,o)=>Object.assign(Q("Completa: «"+t+"»",o.includes(a)?[a,...o.filter(x=>x!==a)]:[a,...o],"Cerca → este/esta/estos/estas · Media distancia → ese/esa/esos/esas · Lejos → aquel/aquella/aquellos/aquellas.","Mira en qué zona está el objeto."),{v:zone(e,r)});
 
 /* ============ CONTENIDO ============ */
-const UNITS=[
+const TODAS=[
 /* ---------- UP1 ---------- */
 {id:"u1",n:1,color:"#d94a4a",e:"📔",badge:"Guardián/a de la memoria 📔",
  title:"El diálogo de los tiempos: Anne Frank y Janna Jihad",short:"Diarios, memoria y voces jóvenes",dates:"11 sep – 9 oct",range:["2026-09-11","2026-10-09"],
@@ -719,6 +719,12 @@ const UNITS=[
  ],
  tools:[{id:"u4-cro",t:"Mi crónica viajera",e:"✈️",d:"Escribe tu primera crónica desde cualquier lugar",run:(u,t)=>formTool(u,t)}]}
 ];
+/* Unidades que el profe todavía no ha publicado. Se abren desde la web (botón «Publicar la unidad 4» de la ficha); el profe las ve siempre. */
+const CERRADAS=["u4"];
+const leeWeb=k=>{try{return localStorage.getItem(k)||"";}catch(e){return"";}};
+const ABIERTAS=leeWeb("mi-cole-abiertas").split(","),PROFE=leeWeb("mi-cole-profe")==="1";
+const oculta=u=>CERRADAS.includes(u.id)&&!ABIERTAS.includes(u.id);
+const UNITS=TODAS.filter(u=>PROFE||!oculta(u));
 
 /* ============ configuración de las herramientas de escritura ============ */
 const sec=(h,t)=>t?`<p><b>${h}</b> ${nl(t)}</p>`:"";
@@ -803,7 +809,7 @@ const CFG={
 const items=u=>[...u.games,...u.tools];
 const allItems=()=>UNITS.flatMap(items);
 const stars=id=>S.prog[id]||0;
-const total=()=>Object.values(S.prog).reduce((a,b)=>a+b,0);
+const total=()=>allItems().reduce((a,g)=>a+stars(g.id),0);
 const maxTotal=()=>allItems().length*3;
 const unitDone=u=>items(u).every(g=>stars(g.id)>0);
 const unitCount=u=>items(u).filter(g=>stars(g.id)>0).length;
@@ -827,7 +833,7 @@ function home(){
   </section>
   <div class="ugrid">${UNITS.map(u=>`<button class="ucard" style="--c:${u.color}" data-go="unit:${u.id}">
     ${cur&&cur.id===u.id?'<span class="here">📍 ¡Estamos aquí!</span>':""}
-    <span class="em">${u.e}</span><small>UNIDAD ${u.n} · ${u.dates}</small><h3>${esc(u.title)}</h3>
+    <span class="em">${u.e}</span><small>UNIDAD ${u.n} · ${u.dates}</small>${oculta(u)?"<small><b>🙈 Solo la ves tú: está oculta para la clase</b></small>":""}<h3>${esc(u.title)}</h3>
     <small>${unitCount(u)}/${items(u).length} retos ${unitDone(u)?"· 🏅 ¡Insignia!":""}</small>
     <div class="bar"><i style="width:${unitCount(u)/items(u).length*100}%"></i></div></button>`).join("")}</div>
   <p style="text-align:center;margin-top:26px;opacity:.75;font-size:.9rem">Tu progreso se guarda en este ordenador. Usa <b>Aa</b> para letra grande y más espacio, y 🔇 para el sonido.</p></div>`;

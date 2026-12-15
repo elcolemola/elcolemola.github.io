@@ -365,6 +365,7 @@ function pintarBarraProfe() {
     $b.innerHTML = `<span class="profe-on" title="${esJefe() ? 'Profe principal' : 'Profe'}">${esJefe() ? '👑' : '✏️'} ${esc(yo().nombre)}</span>
       ${pend ? `<a class="boton peque aviso-revisar" href="#/ajustes">🔔 ${pend} por revisar</a>` : ''}
       <a class="boton peque" href="#/profe">🧰 Zona del profe</a>
+      <a class="boton peque" href="#/libreta">🏅 Pegatinas</a>
       <a class="boton peque" href="#/sala">🗄️ Sala</a>
       ${esJefe() ? '<a class="boton peque" href="#/ajustes">⚙️ Ajustes</a>' : ''}
       <button class="boton peque" id="cambiar-pw" type="button">🔑 Contraseña</button>
@@ -424,6 +425,7 @@ function tarjeta(m, { conCurso = false, marcar = [], donde = '' } = {}) {
       ${m.pendiente && esJefe() ? `<button class="boton mini aprobar" data-aprobar="${id}" type="button">✅ Aprobar</button><button class="boton mini peligro" data-rechazar="${id}" type="button">❌ Rechazar</button>` : ''}
       ${esArchivo(m) ? `<a class="boton mini" href="${esc(urlDe(m))}" download="${esc(m.ruta.split('/').pop())}" title="Descargar el archivo">⬇️ Descargar</a>` : ''}
       ${puede(m) ? `<button class="boton mini" data-editar="${id}" type="button" title="Cambiar nombre, carpeta o asignatura">✏️ Cambiar</button>` : ''}
+      ${esJefe() ? partesDe(m).map((p) => `<button class="boton mini${p.abierta ? '' : ' aprobar'}" data-parte="${esc(p.id)}" type="button">${p.abierta ? `🙈 Ocultar ${esc(p.titulo)}` : `👁️ Publicar ${esc(p.titulo)}`}</button>`).join('') : ''}
       ${esJefe() && !m.pendiente ? `<button class="boton mini" data-destacar="${id}" type="button" title="Ponerlo el primero">${m.destacado ? '📌 Quitar' : '📌 Destacar'}</button>` : ''}
       ${puede(m) && m.ruta ? `<button class="boton mini" data-version="${id}" type="button" title="Cambiar el archivo por uno nuevo">🔄 Nueva versión</button>` : ''}
       ${puede(m) && !(m.pendiente && esJefe()) ? `<button class="boton mini peligro" data-borrar="${id}" type="button">🗑️ Borrar</button>` : ''}</div>`;
@@ -818,6 +820,7 @@ function paginaCurso(c) {
     ${tablon(c.slug)}
     ${c.comun ? '' : tablonExamenes(c.slug)}
     ${tablonInfo(c.slug)}
+    ${enlaceLibreta(c.slug)}
     ${enlacesRepaso(c.slug)}
     ${asigs.length ? `<h2 class="seccion">📚 Asignaturas</h2><ul class="asignaturas">${asigs.map((a, i) => { const ms = de(c.slug, a.slug), n = ms.length, nuevos = ms.filter(esNuevo).length; return `<li><a href="#/${c.slug}/${a.slug}" style="--a:${a.color};--r:${(i % 2 ? 1 : -1) * 0.8}deg" class="${n ? '' : 'sin'}">
       <span class="emoji">${esc(a.icono)}</span><strong>${esc(a.carpeta)}</strong><small>${n ? nMat(n) : 'vacía'}</small>${nuevos ? '<span class="punto" title="Hay cosas nuevas"></span>' : ''}</a></li>`; }).join('')}</ul>` : ''}
@@ -896,7 +899,7 @@ function paginaRepaso(r) {
     const l = hechosRepaso(r).h, si = !l.includes(b.dataset.hecho);
     pref.set('repaso-' + r.id, si ? [...l, b.dataset.hecho] : l.filter((x) => x !== b.dataset.hecho));
     b.classList.toggle('on', si); b.setAttribute('aria-pressed', si); b.textContent = si ? '✅ Hecho' : '⬜ Marcar como hecho';
-    if (contar() && si) { confeti(); toast('🎉 ¡Repaso terminado!'); }
+    if (contar() && si) { confeti(); toast('🎉 ¡Repaso terminado!'); mirarLogros(2500); }
   }));
 }
 
@@ -910,7 +913,10 @@ function noEncontrado() {
 // Los juegos se abren aislados y no pueden usar localStorage. almacen.js les da uno propio: recibe lo guardado en el
 // nombre del marco y avisa aquí de los cambios. Cada juego solo ve lo suyo, y solo se guarda en este dispositivo.
 const MARCA_JUEGO = 'mi-cole-juego:', MAX_JUEGO = 300000;
-const nombreMarco = (m) => MARCA_JUEGO + JSON.stringify(pref.get('juego-' + m.id, {}));
+// Partes de un juego que el profe publica cuando quiere: cole.json → partes: [{ id, material, titulo, abierta }]
+const partesDe = (m) => (Array.isArray(COLE.partes) ? COLE.partes : []).filter((p) => p.material === m.id);
+const parteAbierta = (id) => (COLE.partes || []).some((p) => p.id === id && p.abierta);
+const nombreMarco = (m) => MARCA_JUEGO + JSON.stringify({ ...pref.get('juego-' + m.id, {}), ...(partesDe(m).length ? { 'mi-cole-abiertas': partesDe(m).filter((p) => p.abierta).map((p) => p.id).join(','), 'mi-cole-profe': Nube.isAdmin() ? '1' : '' } : {}) });
 window.addEventListener('message', (e) => {
   const marco = document.querySelector('#visor-cuerpo iframe[data-juego]');
   if (!marco || e.source !== marco.contentWindow || e.data?.miColeJuego !== 1) return;
@@ -1397,6 +1403,16 @@ async function guardarCole(message, fn) {
   aplicarCole();
   ruta();
 }
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-parte]');
+  if (!b || !esJefe()) return;
+  const p = (COLE.partes || []).find((x) => x.id === b.dataset.parte), abrir = p && !p.abierta;
+  if (!p) return;
+  const r = await dialogo({ title: abrir ? `👁️ Publicar ${p.titulo}` : `🙈 Ocultar ${p.titulo}`, html: abrir ? 'La clase la verá en un par de minutos.' : 'Dejará de salirle a la clase. Lo que hayan hecho no se borra.', ok: abrir ? 'Publicar' : 'Ocultar' });
+  if (!r) return;
+  try { await guardarCole(`${abrir ? 'Publica' : 'Oculta'} ${p.titulo}`, (cj) => ({ ...cj, partes: (cj.partes || []).map((x) => (x.id === p.id ? { ...x, abierta: abrir } : x)) })); toast(abrir ? 'Publicada. La clase la verá en un par de minutos.' : 'Oculta para la clase.'); }
+  catch (err) { toast(err.message, true); }
+});
 const EMOJIS = ['🔢', '📖', '🌍', '🔬', '🎨', '🎵', '⚽', '🇬🇧', '🇫🇷', '🧠', '💻', '🌱', '🏛️', '🤝', '🗺️', '🧪', '📐', '✏️', '🎭', '🙏', '🧩', '🍎'];
 async function editarAsignatura(s) {
   const a = s ? asignatura(s) : { carpeta: '', icono: '📘', color: '#3b8fe6' };
@@ -1871,6 +1887,7 @@ function pintarPagina([cs, as], forzar) {
   else if (zona && cs === 'pizarra') paginaPizarra(as);
   else if (zona && ZONA_PAGINAS[cs] && (!as || ZONA_CON_ID.includes(cs))) ZONA_PAGINAS[cs](as);
   else if (cs === 'info' && !as) paginaInfo();
+  else if (cs === 'libreta' && !as) paginaLibreta();
   else if (cs === 'repaso' && repasos().some((r) => r.id === as)) paginaRepaso(repasos().find((r) => r.id === as));
   else if (a) paginaAsignatura(c, a);
   else if (c && !as) paginaCurso(c);
@@ -1881,6 +1898,7 @@ function pintarPagina([cs, as], forzar) {
   animarEntrada();
   esconderPanda(!cs ? 'portada' : a ? 'asignatura' : c && !as ? 'curso' : '');
   if (!cs && typeof nvVigilarLuz !== 'undefined') nvVigilarLuz();
+  mirarLogros();
 }
 window.addEventListener('hashchange', () => ruta(false));
 

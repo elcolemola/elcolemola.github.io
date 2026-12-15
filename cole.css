@@ -1304,3 +1304,47 @@ canvas.nv-cuajada { inset: auto 0 0; z-index: 11; }
 @media print { .panda, .repaso-barra, .hecho { display: none !important; } }
 .material:has(.mini-portada) { padding-right: 34px; } .material:has(.mini-portada) .flecha { display: none; }
 .materiales { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+
+/* El árbol dibujado (figuras/arbol.webp + luces de navidad.js) */
+.nv-luz > text { fill: #10202a; stroke: rgba(255,255,255,.82); stroke-width: 3.5px; paint-order: stroke; stroke-linejoin: round; }
+.nv-luz:not(.on) > text, .nv-luz.dormida > text { fill: #cfe3dc; stroke: rgba(5,16,30,.75); }
+.nv-luz.dormida > circle:last-of-type { fill: #24423f; }
+.nv-luz .vidrio { pointer-events: none; }
+.nv-luz .halo { opacity: .8; } .nv-luz.hoy .halo { opacity: 1; }
+.nv-estrella.on .halo { opacity: .95; }
+.nv-hecha { display: none; fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #0b5d2b) drop-shadow(0 0 2px #0b5d2b); }
+.nv-luz.hecha .nv-hecha { display: block; }
+.nv-mini { fill: #ffe9b0; pointer-events: none; filter: drop-shadow(0 0 3px #ffc65c); } .nv-mini.fria { fill: #fff; filter: none; }
+.nv-mini circle { animation: nvMini 4s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes nvMini { 0%, 100% { opacity: .95; } 50% { opacity: .25; } }
+.nv-arbol-txt .boton { margin-top: 6px; }
+
+/* Libreta de pegatinas (libreta.js) */
+.pegatina { position: relative; display: inline-grid; place-items: center; width: 88px; height: 88px; border-radius: 46% 54% 50% 50% / 52% 48% 54% 46%; background: radial-gradient(circle at 32% 26%, #fff 0, color-mix(in srgb, var(--p) 45%, #fff) 26%, var(--p) 70%); border: 6px solid #fff; box-shadow: 0 1px 0 1px rgba(0,0,0,.14), 0 5px 9px rgba(30,20,60,.32); transform: rotate(var(--g, 0deg)); line-height: 1; overflow: hidden; }
+.pegatina > span { font-size: 46px; filter: drop-shadow(0 2px 1px rgba(0,0,0,.25)); }
+.pegatina::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255,255,255,.65) 8%, rgba(255,255,255,0) 34%); }
+.pegatina.oro { border-color: #f4c430; box-shadow: 0 0 0 2px #a87508, 0 5px 12px rgba(160,110,0,.5); }
+.pegatina.oro::after { background: linear-gradient(125deg, rgba(255,255,255,.8) 8%, rgba(255,255,255,0) 30%, rgba(255,246,190,.75) 50%, rgba(255,255,255,0) 68%); }
+.pegatina.falta { background: rgba(60,50,90,.06); border: 3px dashed rgba(60,50,90,.35); box-shadow: none; } .pegatina.falta::after { display: none; }
+.pegatina.falta > span { filter: grayscale(1) brightness(0); opacity: .16; }
+.libreta-cab h1 { margin: 10px 0 8px; } .libreta-cab .acciones { justify-content: flex-start; margin: 0 0 8px; }
+.libreta { position: relative; margin: 18px 0; padding: 26px 22px 30px 74px; color: #2b2540; border: 3px solid var(--linea); border-radius: 14px 26px 26px 14px; box-shadow: 8px 8px 0 -2px #e9dfc6, 8px 8px 0 1px var(--linea), var(--sombra-grande);
+  background: radial-gradient(circle at 26px 22px, #3a3550 0 7px, transparent 8px) 0 0 / 60px 44px repeat-y, linear-gradient(90deg, transparent 56px, #f2a5a5 56px 58px, transparent 58px), repeating-linear-gradient(#fffaf0 0 31px, #d6e4f2 31px 32px); }
+.libreta::before { content: ""; position: absolute; left: -13px; top: 12px; bottom: 12px; width: 42px; background: radial-gradient(ellipse 20px 6px at 21px 10px, transparent 68%, #8d94a6 70% 84%, #dfe4ee 86% 96%, transparent 100%) 0 0 / 42px 44px repeat-y; pointer-events: none; }
+.hoja + .hoja { margin-top: 30px; }
+.hoja h2 { margin: 0; font-size: 1.35rem; color: #2b2540; } .hoja h2 span { font-size: .95rem; margin-left: 6px; color: #7a3f00; } .hoja p { margin: 2px 0 12px; font-weight: 700; color: #574f70; } .hoja a { color: #1c5fa8; }
+.hoja ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 14px 6px; }
+.hoja button { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 4px 2px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transition: transform .18s; }
+.hoja button:hover, .hoja button:focus-visible { transform: scale(1.07); } .hoja small { font-weight: 800; line-height: 1.2; text-align: center; }
+.libreta-pie { text-align: center; }
+.peg-premio { display: grid; place-items: center; margin: 12px 0; } .peg-premio .pegatina { width: 150px; height: 150px; border-width: 9px; animation: pegar .6s cubic-bezier(.2,.9,.3,1.3) both; } .peg-premio .pegatina > span { font-size: 80px; }
+@keyframes pegar { from { transform: scale(1.8) rotate(-24deg); opacity: 0; } to { transform: rotate(-5deg); opacity: 1; } }
+.peg-nombre { display: block; text-align: center; font-family: var(--titulo); font-size: 1.4rem; }
+.peg-codigo { display: block; margin: 14px 0; font: 800 clamp(2.2rem, 9vw, 3.4rem)/1 ui-monospace, Menlo, monospace; letter-spacing: .06em; }
+.reto-cab { display: flex; align-items: center; gap: 14px; text-align: left; } .reto-cab .pegatina { flex: none; }
+.reto-p { display: block; margin: 14px 0 12px; font-size: 1.22rem; line-height: 1.35; }
+.reto-op { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; } .reto-op .boton { justify-content: center; white-space: normal; }
+.reto-op .boton.bien { background: #8ce99a; color: #12301f; opacity: 1; } .reto-op .boton.mal { background: #ffc9c9; color: #5c1a1a; text-decoration: line-through; }
+.reto-fb { display: block; min-height: 1.6em; margin: 12px 0 4px; } .reto-adiv { margin-top: 8px; } .reto-adiv summary { cursor: pointer; font-weight: 800; } .reto-adiv > span { display: block; margin: 8px 0; }
+@media (max-width: 600px) { .libreta { padding: 20px 10px 24px 48px; background: radial-gradient(circle at 18px 22px, #3a3550 0 5px, transparent 6px) 0 0 / 40px 44px repeat-y, linear-gradient(90deg, transparent 37px, #f2a5a5 37px 39px, transparent 39px), repeating-linear-gradient(#fffaf0 0 31px, #d6e4f2 31px 32px); } .libreta::before { left: -18px; } .hoja ul { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); } .hoja .pegatina { width: 72px; height: 72px; border-width: 5px; } .hoja .pegatina > span { font-size: 37px; } .hoja small { font-size: .78rem; } }
+.nv-luz.dormida .halo, .nv-estrella.dormida .halo { animation: none; opacity: 0; } .nv-estrella.dormida path { filter: brightness(.6) grayscale(.5); }
