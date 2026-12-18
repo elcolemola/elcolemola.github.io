@@ -124,7 +124,7 @@
       "id": "18b8e0ae",
       "curso": "5-primaria",
       "asig": "ciencias-sociales",
-      "grupo": "Temas › El Imperio Español",
+      "grupo": "Temas › Tema 6",
       "titulo": "El Imperio Español por épocas",
       "ruta": "archivos/5-primaria/ciencias-sociales/El Imperio Español por épocas.pdf",
       "fecha": "2026-11-25T11:59:38.270Z",
@@ -500,6 +500,17 @@
       "ruta": "archivos/5-primaria/ciencias-sociales/Aprende jugando Siglo XVIII y Legado.html",
       "fecha": "2026-12-18T10:14:08.361Z",
       "tam": 149871,
+      "autor": "b65411fd",
+      "por": "Sonia"
+    },
+    {
+      "id": "d92c4605",
+      "curso": "5-primaria",
+      "asig": "ciencias-sociales",
+      "grupo": "Temas › El Imperio Español",
+      "titulo": "El Imperio Español",
+      "carpeta": true,
+      "fecha": "2026-12-18T10:15:34.754Z",
       "autor": "b65411fd",
       "por": "Sonia"
     }
