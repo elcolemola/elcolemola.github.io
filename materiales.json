@@ -490,6 +490,18 @@
       "autor": "b65411fd",
       "por": "Sonia",
       "portada": "portadas/6c039d86.jpg"
+    },
+    {
+      "id": "b9b4828b",
+      "curso": "5-primaria",
+      "asig": "ciencias-sociales",
+      "grupo": "Tema 6",
+      "titulo": "Aprende jugando Siglo XVIII y Legado",
+      "ruta": "archivos/5-primaria/ciencias-sociales/tema-6/Aprende jugando Siglo XVIII y Legado.html",
+      "fecha": "2026-12-18T10:11:11.188Z",
+      "tam": 149871,
+      "autor": "b65411fd",
+      "por": "Sonia"
     }
   ]
 }
