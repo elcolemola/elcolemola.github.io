@@ -202,7 +202,7 @@ function paginaRetosNav(id = '') {
       <a class="rn-gran${abierto ? ' abierto' : ''}${tengo(fin.id) ? ' on' : ''}" ${abierto ? 'href="#/retos/trineo"' : 'aria-disabled="true"'}>${dibPegatina(fin, { falta: !tengo(fin.id), oro: libreta().peg[fin.id]?.oro })}<span><b>El gran reto del trineo</b><small>${tengo(fin.id) ? '¡Conseguido! Puedes volver a jugarlo.' : abierto ? `${RN_FINAL_N} preguntas de todos los temas y ${RN_VIDAS} vidas.` : `Se abre al encender las ${temas.length} casas.`}</small></span><em aria-hidden="true">${abierto ? '▶' : '🔒'}</em></a>${ley ? '' : '<p class="rn-misterio">🎁 Algo muy especial espera a quien supere los nueve retos…</p>'}
     </section>
     <div class="rn-reglas"><p><b>Cómo se gana.</b> Cada casa tiene ${RN_RONDAS} pruebas. Con ${RN_PASA} acertadas a la primera consigues la pegatina. Con las ${RN_RONDAS}, sale dorada. Si repites, las preguntas cambian.</p>
-      <p><b>Sobres sorpresa.</b> Cada reto superado trae un sobre con una pegatina nueva de España o de Asturias. Si lo haces perfecto, vienen dos. Tienes ${CROMOS.filter((p) => tengo(p.id)).length} de ${CROMOS.length}.</p>
+      <p><b>Sobres sorpresa.</b> Cada reto superado trae un sobre para abrir con una pegatina nueva de España o de Asturias. Si lo haces perfecto, vienen dos. Tienes ${CROMOS.filter((p) => tengo(p.id)).length} de ${CROMOS.length}.</p>
       <p>${profe ? '🏅 Has entrado como profe: al ganar, podrás dar la pegatina a todas tus libretas.' : nom ? `📒 Las pegatinas van a la libreta de <b>${esc(nom)}</b>.` : '📒 Pon tu nombre para guardar las pegatinas en tu libreta.'}</p>
       <p class="acciones">${profe || nom ? '' : '<button class="boton peque principal" type="button" id="rn-nombre">✏️ Poner mi nombre</button>'}<a class="boton peque" href="${profe ? '#/clase' : '#/libreta'}">📒 Ver ${profe ? 'las libretas' : 'mi libreta'}</a>${profe ? '<button class="boton peque" type="button" data-rn-ensayo>🎬 Ensayar la gran fiesta</button>' : ''}</p></div>`;
   const $f = $app.querySelector('[data-rn-fiesta]'), $e = $app.querySelector('[data-rn-ensayo]');
@@ -352,14 +352,63 @@ function rnFin(r, marcas, total, $c) {
   if ($p) $p.onclick = () => { $p.disabled = true; rnSobre(abrirSobre(oro ? 2 : 1)); const va = rnDar(r, oro), ps = completarRetos(), e = ps.includes('r-polar') && RETOS_NAV[9]; $p.textContent = va ? '✅ Está en todas las libretas' : '✅ Ya la tenían todas'; confeti(); if (ps.includes(LEYENDA.id)) { $p.closest('.acciones').insertAdjacentHTML('beforebegin', rnPuerta()); rnPuertaAbrir($c, () => ({ clase: libreta().id === 'clase', nombre: libreta().id === 'clase' ? '' : libreta().nombre, oro: !!libreta().peg[LEYENDA.id]?.oro })); } if (e) toast(`${e.e} ¡Y la «${e.n}»! Toda la clase tiene doradas las pegatinas de los retos.`); };
 }
 
-// El sobre ya está guardado en la libreta: aquí solo se abre
+// ---------- El sobre sorpresa ----------
+// Sale solo al superar un reto. Las pegatinas ya están guardadas en la libreta: aquí solo se abre. Si se cierra sin abrir, queda el botón.
 function rnSobre(ps) {
   const $s = document.getElementById('rn-sobre'); if (!$s || !ps.length) return;
-  const todas = CROMOS.every((p) => tengo(p.id));
-  $s.innerHTML = `<button type="button" class="rn-sobre"><span aria-hidden="true">🧧</span><b>¡Un sobre sorpresa!</b><small>Tócalo para abrirlo</small></button>`;
-  $s.firstChild.onclick = () => {
-    $s.innerHTML = `<div class="rn-cromos" role="status">${ps.map((p, i) => `<figure style="--i:${i}">${dibPegatina({ ...p, lazy: 0 })}<figcaption>${esc(p.n)}</figcaption></figure>`).join('')}</div>${todas ? '<p class="rn-abre">🎉 ¡Colección completa! Ya están las 24 pegatinas de España y Asturias.</p>' : ''}`;
-    confeti();
+  const abierto = () => { $s.innerHTML = `<div class="rn-cromos">${ps.map((p) => `<figure>${dibPegatina({ ...p, lazy: 0 })}<figcaption>${esc(p.n)}</figcaption></figure>`).join('')}</div>`; };
+  $s.innerHTML = '<button type="button" class="rn-sobre"><span aria-hidden="true">🎁</span><b>¡Un sobre de pegatinas!</b><small>Tócalo para abrirlo</small></button>';
+  const abre = () => rnPack(ps, abierto);
+  $s.firstChild.onclick = abre;
+  setTimeout(() => { if ($s.isConnected && !document.querySelector('dialog[open]')) abre(); }, 1300);
+}
+async function rnPack(ps, alAbrir) {
+  const profe = Nube.isAdmin(), todas = CROMOS.every((p) => tengo(p.id)), varias = ps.length > 1, $d = document.createElement('dialog');
+  $d.className = 'nv-escena rn-pack'; $d.setAttribute('aria-label', 'Sobre de pegatinas');
+  $d.innerHTML = `<div class="rn-pack-luz" aria-hidden="true"></div><h2 aria-live="polite">¡${profe ? 'Habéis' : 'Has'} ganado un sobre!</h2>
+    <div class="rn-pack-centro"><div class="rn-cromos">${ps.map((p) => `<figure>${dibPegatina({ ...p, lazy: 0 })}<figcaption>${esc(p.n)}</figcaption></figure>`).join('')}</div>
+      <button type="button" class="rn-bolsa" aria-label="Abrir el sobre de pegatinas"><span class="rn-tira-sobre"></span><span class="rn-cuerpo"><b>Pegatinas<br>de Navidad</b><img src="figuras/cromos/as-buho.webp" alt=""><small>${ps.length} ${varias ? 'pegatinas' : 'pegatina'}</small></span></button></div>
+    <p class="rn-pack-pie">👆 Toca el sobre para abrirlo</p><p class="acciones" hidden><button type="button" class="boton principal" data-k="seguir">📒 ¡${varias ? 'Pegarlas' : 'Pegarla'} en ${profe ? 'las libretas' : 'mi libreta'}!</button></p>`;
+  document.body.append($d); $d.showModal();
+  const $ = (q) => $d.querySelector(q), $b = $('.rn-bolsa'), $c = $('.rn-cuerpo'), figs = [...$d.querySelectorAll('figure')], son = (hz, ms = 0) => { if (pref.get('rn-sonido', true) && typeof nvCampana === 'function') setTimeout(() => $d.isConnected && nvCampana(hz, 0.15, 1), ms); };
+  cargarNavidad().then(() => { nvSonar(); [659, 784, 1047].forEach((h, i) => son(h, i * 140)); }).catch(() => {});
+  $d.addEventListener('close', () => $d.remove());
+  const listas = Promise.race([Promise.all([...$d.querySelectorAll('figure img')].map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 4000))]);
+  // Cae del cielo, rebota y se menea hasta que lo tocan
+  $b.animate([{ transform: 'translateY(-110vh) rotate(-30deg)' }, { transform: 'translateY(0) rotate(5deg)', offset: 0.6, easing: 'ease-out' }, { transform: 'translateY(-46px) rotate(-4deg)', offset: 0.78, easing: 'ease-in' }, { transform: 'none' }], { duration: 1200, easing: 'ease-in' });
+  const menea = $b.animate([{ transform: 'none' }, { transform: 'none', offset: 0.55 }, { transform: 'rotate(-5deg) scale(1.05)', offset: 0.65 }, { transform: 'rotate(5deg) scale(1.05)', offset: 0.75 }, { transform: 'rotate(-4deg) scale(1.04)', offset: 0.85 }, { transform: 'none' }], { duration: 1700, delay: 1300, iterations: Infinity });
+  $b.focus({ preventScroll: true });
+  const fin = (a) => a.finished.catch(() => {});
+  $b.onclick = async () => {
+    $b.onclick = null; menea.cancel(); $('.rn-pack-pie').style.visibility = 'hidden'; alAbrir();
+    // Tiembla cada vez más
+    [392, 440, 494, 523].forEach((h, i) => son(h, i * 150));
+    await Promise.all([listas, fin($b.animate(Array.from({ length: 15 }, (_, i) => ({ transform: i % 14 ? `translate(${(i % 2 ? 1 : -1) * i * 0.8}px, 0) rotate(${(i % 2 ? 1 : -1) * i * 0.45}deg) scale(${1 + i * 0.008})` : 'none' })), { duration: 750 }))]);
+    if (!$d.isConnected) return;
+    // Se rasga la tira de arriba
+    await fin($('.rn-tira-sobre').animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(20px, -24px) rotate(14deg)', opacity: 1, offset: 0.4 }, { transform: 'translate(70vw, -60vh) rotate(400deg)', opacity: 0 }], { duration: 650, easing: 'ease-in', fill: 'forwards' }));
+    if (!$d.isConnected) return;
+    $d.classList.add('abierto', 'saliendo'); [1047, 1319, 1568, 2093].forEach((h, i) => son(h, i * 110));
+    const b = $b.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height * 0.2;
+    // Chispas
+    for (let i = 0; i < 60; i++) { const s = document.createElement('i'), a = Math.random() * Math.PI * 2, l = 120 + Math.random() * Math.max(innerWidth, innerHeight) * 0.5; s.className = 'rn-chispa'; s.style.cssText = `left:${x}px;top:${y}px;background:${['#ffd43b', '#ff6b6b', '#63e6be', '#74c0fc', '#f783ac', '#fff'][i % 6]};border-radius:${i % 3 ? '50%' : '2px'}`; $d.append(s); s.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * l}px, ${Math.sin(a) * l * 0.8 + 90}px) rotate(${a * 200}deg) scale(.3)`, opacity: 0 }], { duration: 1100 + Math.random() * 900, easing: 'cubic-bezier(.1,.7,.4,1)', fill: 'forwards' }); }
+    // Las pegatinas suben desde dentro del sobre y van a su sitio dando una vuelta
+    const vuelan = figs.map((f, i) => {
+      const r = f.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = b.top + b.height / 2 - r.top - r.height / 2;
+      f.style.opacity = 1;
+      return fin(f.animate([{ transform: `translate(${dx}px, ${dy}px) scale(.45)`, opacity: 0 }, { transform: `translate(${dx}px, ${dy}px) scale(.45)`, opacity: 1, offset: 0.05 }, { transform: `translate(${dx}px, ${dy - b.height * 0.75}px) scale(.7) rotate(${i % 2 ? 12 : -12}deg)`, opacity: 1, offset: 0.45, easing: 'ease-in-out' }, { transform: 'scale(1.15) rotate(360deg)', opacity: 1, offset: 0.85 }, { transform: 'rotate(360deg)', opacity: 1 }], { duration: 1600, delay: i * 320, fill: 'backwards' }));
+    });
+    $b.animate([{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: 0.55 }, { transform: 'translateY(90vh) rotate(14deg)', opacity: 0 }], { duration: 1500 + ps.length * 200, easing: 'ease-in', fill: 'forwards' });
+    await Promise.all(vuelan); if (!$d.isConnected) return;
+    $b.style.visibility = 'hidden'; $d.classList.remove('saliendo');
+    $('h2').textContent = todas ? '¡Colección completa!' : varias ? '¡Dos pegatinas nuevas!' : '¡Pegatina nueva!';
+    if (todas) { $('.rn-pack-pie').textContent = '🎉 Ya están las 24 pegatinas de España y Asturias.'; $('.rn-pack-pie').style.visibility = ''; }
+    $('.acciones').hidden = false; $('[data-k]').focus({ preventScroll: true });
+  };
+  $('[data-k]').onclick = async (e) => { // se pegan: encogen hacia abajo y se cierra
+    e.target.disabled = true; son(1568);
+    await Promise.all(figs.map((f, i) => fin(f.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.3 }, { transform: 'translateY(60vh) scale(.1) rotate(60deg)', opacity: 0 }], { duration: 600, delay: i * 90, easing: 'ease-in', fill: 'forwards' }))));
+    $d.close();
   };
 }
 
