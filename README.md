@@ -20,7 +20,8 @@ Cualquiera puede verla; solo el profe puede cambiarla.
 
 - 🏘️ **Retos de Navidad de 5.º** (`#/retos`, `retos.js`): un pueblo con ocho casas, una por tema dado, y un reto final. Dan diez pegatinas de la
   libreta (`RETOS_NAV` en `libreta.js`). Las preguntas están en `RN_BANCO`: para añadir una, se copia una línea del mismo tipo. Al superar los nueve sale
-  la gran fiesta (`rnFiesta`) con diploma. Los dibujos están en `figuras/retos/`.
+  la gran fiesta (`rnFiesta`) con diploma. Los dibujos están en `figuras/retos/`. Cada reto superado da un
+  sobre sorpresa (`abrirSobre`) con pegatinas de `CROMOS`, en `figuras/cromos/`.
 
 **Para el profe** (modo profe)
 - Subir archivos, carpetas y juegos; añadir enlaces y vídeos de YouTube.

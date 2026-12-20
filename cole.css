@@ -1581,3 +1581,10 @@ button:hover > .peg.holo { transform: rotate(calc(var(--g, 0deg) * -1)) scale(1.
 @media (max-width: 600px) { .rn-calle { grid-template-columns: repeat(4, 1fr); } .rn-calle span:nth-child(n+5) { display: none; } .rn-premio .peg { font-size: 84px; } .rn-tira { max-width: 340px; } .rn-gala .boton { padding: 8px 12px; font-size: .95rem; } .rn-medalla .peg { font-size: min(32vh, 62vw); } .rn-gala { padding-top: 60px; } .rn-tira .peg { font-size: min(15vw, 7.5vh); } }
 @media (prefers-reduced-motion: reduce) { .peg.holo::after { animation: none; background-position: 38% 0; } }
 @media print { .rn-diploma::backdrop { background: none; } body.imprime-diploma > *:not(.rn-diploma) { display: none !important; } body.imprime-diploma .rn-diploma { box-shadow: none; position: static; width: 100%; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 0; } body.imprime-diploma .rn-diploma img { max-height: 185mm; } body.imprime-diploma .rn-diploma .acciones { display: none; } }
+
+/* Sobres sorpresa */
+.rn-sobre { display: grid; justify-items: center; gap: 2px; margin: 18px auto; padding: 14px 34px; font: inherit; color: #3b2412; background: linear-gradient(#fff3bf, #ffc078); border: 3px solid var(--linea); border-radius: 18px; box-shadow: 4px 4px 0 var(--linea); cursor: pointer; animation: rnSobre 1.6s ease-in-out infinite; } .rn-sobre span { font-size: 3.6rem; line-height: 1.1; } .rn-sobre b { font-size: 1.25rem; } .rn-sobre small { font-weight: 700; }
+@keyframes rnSobre { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: rotate(-3deg) scale(1.03); } 80% { transform: rotate(3deg) scale(1.03); } }
+.rn-cromos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin: 12px 0; } .rn-cromos figure { margin: 0; animation: rnCromo .7s cubic-bezier(.2, .8, .3, 1.5) calc(var(--i) * .35s) both; } .rn-cromos .peg { font-size: min(210px, 40vw); } .rn-cromos figcaption { font-weight: 800; }
+@keyframes rnCromo { from { opacity: 0; transform: scale(.2) rotate(-40deg); } }
+@media (prefers-reduced-motion: reduce) { .rn-sobre, .rn-cromos figure { animation: none; } }

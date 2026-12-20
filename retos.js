@@ -202,6 +202,7 @@ function paginaRetosNav(id = '') {
       <a class="rn-gran${abierto ? ' abierto' : ''}${tengo(fin.id) ? ' on' : ''}" ${abierto ? 'href="#/retos/trineo"' : 'aria-disabled="true"'}>${dibPegatina(fin, { falta: !tengo(fin.id), oro: libreta().peg[fin.id]?.oro })}<span><b>El gran reto del trineo</b><small>${tengo(fin.id) ? '¡Conseguido! Puedes volver a jugarlo.' : abierto ? `${RN_FINAL_N} preguntas de todos los temas y ${RN_VIDAS} vidas.` : `Se abre al encender las ${temas.length} casas.`}</small></span><em aria-hidden="true">${abierto ? '▶' : '🔒'}</em></a>${ley ? '' : '<p class="rn-misterio">🎁 Algo muy especial espera a quien supere los nueve retos…</p>'}
     </section>
     <div class="rn-reglas"><p><b>Cómo se gana.</b> Cada casa tiene ${RN_RONDAS} pruebas. Con ${RN_PASA} acertadas a la primera consigues la pegatina. Con las ${RN_RONDAS}, sale dorada. Si repites, las preguntas cambian.</p>
+      <p><b>Sobres sorpresa.</b> Cada reto superado trae un sobre con una pegatina nueva de España o de Asturias. Si lo haces perfecto, vienen dos. Tienes ${CROMOS.filter((p) => tengo(p.id)).length} de ${CROMOS.length}.</p>
       <p>${profe ? '🏅 Has entrado como profe: al ganar, podrás dar la pegatina a todas tus libretas.' : nom ? `📒 Las pegatinas van a la libreta de <b>${esc(nom)}</b>.` : '📒 Pon tu nombre para guardar las pegatinas en tu libreta.'}</p>
       <p class="acciones">${profe || nom ? '' : '<button class="boton peque principal" type="button" id="rn-nombre">✏️ Poner mi nombre</button>'}<a class="boton peque" href="${profe ? '#/clase' : '#/libreta'}">📒 Ver ${profe ? 'las libretas' : 'mi libreta'}</a>${profe ? '<button class="boton peque" type="button" data-rn-ensayo>🎬 Ensayar la gran fiesta</button>' : ''}</p></div>`;
   const $f = $app.querySelector('[data-rn-fiesta]'), $e = $app.querySelector('[data-rn-ensayo]');
@@ -339,15 +340,27 @@ function rnFin(r, marcas, total, $c) {
   $c.innerHTML = `<div class="rn-fin"><h2 tabindex="-1">${gana ? (final ? '¡El trineo despega!' : '¡Casa encendida!') : '¡Casi!'}</h2><p class="rn-nota"><b>${bien}</b> de ${total} a la primera</p>
       ${gana ? `<span class="peg-premio">${dibPegatina(r, { oro: oro || antes?.oro })}</span>` : '<span class="rn-casi" aria-hidden="true">🌬️❄️</span>'}<p id="rn-txt">${esc(txt)}</p>
       ${extra ? `<div class="rn-extra">${dibPegatina(extra)}<p><b>¡Y la ${esc(extra.n)}!</b> Tienes doradas todas las pegatinas de los retos.</p></div>` : ''}
-      ${ley ? rnPuerta() : ''}${nueva && !antes && !final && todas && !ley ? '<p class="rn-abre">🛷 ¡Has encendido todo el pueblo! Se ha abierto el gran reto del trineo.</p>' : ''}
+      <div id="rn-sobre"></div>${ley ? rnPuerta() : ''}${nueva && !antes && !final && todas && !ley ? '<p class="rn-abre">🛷 ¡Has encendido todo el pueblo! Se ha abierto el gran reto del trineo.</p>' : ''}
       <p class="acciones">${profe && gana ? '<button type="button" class="boton principal" id="rn-clase">🏅 Dársela a todas mis libretas</button>' : ''}<button type="button" class="boton${gana ? '' : ' principal'}" id="rn-otra">🔄 Jugar otra vez</button><a class="boton${gana && !profe ? ' principal' : ''}" href="#/retos">🏘️ Volver al pueblo</a>${gana ? `<a class="boton" href="${profe ? '#/clase' : '#/libreta'}">📒 Ver ${profe ? 'las libretas' : 'mi libreta'}</a>` : ''}</p></div>`;
   $c.querySelector('h2').focus({ preventScroll: true });
   scrollTo({ top: 0, behavior: 'smooth' });
   if (gana) confeti();
+  if (gana && !profe) rnSobre(abrirSobre(oro ? 2 : 1));
   rnPuertaAbrir($c, () => ({ nombre: libreta().nombre, oro: !!libreta().peg[LEYENDA.id]?.oro }));
   document.getElementById('rn-otra').onclick = () => rnJugar(r);
   const $p = document.getElementById('rn-clase');
-  if ($p) $p.onclick = () => { $p.disabled = true; const va = rnDar(r, oro), ps = completarRetos(), e = ps.includes('r-polar') && RETOS_NAV[9]; $p.textContent = va ? '✅ Está en todas las libretas' : '✅ Ya la tenían todas'; confeti(); if (ps.includes(LEYENDA.id)) { $p.closest('.acciones').insertAdjacentHTML('beforebegin', rnPuerta()); rnPuertaAbrir($c, () => ({ clase: libreta().id === 'clase', nombre: libreta().id === 'clase' ? '' : libreta().nombre, oro: !!libreta().peg[LEYENDA.id]?.oro })); } if (e) toast(`${e.e} ¡Y la «${e.n}»! Toda la clase tiene doradas las pegatinas de los retos.`); };
+  if ($p) $p.onclick = () => { $p.disabled = true; rnSobre(abrirSobre(oro ? 2 : 1)); const va = rnDar(r, oro), ps = completarRetos(), e = ps.includes('r-polar') && RETOS_NAV[9]; $p.textContent = va ? '✅ Está en todas las libretas' : '✅ Ya la tenían todas'; confeti(); if (ps.includes(LEYENDA.id)) { $p.closest('.acciones').insertAdjacentHTML('beforebegin', rnPuerta()); rnPuertaAbrir($c, () => ({ clase: libreta().id === 'clase', nombre: libreta().id === 'clase' ? '' : libreta().nombre, oro: !!libreta().peg[LEYENDA.id]?.oro })); } if (e) toast(`${e.e} ¡Y la «${e.n}»! Toda la clase tiene doradas las pegatinas de los retos.`); };
+}
+
+// El sobre ya está guardado en la libreta: aquí solo se abre
+function rnSobre(ps) {
+  const $s = document.getElementById('rn-sobre'); if (!$s || !ps.length) return;
+  const todas = CROMOS.every((p) => tengo(p.id));
+  $s.innerHTML = `<button type="button" class="rn-sobre"><span aria-hidden="true">🧧</span><b>¡Un sobre sorpresa!</b><small>Tócalo para abrirlo</small></button>`;
+  $s.firstChild.onclick = () => {
+    $s.innerHTML = `<div class="rn-cromos" role="status">${ps.map((p, i) => `<figure style="--i:${i}">${dibPegatina({ ...p, lazy: 0 })}<figcaption>${esc(p.n)}</figcaption></figure>`).join('')}</div>${todas ? '<p class="rn-abre">🎉 ¡Colección completa! Ya están las 24 pegatinas de España y Asturias.</p>' : ''}`;
+    confeti();
+  };
 }
 
 // ---------- La gran fiesta ----------
