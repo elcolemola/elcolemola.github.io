@@ -202,7 +202,7 @@ function paginaRetosNav(id = '') {
       <a class="rn-gran${abierto ? ' abierto' : ''}${tengo(fin.id) ? ' on' : ''}" ${abierto ? 'href="#/retos/trineo"' : 'aria-disabled="true"'}>${dibPegatina(fin, { falta: !tengo(fin.id), oro: libreta().peg[fin.id]?.oro })}<span><b>El gran reto del trineo</b><small>${tengo(fin.id) ? '¡Conseguido! Puedes volver a jugarlo.' : abierto ? `${RN_FINAL_N} preguntas de todos los temas y ${RN_VIDAS} vidas.` : `Se abre al encender las ${temas.length} casas.`}</small></span><em aria-hidden="true">${abierto ? '▶' : '🔒'}</em></a>${ley ? '' : '<p class="rn-misterio">🎁 Algo muy especial espera a quien supere los nueve retos…</p>'}
     </section>
     <div class="rn-reglas"><p><b>Cómo se gana.</b> Cada casa tiene ${RN_RONDAS} pruebas. Con ${RN_PASA} acertadas a la primera consigues la pegatina. Con las ${RN_RONDAS}, sale dorada. Si repites, las preguntas cambian.</p>
-      <p><b>Sobres sorpresa.</b> Cada reto superado trae un sobre para abrir con una pegatina nueva de España o de Asturias. Si lo haces perfecto, vienen dos. Tienes ${CROMOS.filter((p) => tengo(p.id)).length} de ${CROMOS.length}.</p>
+      <p><b>Sobres sorpresa.</b> Siempre que terminas un reto te llevas un sobre con una pegatina de España o de Asturias. Si lo haces perfecto, trae dos. Tienes ${CROMOS.filter((p) => tengo(p.id)).length} de ${CROMOS.length}.</p>
       <p>${profe ? '🏅 Has entrado como profe: al ganar, podrás dar la pegatina a todas tus libretas.' : nom ? `📒 Las pegatinas van a la libreta de <b>${esc(nom)}</b>.` : '📒 Pon tu nombre para guardar las pegatinas en tu libreta.'}</p>
       <p class="acciones">${profe || nom ? '' : '<button class="boton peque principal" type="button" id="rn-nombre">✏️ Poner mi nombre</button>'}<a class="boton peque" href="${profe ? '#/clase' : '#/libreta'}">📒 Ver ${profe ? 'las libretas' : 'mi libreta'}</a>${profe ? '<button class="boton peque" type="button" data-rn-ensayo>🎬 Ensayar la gran fiesta</button>' : ''}</p></div>`;
   const $f = $app.querySelector('[data-rn-fiesta]'), $e = $app.querySelector('[data-rn-ensayo]');
@@ -345,34 +345,36 @@ function rnFin(r, marcas, total, $c) {
   $c.querySelector('h2').focus({ preventScroll: true });
   scrollTo({ top: 0, behavior: 'smooth' });
   if (gana) confeti();
-  if (gana && !profe) rnSobre(abrirSobre(oro ? 2 : 1));
+  const sobre = elegirSobre(oro ? 2 : 1); if (!profe) guardarSobre(sobre); rnSobre(sobre);
   rnPuertaAbrir($c, () => ({ nombre: libreta().nombre, oro: !!libreta().peg[LEYENDA.id]?.oro }));
   document.getElementById('rn-otra').onclick = () => rnJugar(r);
   const $p = document.getElementById('rn-clase');
-  if ($p) $p.onclick = () => { $p.disabled = true; rnSobre(abrirSobre(oro ? 2 : 1)); const va = rnDar(r, oro), ps = completarRetos(), e = ps.includes('r-polar') && RETOS_NAV[9]; $p.textContent = va ? '✅ Está en todas las libretas' : '✅ Ya la tenían todas'; confeti(); if (ps.includes(LEYENDA.id)) { $p.closest('.acciones').insertAdjacentHTML('beforebegin', rnPuerta()); rnPuertaAbrir($c, () => ({ clase: libreta().id === 'clase', nombre: libreta().id === 'clase' ? '' : libreta().nombre, oro: !!libreta().peg[LEYENDA.id]?.oro })); } if (e) toast(`${e.e} ¡Y la «${e.n}»! Toda la clase tiene doradas las pegatinas de los retos.`); };
+  if ($p) $p.onclick = () => { $p.disabled = true; const va = rnDar(r, oro), ps = completarRetos(), e = ps.includes('r-polar') && RETOS_NAV[9]; $p.textContent = va ? '✅ Está en todas las libretas' : '✅ Ya la tenían todas'; confeti(); if (ps.includes(LEYENDA.id)) { $p.closest('.acciones').insertAdjacentHTML('beforebegin', rnPuerta()); rnPuertaAbrir($c, () => ({ clase: libreta().id === 'clase', nombre: libreta().id === 'clase' ? '' : libreta().nombre, oro: !!libreta().peg[LEYENDA.id]?.oro })); } if (e) toast(`${e.e} ¡Y la «${e.n}»! Toda la clase tiene doradas las pegatinas de los retos.`); };
 }
 
 // ---------- El sobre sorpresa ----------
-// Sale solo al superar un reto. Las pegatinas ya están guardadas en la libreta: aquí solo se abre. Si se cierra sin abrir, queda el botón.
+// Sale solo siempre que se termina un reto, se gane o no. Las del alumno ya están guardadas en su libreta: aquí solo se abre.
+// El profe lo ve igual, y las pone en todas sus libretas con un botón. Si se cierra sin abrir, queda el botón en la página.
 function rnSobre(ps) {
   const $s = document.getElementById('rn-sobre'); if (!$s || !ps.length) return;
   const abierto = () => { $s.innerHTML = `<div class="rn-cromos">${ps.map((p) => `<figure>${dibPegatina({ ...p, lazy: 0 })}<figcaption>${esc(p.n)}</figcaption></figure>`).join('')}</div>`; };
   $s.innerHTML = '<button type="button" class="rn-sobre"><span aria-hidden="true">🎁</span><b>¡Un sobre de pegatinas!</b><small>Tócalo para abrirlo</small></button>';
   const abre = () => rnPack(ps, abierto);
   $s.firstChild.onclick = abre;
-  setTimeout(() => { if ($s.isConnected && !document.querySelector('dialog[open]')) abre(); }, 1300);
+  const sale = () => { if (!$s.isConnected) return; if (document.querySelector('dialog[open]')) setTimeout(sale, 500); else abre(); }; // si hay una ventana abierta, espera a que se cierre
+  setTimeout(sale, 1100);
 }
-async function rnPack(ps, alAbrir) {
-  const profe = Nube.isAdmin(), todas = CROMOS.every((p) => tengo(p.id)), varias = ps.length > 1, $d = document.createElement('dialog');
+async function rnPack(ps, alAbrir = () => {}) { // acaba al cerrarse
+  const profe = sobreProfe(), rep = ps.every((p) => p.rep), todas = !profe && !rep && CROMOS.every((p) => tengo(p.id)), varias = ps.length > 1, $d = document.createElement('dialog');
   $d.className = 'nv-escena rn-pack'; $d.setAttribute('aria-label', 'Sobre de pegatinas');
   $d.innerHTML = `<div class="rn-pack-luz" aria-hidden="true"></div><h2 aria-live="polite">¡${profe ? 'Habéis' : 'Has'} ganado un sobre!</h2>
     <div class="rn-pack-centro"><div class="rn-cromos">${ps.map((p) => `<figure>${dibPegatina({ ...p, lazy: 0 })}<figcaption>${esc(p.n)}</figcaption></figure>`).join('')}</div>
       <button type="button" class="rn-bolsa" aria-label="Abrir el sobre de pegatinas"><span class="rn-tira-sobre"></span><span class="rn-cuerpo"><b>Pegatinas<br>de Navidad</b><img src="figuras/cromos/as-buho.webp" alt=""><small>${ps.length} ${varias ? 'pegatinas' : 'pegatina'}</small></span></button></div>
-    <p class="rn-pack-pie">👆 Toca el sobre para abrirlo</p><p class="acciones" hidden><button type="button" class="boton principal" data-k="seguir">📒 ¡${varias ? 'Pegarlas' : 'Pegarla'} en ${profe ? 'las libretas' : 'mi libreta'}!</button></p>`;
+    <p class="rn-pack-pie">👆 Toca el sobre para abrirlo</p><p class="acciones" hidden><button type="button" class="boton principal" data-k="seguir">📒 ¡${varias ? 'Pegarlas' : 'Pegarla'} en ${profe ? 'las libretas' : 'mi libreta'}!</button>${profe ? '<button type="button" class="boton" data-cierra>Solo mirar</button>' : ''}</p>`;
   document.body.append($d); $d.showModal();
+  const cerrado = new Promise((ok) => $d.addEventListener('close', () => { $d.remove(); ok(); }));
   const $ = (q) => $d.querySelector(q), $b = $('.rn-bolsa'), $c = $('.rn-cuerpo'), figs = [...$d.querySelectorAll('figure')], son = (hz, ms = 0) => { if (pref.get('rn-sonido', true) && typeof nvCampana === 'function') setTimeout(() => $d.isConnected && nvCampana(hz, 0.15, 1), ms); };
   cargarNavidad().then(() => { nvSonar(); [659, 784, 1047].forEach((h, i) => son(h, i * 140)); }).catch(() => {});
-  $d.addEventListener('close', () => $d.remove());
   const listas = Promise.race([Promise.all([...$d.querySelectorAll('figure img')].map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 4000))]);
   // Cae del cielo, rebota y se menea hasta que lo tocan
   $b.animate([{ transform: 'translateY(-110vh) rotate(-30deg)' }, { transform: 'translateY(0) rotate(5deg)', offset: 0.6, easing: 'ease-out' }, { transform: 'translateY(-46px) rotate(-4deg)', offset: 0.78, easing: 'ease-in' }, { transform: 'none' }], { duration: 1200, easing: 'ease-in' });
@@ -380,7 +382,7 @@ async function rnPack(ps, alAbrir) {
   $b.focus({ preventScroll: true });
   const fin = (a) => a.finished.catch(() => {});
   $b.onclick = async () => {
-    $b.onclick = null; menea.cancel(); $('.rn-pack-pie').style.visibility = 'hidden'; alAbrir();
+    $b.onclick = null; menea.cancel(); $('.rn-pack-pie').style.visibility = 'hidden'; if (!profe) alAbrir();
     // Tiembla cada vez más
     [392, 440, 494, 523].forEach((h, i) => son(h, i * 150));
     await Promise.all([listas, fin($b.animate(Array.from({ length: 15 }, (_, i) => ({ transform: i % 14 ? `translate(${(i % 2 ? 1 : -1) * i * 0.8}px, 0) rotate(${(i % 2 ? 1 : -1) * i * 0.45}deg) scale(${1 + i * 0.008})` : 'none' })), { duration: 750 }))]);
@@ -401,15 +403,17 @@ async function rnPack(ps, alAbrir) {
     $b.animate([{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: 0.55 }, { transform: 'translateY(90vh) rotate(14deg)', opacity: 0 }], { duration: 1500 + ps.length * 200, easing: 'ease-in', fill: 'forwards' });
     await Promise.all(vuelan); if (!$d.isConnected) return;
     $b.style.visibility = 'hidden'; $d.classList.remove('saliendo');
-    $('h2').textContent = todas ? '¡Colección completa!' : varias ? '¡Dos pegatinas nuevas!' : '¡Pegatina nueva!';
-    if (todas) { $('.rn-pack-pie').textContent = '🎉 Ya están las 24 pegatinas de España y Asturias.'; $('.rn-pack-pie').style.visibility = ''; }
+    $('h2').textContent = todas ? '¡Colección completa!' : rep ? (varias ? '¡Dos repetidas!' : '¡Repetida!') : varias ? '¡Dos pegatinas nuevas!' : '¡Pegatina nueva!';
+    if (todas || rep) { $('.rn-pack-pie').textContent = '🎉 Ya están las 24 pegatinas de España y Asturias.'; $('.rn-pack-pie').style.visibility = ''; }
     $('.acciones').hidden = false; $('[data-k]').focus({ preventScroll: true });
   };
   $('[data-k]').onclick = async (e) => { // se pegan: encogen hacia abajo y se cierra
-    e.target.disabled = true; son(1568);
+    e.target.disabled = true; son(1568); if (profe) { guardarSobre(ps); alAbrir(); }
     await Promise.all(figs.map((f, i) => fin(f.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.3 }, { transform: 'translateY(60vh) scale(.1) rotate(60deg)', opacity: 0 }], { duration: 600, delay: i * 90, easing: 'ease-in', fill: 'forwards' }))));
     $d.close();
   };
+  if (profe) $('[data-cierra]').onclick = () => $d.close();
+  return cerrado;
 }
 
 // ---------- La gran fiesta ----------

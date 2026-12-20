@@ -141,14 +141,18 @@ const CROMOS = [
   ['as-arbol', '🎄', 'Árbol asturiano'], ['as-horreo', '🛖', 'El abuelo del hórreo'], ['as-catedral', '⛪', 'Catedral de Oviedo'], ['as-vaca', '🐮', 'Vaca asturiana'],
   ['as-casa', '🏡', 'Casa con corredor'], ['as-fabada', '🍲', 'Fabada'], ['as-bandera', '🏳️', 'Bandera de Asturias'], ['as-acebo', '🔔', 'Corona de acebo'],
   ['as-bola', '🔮', 'Bola de la catedral'], ['as-sidra', '🍎', 'Sidra y manzanas'], ['as-buho', '🦉', 'Búho asturiano'], ['as-cabrales', '🧀', 'Queso de Cabrales'],
-].map(([id, e, n]) => ({ id: `cr-${id}`, e, n, c: '#ffe8cc', lazy: 1, as: id.startsWith('as-'), img: `figuras/cromos/${id}.webp`, como: 'Sale en los sobres sorpresa. Te llevas uno cada vez que superas un reto de Navidad, y dos pegatinas si lo haces perfecto.' }));
-// Saca «n» pegatinas que falten. El profe las pone en todas sus libretas
-function abrirSobre(n) {
-  const ls = Nube.isAdmin() ? libretasProfe().l : [libreta()], faltan = (p) => ls.filter((l) => !l.peg[p.id]).length;
-  const sal = CROMOS.map((p) => ({ p, k: faltan(p) + Math.random() * 0.9 })).filter((x) => x.k >= 1).sort((a, b) => b.k - a.k).slice(0, n).map((x) => x.p), v = () => ({ f: diaFiesta() });
-  if (!Nube.isAdmin()) sal.forEach((p) => cambiarLibreta({ peg: p.id, v: v() }));
-  else if (sal.length) apuntarProfe(...sal.flatMap((p) => ls.filter((l) => !l.peg[p.id]).map((l) => ({ en: l.id, peg: p.id, v: v() }))));
-  return sal;
+].map(([id, e, n]) => ({ id: `cr-${id}`, e, n, c: '#ffe8cc', lazy: 1, as: id.startsWith('as-'), img: `figuras/cromos/${id}.webp`, como: 'Sale en los sobres sorpresa. Te llevas uno cada vez que terminas un reto de Navidad o aciertas el de una luz del árbol. Si lo haces perfecto, trae dos pegatinas.' }));
+// Elige «n» pegatinas: primero las que faltan; con la colección completa, salen repetidas (rep)
+const sobreProfe = () => Nube.isAdmin() && !ensayo;
+function elegirSobre(n) {
+  const ls = sobreProfe() ? libretasProfe().l : [libreta()], faltan = (p) => ls.filter((l) => !l.peg[p.id]).length;
+  return CROMOS.map((p) => ({ p, k: faltan(p) + Math.random() * 0.9 })).sort((a, b) => b.k - a.k).slice(0, n).map(({ p, k }) => ({ ...p, rep: k < 1 }));
+}
+function guardarSobre(ps) { // el profe las pone en todas sus libretas
+  const v = () => ({ f: diaFiesta() });
+  if (!sobreProfe()) return ps.forEach((p) => { if (!tengo(p.id)) cambiarLibreta({ peg: p.id, v: v() }); });
+  const xs = ps.flatMap((p) => libretasProfe().l.filter((l) => !l.peg[p.id]).map((l) => ({ en: l.id, peg: p.id, v: v() })));
+  if (xs.length) apuntarProfe(...xs);
 }
 const GRANDES = [{ id: 'g-5a', e: '🥇', n: 'La mejor clase del mundo, 5.º A', c: '#ffd43b', img: 'figuras/clase-5a.webp', como: 'La da el profe a toda la clase.' }];
 const grande = (l) => GRANDES.map((p) => (l.peg[p.id] || (Nube.isAdmin() && puedeCurso('5-primaria')) ? `<p class="peg-grande"><button type="button" data-peg="${p.id}" aria-label="${esc(p.n)}${l.peg[p.id] ? '' : ', sin poner'}">${dibPegatina(p, { falta: !l.peg[p.id] })}${l.peg[p.id] ? '' : '<span class="boton peque principal">🥇 Ponerla en todas las libretas</span>'}</button></p>` : '')).join('');
@@ -424,7 +428,12 @@ async function retoLuz(d, dia) {
     document.getElementById('dlg-ok').focus();
   }));
   await espera;
-  if (ganada) { marcarLucesHechas(); await premio(r, oro); }
+  if (ganada) {
+    marcarLucesHechas();
+    const ps = elegirSobre(oro ? 2 : 1); if (!sobreProfe()) guardarSobre(ps);
+    await cargarRetos().then(() => rnPack(ps)).catch((e) => console.error(e));
+    await premio(r, oro);
+  }
   mirarLogros(400);
 }
 // Las luces con el reto hecho llevan una marca
@@ -462,7 +471,7 @@ const enlaceLibreta = (cs) => enlaceClase() + (cs !== '5-primaria' ? '' : `<a cl
 function hojasLibreta(l, { arbol = '' } = {}) {
   const hueco = (p, i) => { const t = l.peg[p.id]; return `<li><button type="button" data-peg="${p.id}" aria-label="${esc(p.n)}${t ? `, conseguida${t.oro ? ', dorada' : ''}` : ', sin conseguir'}">${dibPegatina(p, { falta: !t, oro: t?.oro, giro: ((i * 37) % 13) - 6 })}<small>${esc(p.n)}</small></button></li>`; };
   const hoja = (titulo, sub, ps) => `<section class="hoja"><h2>${titulo} <span>${ps.filter((p) => l.peg[p.id]).length} de ${ps.length}</span></h2><p>${sub}</p><ul>${ps.map(hueco).join('')}</ul></section>`;
-  return `<div class="libreta${esNavidadPeg() ? ' navidad' : ''}">${leyendaHtml(l)}${grande(l)}${hoja('🏅 Las del profe', 'Las da el profe.', DEL_PROFE)}${hoja('🌟 Logros', 'Por las cosas que se consiguen en la web.', logrosVisibles())}${hoja('🎁 Especiales de Navidad', 'En los regalos del árbol (25 de diciembre y 6 de enero) y en las campanadas del 31.', ESPECIALES)}${hoja('🏘️ Retos de Navidad', 'Una por cada casa del pueblo. Si superas los nueve retos, hay una gran sorpresa. <a href="#/retos">Ir a los retos</a>', RETOS_NAV)}${hoja('🇪🇸 Navidad en España', 'Salen en los sobres sorpresa: uno por cada reto de Navidad que superes. <a href="#/retos">Ir a los retos</a>', CROMOS.filter((p) => !p.as))}${hoja('⛰️ Navidad en Asturias', 'Salen en los sobres sorpresa: uno por cada reto de Navidad que superes. <a href="#/retos">Ir a los retos</a>', CROMOS.filter((p) => p.as))}${hoja('🎄 Los retos del árbol', `Cada luz encendida tiene un reto. Si aciertas a la primera, la pegatina sale dorada.${arbol}`, RETOS_ARBOL)}</div>`;
+  return `<div class="libreta${esNavidadPeg() ? ' navidad' : ''}">${leyendaHtml(l)}${grande(l)}${hoja('🏅 Las del profe', 'Las da el profe.', DEL_PROFE)}${hoja('🌟 Logros', 'Por las cosas que se consiguen en la web.', logrosVisibles())}${hoja('🎁 Especiales de Navidad', 'En los regalos del árbol (25 de diciembre y 6 de enero) y en las campanadas del 31.', ESPECIALES)}${hoja('🏘️ Retos de Navidad', 'Una por cada casa del pueblo. Si superas los nueve retos, hay una gran sorpresa. <a href="#/retos">Ir a los retos</a>', RETOS_NAV)}${hoja('🇪🇸 Navidad en España', 'Salen en los sobres sorpresa: uno por cada reto que termines. <a href="#/retos">Ir a los retos</a>', CROMOS.filter((p) => !p.as))}${hoja('⛰️ Navidad en Asturias', 'Salen en los sobres sorpresa: uno por cada reto que termines. <a href="#/retos">Ir a los retos</a>', CROMOS.filter((p) => p.as))}${hoja('🎄 Los retos del árbol', `Cada luz encendida tiene un reto. Si aciertas a la primera, la pegatina sale dorada.${arbol}`, RETOS_ARBOL)}</div>`;
 }
 function paginaLibreta() {
   const c = curso('5-primaria'), l = libreta(), clase = l.id === 'clase', profe = Nube.isAdmin(), lado = scrollY;
