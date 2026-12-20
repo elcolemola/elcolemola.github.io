@@ -293,6 +293,7 @@ const ESCENAS = [ // clave, dibujo, nombre, explicación, mes-día, hora (en seg
   ['fuegos', '🎆', 'Los fuegos artificiales', 'Después de las campanadas y el 1 de enero', '01-01', 36000],
   ['reyes', '👑', 'Los Reyes Magos', '6 de enero', '01-06', 36000],
   ['regalos-r', '🐪', 'Los regalos de los Reyes', '6 de enero, en el árbol', '01-06', 36000],
+  ['retos', '🏘️', 'La gran fiesta de los retos', 'Al superar los nueve retos de 5.º', '12-25', 36000],
   ['encender', '🌟', 'Se enciende la estrella', 'La luz del 25, en el árbol', '12-25', 36000],
 ];
 const enPortada = () => /^#?\/?$/.test(location.hash);
@@ -302,6 +303,7 @@ function elegirEscena() {
 }
 async function verEscena(k) {
   document.getElementById('dialog').close();
+  if (k === 'retos') return verFiestaRetos({ ensayo: true, nombre: '', clase: true });
   await cargarNavidad();
   if (typeof nvPuertaDelSol === 'undefined') return toast('No se han podido cargar las escenas. Revisa la conexión y recarga la página.', true);
   if (ensayo) acabarEnsayo();

@@ -171,8 +171,8 @@ const RN_FINAL_N = 12, RN_VIDAS = 3;
 const rnAzar = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const RN_TEMAS = () => RETOS_NAV.filter((r) => RN_BANCO[r.id]);
 const rnHechos = () => RN_TEMAS().filter((r) => tengo(r.id)).length;
-function rnCasa(r) {
-  const on = tengo(r.id), luz = on ? '#ffe066' : '#39406e', i = RETOS_NAV.indexOf(r);
+function rnCasa(r, on = tengo(r.id)) {
+  const luz = on ? '#ffe066' : '#39406e', i = RETOS_NAV.indexOf(r);
   return `<svg viewBox="0 0 160 150" aria-hidden="true">${on ? `<radialGradient id="rn-h${i}"><stop offset=".35" stop-color="#ffe066" stop-opacity=".75"/><stop offset="1" stop-color="#ffd43b" stop-opacity="0"/></radialGradient><ellipse cx="80" cy="92" rx="104" ry="76" fill="url(#rn-h${i})"/>` : ''}
     <path d="M${i % 2 ? 104 : 40} 22h16v34h-16z" fill="#8a5a44" stroke="#0d1030" stroke-width="3"/>${on ? `<g class="rn-humo" fill="#fff" opacity=".7"><circle cx="${i % 2 ? 112 : 48}" cy="14" r="6"/><circle cx="${i % 2 ? 119 : 55}" cy="5" r="4"/></g>` : ''}
     <path d="M26 70h108v68H26z" fill="${on ? r.c : `color-mix(in srgb, ${r.c} 45%, #2a2f63)`}" stroke="#0d1030" stroke-width="3.5"/>
@@ -190,19 +190,23 @@ function paginaRetosNav(id = '') {
   migas([...(c ? [[nombreCurso(c), `#/${c.slug}`]] : []), ['Retos de Navidad', ...(r ? ['#/retos'] : [])], ...(r ? [[r.tema]] : [])]);
   if (r?.id === 'r-trineo' && rnHechos() < RN_TEMAS().length) { location.hash = '#/retos'; return; }
   if (r && (RN_BANCO[r.id] || r.id === 'r-trineo')) return rnJugar(r);
-  const temas = RN_TEMAS(), n = rnHechos(), fin = RETOS_NAV.find((x) => x.id === 'r-trineo'), abierto = n === temas.length, profe = Nube.isAdmin(), nom = libreta().nombre;
+  if (!Nube.isAdmin()) completarRetos();
+  const temas = RN_TEMAS(), ley = libreta().peg[LEYENDA.id], n = rnHechos(), fin = RETOS_NAV.find((x) => x.id === 'r-trineo'), abierto = n === temas.length, profe = Nube.isAdmin(), nom = libreta().nombre;
   if (profe) leerPegProfe();
-  $app.innerHTML = `<section class="rn-pueblo">
+  $app.innerHTML = `<section class="rn-pueblo${ley ? ' fiesta' : ''}">
       <div class="rn-cielo" aria-hidden="true"><i class="rn-luna"></i><span class="rn-vuelo">🦌🦌🛷</span></div>
       <h1>🏘️ El pueblo de los retos</h1>
-      <p>El viento ha apagado las luces del pueblo. Supera el reto de cada casa para encenderla y llévate su pegatina.</p>
+      <p>${ley ? '¡Lo has encendido todo! Esta noche el pueblo celebra su gran fiesta.' : 'El viento ha apagado las luces del pueblo. Supera el reto de cada casa para encenderla y llévate su pegatina.'}</p>${ley ? `<p class="rn-ley">${dibPegatina(LEYENDA, { oro: ley.oro })}<button type="button" class="boton principal" data-rn-fiesta>🎆 Ver la gran fiesta y el diploma</button></p>` : ''}
       <p class="rn-cuenta" role="status"><b>${n} de ${temas.length}</b> casas encendidas</p>
       <ul class="rn-casas">${temas.map((t) => { const p = libreta().peg[t.id]; return `<li><a href="#/retos/${t.id.slice(2)}"${p ? ' class="on"' : ''} aria-label="${esc(`${t.asig}: ${t.tema}${p ? `. Conseguida${p.oro ? ', dorada' : ''}` : ''}`)}">${rnCasa(t)}<span class="rn-cartel"><small>${esc(t.asig)}</small><b>${esc(t.tema)}</b></span>${p ? `<span class="rn-premio">${dibPegatina(t, { oro: p.oro })}</span>` : ''}</a></li>`; }).join('')}</ul>
-      <a class="rn-gran${abierto ? ' abierto' : ''}${tengo(fin.id) ? ' on' : ''}" ${abierto ? 'href="#/retos/trineo"' : 'aria-disabled="true"'}>${dibPegatina(fin, { falta: !tengo(fin.id), oro: libreta().peg[fin.id]?.oro })}<span><b>El gran reto del trineo</b><small>${tengo(fin.id) ? '¡Conseguido! Puedes volver a jugarlo.' : abierto ? `${RN_FINAL_N} preguntas de todos los temas y ${RN_VIDAS} vidas.` : `Se abre al encender las ${temas.length} casas.`}</small></span><em aria-hidden="true">${abierto ? '▶' : '🔒'}</em></a>
+      <a class="rn-gran${abierto ? ' abierto' : ''}${tengo(fin.id) ? ' on' : ''}" ${abierto ? 'href="#/retos/trineo"' : 'aria-disabled="true"'}>${dibPegatina(fin, { falta: !tengo(fin.id), oro: libreta().peg[fin.id]?.oro })}<span><b>El gran reto del trineo</b><small>${tengo(fin.id) ? '¡Conseguido! Puedes volver a jugarlo.' : abierto ? `${RN_FINAL_N} preguntas de todos los temas y ${RN_VIDAS} vidas.` : `Se abre al encender las ${temas.length} casas.`}</small></span><em aria-hidden="true">${abierto ? '▶' : '🔒'}</em></a>${ley ? '' : '<p class="rn-misterio">🎁 Algo muy especial espera a quien supere los nueve retos…</p>'}
     </section>
     <div class="rn-reglas"><p><b>Cómo se gana.</b> Cada casa tiene ${RN_RONDAS} pruebas. Con ${RN_PASA} acertadas a la primera consigues la pegatina. Con las ${RN_RONDAS}, sale dorada. Si repites, las preguntas cambian.</p>
       <p>${profe ? '🏅 Has entrado como profe: al ganar, podrás dar la pegatina a todas tus libretas.' : nom ? `📒 Las pegatinas van a la libreta de <b>${esc(nom)}</b>.` : '📒 Pon tu nombre para guardar las pegatinas en tu libreta.'}</p>
-      <p class="acciones">${profe || nom ? '' : '<button class="boton peque principal" type="button" id="rn-nombre">✏️ Poner mi nombre</button>'}<a class="boton peque" href="${profe ? '#/clase' : '#/libreta'}">📒 Ver ${profe ? 'las libretas' : 'mi libreta'}</a></p></div>`;
+      <p class="acciones">${profe || nom ? '' : '<button class="boton peque principal" type="button" id="rn-nombre">✏️ Poner mi nombre</button>'}<a class="boton peque" href="${profe ? '#/clase' : '#/libreta'}">📒 Ver ${profe ? 'las libretas' : 'mi libreta'}</a>${profe ? '<button class="boton peque" type="button" data-rn-ensayo>🎬 Ensayar la gran fiesta</button>' : ''}</p></div>`;
+  const $f = $app.querySelector('[data-rn-fiesta]'), $e = $app.querySelector('[data-rn-ensayo]');
+  if ($f) $f.onclick = () => rnFiesta({ nombre: profe && libreta().id === 'clase' ? '' : nom, clase: libreta().id === 'clase', oro: !!ley.oro });
+  if ($e) $e.onclick = () => rnFiesta({ ensayo: true, clase: true });
   const $n = document.getElementById('rn-nombre'); if ($n) $n.onclick = async () => { await ponerNombre(); if (location.hash === '#/retos') paginaRetosNav(); };
 }
 
@@ -327,24 +331,117 @@ function rnDar(r, oro) {
   if (xs.length) apuntarProfe(...xs);
   return xs.length > 0;
 }
-function rnPleno() { // todas doradas: la estrella polar
-  const p = RETOS_NAV.find((x) => x.id === 'r-polar'), l = libreta().peg;
-  return !l[p.id] && RETOS_NAV.every((x) => x === p || l[x.id]?.oro) && rnDar(p, false) ? p : null;
-}
 function rnFin(r, marcas, total, $c) {
   const final = r.id === 'r-trineo', bien = marcas.filter(Boolean).length, gana = final ? marcas.length === total && total - bien < RN_VIDAS : bien >= RN_PASA, oro = bien === total, profe = Nube.isAdmin(), antes = libreta().peg[r.id];
-  const nueva = gana && !profe && rnDar(r, oro), extra = nueva ? rnPleno() : null, n = rnHechos(), todas = n === RN_TEMAS().length;
+  const nueva = gana && !profe && rnDar(r, oro), premios = nueva ? completarRetos() : [], extra = premios.includes('r-polar') ? RETOS_NAV[9] : null, ley = premios.includes(LEYENDA.id), n = rnHechos(), todas = n === RN_TEMAS().length;
   const txt = !gana ? (final ? 'La ventisca ha parado el trineo. Vuelve a intentarlo: las preguntas cambian.' : `Te ${RN_PASA - bien === 1 ? 'falta 1 acierto' : `faltan ${RN_PASA - bien} aciertos`} para encender la casa. Vuelve a intentarlo: las preguntas cambian.`)
     : profe ? `Pegatina «${r.n}»${oro ? ', dorada' : ''}.` : nueva ? (antes ? `Tu pegatina «${r.n}» ahora es dorada.` : `Has ganado la pegatina «${r.n}»${oro ? ', dorada por hacerlo perfecto' : ''}.`) : `Ya tenías la pegatina «${r.n}».`;
   $c.innerHTML = `<div class="rn-fin"><h2 tabindex="-1">${gana ? (final ? '¡El trineo despega!' : '¡Casa encendida!') : '¡Casi!'}</h2><p class="rn-nota"><b>${bien}</b> de ${total} a la primera</p>
       ${gana ? `<span class="peg-premio">${dibPegatina(r, { oro: oro || antes?.oro })}</span>` : '<span class="rn-casi" aria-hidden="true">🌬️❄️</span>'}<p id="rn-txt">${esc(txt)}</p>
       ${extra ? `<div class="rn-extra">${dibPegatina(extra)}<p><b>¡Y la ${esc(extra.n)}!</b> Tienes doradas todas las pegatinas de los retos.</p></div>` : ''}
-      ${nueva && !antes && !final && todas ? '<p class="rn-abre">🛷 ¡Has encendido todo el pueblo! Se ha abierto el gran reto del trineo.</p>' : ''}
+      ${ley ? rnPuerta() : ''}${nueva && !antes && !final && todas && !ley ? '<p class="rn-abre">🛷 ¡Has encendido todo el pueblo! Se ha abierto el gran reto del trineo.</p>' : ''}
       <p class="acciones">${profe && gana ? '<button type="button" class="boton principal" id="rn-clase">🏅 Dársela a todas mis libretas</button>' : ''}<button type="button" class="boton${gana ? '' : ' principal'}" id="rn-otra">🔄 Jugar otra vez</button><a class="boton${gana && !profe ? ' principal' : ''}" href="#/retos">🏘️ Volver al pueblo</a>${gana ? `<a class="boton" href="${profe ? '#/clase' : '#/libreta'}">📒 Ver ${profe ? 'las libretas' : 'mi libreta'}</a>` : ''}</p></div>`;
   $c.querySelector('h2').focus({ preventScroll: true });
   scrollTo({ top: 0, behavior: 'smooth' });
   if (gana) confeti();
+  rnPuertaAbrir($c, () => ({ nombre: libreta().nombre, oro: !!libreta().peg[LEYENDA.id]?.oro }));
   document.getElementById('rn-otra').onclick = () => rnJugar(r);
   const $p = document.getElementById('rn-clase');
-  if ($p) $p.onclick = () => { $p.disabled = true; const va = rnDar(r, oro), e = rnPleno(); $p.textContent = va ? '✅ Está en todas las libretas' : '✅ Ya la tenían todas'; confeti(); if (e) toast(`${e.e} ¡Y la «${e.n}»! Toda la clase tiene doradas las pegatinas de los retos.`); };
+  if ($p) $p.onclick = () => { $p.disabled = true; const va = rnDar(r, oro), ps = completarRetos(), e = ps.includes('r-polar') && RETOS_NAV[9]; $p.textContent = va ? '✅ Está en todas las libretas' : '✅ Ya la tenían todas'; confeti(); if (ps.includes(LEYENDA.id)) { $p.closest('.acciones').insertAdjacentHTML('beforebegin', rnPuerta()); rnPuertaAbrir($c, () => ({ clase: libreta().id === 'clase', nombre: libreta().id === 'clase' ? '' : libreta().nombre, oro: !!libreta().peg[LEYENDA.id]?.oro })); } if (e) toast(`${e.e} ¡Y la «${e.n}»! Toda la clase tiene doradas las pegatinas de los retos.`); };
+}
+
+// ---------- La gran fiesta ----------
+// Al superar los nueve retos: se encienden las casas al son de «Jingle Bells», pasa el trineo soltando las pegatinas, llegan
+// la aurora y los fuegos artificiales, y sale la gran pegatina con el diploma. Dorada, si los nueve retos están dorados.
+const rnPuerta = () => '<div class="rn-puerta"><p><b>👑 ¡Has superado los nueve retos!</b> El pueblo te ha preparado algo.</p><button type="button" class="boton principal" data-rn-abrir>🎆 ¡Que empiece la gran fiesta!</button></div>';
+function rnPuertaAbrir($c, op) { const b = $c.querySelector('[data-rn-abrir]'); if (b) { b.onclick = () => rnFiesta(op()); b.focus({ preventScroll: true }); } }
+const RN_MUSICA = (() => { // [nota en semitonos desde do, duración en corcheas]
+  const a = [[4, 2], [4, 2], [4, 4], [4, 2], [4, 2], [4, 4], [4, 2], [7, 2], [0, 3], [2, 1], [4, 8]], b = [[5, 2], [5, 2], [5, 3], [5, 1], [5, 2], [4, 2], [4, 2], [4, 1], [4, 1]];
+  return [...a, ...b, [4, 2], [2, 2], [2, 2], [4, 2], [2, 4], [7, 4], ...a, ...b, [7, 2], [7, 2], [5, 2], [2, 2], [0, 8]];
+})();
+async function rnFiesta({ nombre = '', clase = false, oro = false, ensayo: prueba = false } = {}) {
+  await cargarNavidad();
+  if (typeof nvFuegos === 'undefined') return toast('No se ha podido cargar la fiesta. Revisa la conexión y recarga la página.', true);
+  document.querySelector('.rn-fiesta')?.close();
+  const quien = clase ? (prueba ? '5.º A' : libretasProfe().nombre || 'Nuestra clase') : nombre, pegs = RETOS_NAV.filter((r) => oro || r.id !== 'r-polar');
+  const mias = prueba ? {} : libreta().peg, temas = RN_TEMAS(), $d = document.createElement('dialog');
+  $d.className = `nv-escena rn-fiesta${oro ? ' oro' : ''}`; $d.setAttribute('aria-label', 'La gran fiesta de los retos');
+  $d.innerHTML = `<canvas aria-hidden="true"></canvas><div class="rn-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="rn-calle" aria-hidden="true">${temas.map((t) => `<span><b>${rnCasa(t, false)}</b><b>${rnCasa(t, true)}</b></span>`).join('')}</div><div class="rn-nevada" aria-hidden="true">${Array.from({ length: 34 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--s:${3 + (i % 4) * 2}px;--d:${-(i * 1.7) % 11}s;--v:${8 + (i % 5) * 2}s"></i>`).join('')}</div>
+    <div class="nv-trineo rn-vuela" aria-hidden="true">${NV_TRINEO}</div><p class="rn-intro">Has devuelto la luz a todo el pueblo…</p>
+    <div class="rn-gala"><h2>${quien ? `<span>${esc(quien)}</span>` : ''}${oro ? '¡Leyenda de oro de la Navidad!' : '¡Leyenda de la Navidad!'}</h2><div class="rn-medalla"><i aria-hidden="true"></i>${dibPegatina(LEYENDA, { oro })}</div>
+      <div class="rn-tira">${pegs.map((p) => dibPegatina(p, { oro: oro || mias[p.id]?.oro })).join('')}</div><p>${clase ? 'Habéis' : 'Has'} superado los nueve retos de Navidad${oro ? ' sin un solo fallo' : ''}.</p>
+      <p class="acciones"><button type="button" class="boton principal" data-f="diploma">📜 ${clase ? 'Nuestro diploma' : 'Mi diploma'}</button><button type="button" class="boton" data-f="otra">🔁 Verla otra vez</button><button type="button" class="boton" data-f="fin">Cerrar</button></p></div>
+    <div class="rn-mando"><button type="button" data-f="son" aria-label="Quitar el sonido">🔊</button><button type="button" data-f="salta">Saltar ⏭</button></div>${prueba ? '<p class="rn-prueba">🎬 Ensayo: no se guarda nada</p>' : ''}`;
+  document.body.append($d); $d.showModal(); nvSonar();
+  let vivo = true, son = pref.get('rn-sonido', true); const relojes = [], $ = (q) => $d.querySelector(q), $$ = (q) => [...$d.querySelectorAll(q)], luego = (ms, f) => relojes.push(setTimeout(() => vivo && f(), ms));
+  const mueve = (el, k, o) => el.animate(k, { fill: 'both', ...o });
+  const pintaSon = () => { $('[data-f=son]').textContent = son ? '🔊' : '🔇'; $('[data-f=son]').setAttribute('aria-label', son ? 'Quitar el sonido' : 'Poner el sonido'); };
+  pintaSon();
+  const cerrar = () => { if (!vivo) return; vivo = false; relojes.forEach(clearTimeout); $d.remove(); };
+  $d.addEventListener('close', cerrar);
+  // Música
+  let nota = 0; (function toca() { if (!vivo || nota >= RN_MUSICA.length) return; const [n, c] = RN_MUSICA[nota++]; if (son) { nvCampana(523.25 * 2 ** (n / 12), 0.16, 1.1); if (nota % 2) nvCampana(130.81 * 2 ** ((n % 5 ? 7 : 0) / 12), 0.07, 0.8); } luego(c * 125, toca); })();
+  // Primero, las casas
+  const casas = $$('.rn-calle span'); casas.forEach((c, i) => luego(700 + i * 480, () => c.classList.add('on')));
+  let gala = false;
+  const ponGala = (rapido) => {
+    if (gala) return; gala = true;
+    $d.classList.add('gala'); $('[data-f=salta]').hidden = true; casas.forEach((c) => c.classList.add('on'));
+    nvFuegos($('canvas'), () => vivo);
+    mueve($('.rn-medalla'), [{ transform: 'scale(0) rotate(-200deg)', opacity: 0 }, { transform: 'scale(1.18) rotate(8deg)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 1500, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    mueve($('h2'), [{ transform: 'translateY(-60px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: 900, easing: 'cubic-bezier(.2,.8,.3,1.4)' });
+    $$('.rn-gala > p').forEach((p, i) => mueve(p, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 1900 + i * 300 }));
+    // Las pegatinas giran alrededor de la grande y bajan a su sitio
+    const m = $('.rn-medalla').getBoundingClientRect(), cx = innerWidth / 2, cy = m.top + m.height / 2, rx = Math.min(innerWidth * 0.4, innerHeight * 0.62), ry = Math.min(innerHeight * 0.3, innerWidth * 0.5);
+    $$('.rn-tira .peg').forEach((p, i, l) => {
+      const r = p.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2, en = (v, e) => { const a = (i / l.length + v) * Math.PI * 2; return { transform: `translate(${cx + Math.cos(a) * rx - ox}px,${cy + Math.sin(a) * ry - oy}px) scale(${e})`, opacity: 1 }; };
+      mueve(p, [{ transform: `translate(${cx - ox}px,${-oy - 100}px) scale(.3)`, opacity: 0 }, ...[0, 0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.96].map((v) => en(v, 1.5)), { transform: 'none', opacity: 1 }], { duration: rapido ? 1200 : 6500, delay: i * 70, easing: 'linear' });
+    });
+    $('[data-f=diploma]').focus({ preventScroll: true });
+  };
+  luego(700 + casas.length * 480 + 200, () => {
+    $d.classList.add('cielo');
+    const $t = $('.rn-vuela'), w = innerWidth, a = $t.offsetWidth;
+    mueve($t, [0, 0.25, 0.5, 0.75, 1].map((p, i) => ({ transform: `translate(${-a + (w + a * 1.1) * p}px,${innerHeight * (0.34 - p * 0.24) + (i % 2 ? 20 : 0)}px) rotate(${-7 + i}deg)`, visibility: 'visible' })), { duration: 4200, easing: 'linear' });
+    const deja = () => { // el trineo va soltando las pegatinas
+      const r = $t.getBoundingClientRect(), n = $$('.rn-suelta').length; if (n >= pegs.length || gala) return;
+      if (r.right > 60) { const s = document.createElement('div'); s.className = 'rn-suelta'; s.innerHTML = dibPegatina(pegs[n], { oro }); $d.append(s); const x = Math.max(10, Math.min(w - 90, r.left + r.width * 0.15)); mueve(s, [{ transform: `translate(${x}px,${r.top + r.height / 2}px) scale(.3) rotate(0)`, opacity: 1 }, { transform: `translate(${x - 30}px,${innerHeight * 0.55}px) scale(1) rotate(200deg)`, opacity: 1, offset: 0.7 }, { transform: `translate(${w / 2 - 40}px,${innerHeight * 0.4}px) scale(.2) rotate(360deg)`, opacity: 0 }], { duration: 2200, easing: 'ease-in-out' }); }
+      luego(330, deja);
+    }; deja();
+    luego(4700, () => ponGala(false));
+  });
+  $d.onclick = (e) => {
+    const f = e.target.closest('[data-f]')?.dataset.f;
+    if (f === 'son') { son = !son; pref.set('rn-sonido', son); nvSonar(); pintaSon(); }
+    if (f === 'salta') ponGala(true);
+    if (f === 'fin') { cerrar(); if (location.hash === '#/retos') paginaRetosNav(); }
+    if (f === 'otra') { cerrar(); rnFiesta({ nombre, clase, oro, ensayo: prueba }); }
+    if (f === 'diploma') rnDiploma({ quien, oro, pegs, prueba });
+  };
+}
+
+// ---------- El diploma: se dibuja en el propio dispositivo y el nombre no sale de él ----------
+async function rnDiploma({ quien, oro, pegs, prueba }) {
+  const W = 1754, H = 1240, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H;
+  const foto = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
+  const mias = libreta().peg, [, gran, ...peq] = await Promise.all([document.fonts.load('700 60px Fredoka').catch(() => {}), foto(oro ? LEYENDA.oro : LEYENDA.img), ...pegs.map((p) => foto(oro || (!prueba && mias[p.id]?.oro) ? p.oro : p.img))]);
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#10143f'); g.addColorStop(1, '#4c3fb5'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#fff'; for (let i = 0; i < 150; i++) { x.globalAlpha = 0.3 + (i % 5) / 8; x.beginPath(); x.arc((i * 397) % W, (i * 211) % H, 2 + (i % 4), 0, 7); x.fill(); } x.globalAlpha = 1;
+  const marco = (m, r, f, t, a) => { x.beginPath(); x.roundRect(m, m, W - m * 2, H - m * 2, r); if (f) { x.fillStyle = f; x.fill(); } if (t) { x.strokeStyle = t; x.lineWidth = a; x.stroke(); } };
+  marco(58, 50, '#fffdf4', '#1d1b2c', 8); marco(78, 36, '', oro ? '#f0a500' : '#e03131', 12); marco(98, 24, '', oro ? '#ffd43b' : '#2f9e44', 5);
+  const txt = (t, y, tam, col, max = 900, cx = 1165) => { x.textAlign = 'center'; x.fillStyle = col; let s = tam; do { x.font = `700 ${s}px Fredoka, sans-serif`; s -= 2; } while (x.measureText(t).width > max && s > 20); x.fillText(t, cx, y); };
+  if (gran) x.drawImage(gran, 125, 190, 560, 560 * gran.height / gran.width);
+  txt('Diploma', 260, 120, oro ? '#c77700' : '#c2255c'); txt('Se entrega a', 345, 42, '#5c5870');
+  if (quien) txt(quien, 470, 110, '#1864ab'); else { x.strokeStyle = '#1864ab'; x.lineWidth = 4; x.beginPath(); x.moveTo(820, 470); x.lineTo(1510, 470); x.stroke(); }
+  txt(`por superar los nueve retos de Navidad${oro ? ' sin un solo fallo' : ''}`, 560, 42, '#1d1b2c'); txt('y encender todas las luces del pueblo.', 618, 42, '#1d1b2c');
+  txt(oro ? 'Leyenda de oro de la Navidad' : 'Leyenda de la Navidad', 715, 62, '#2f9e44');
+  txt(new Date(diaFiesta() + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }), 785, 36, '#5c5870');
+  const t = Math.min(168, (W - 260) / peq.length); peq.forEach((im, i) => { if (im) x.drawImage(im, W / 2 - (peq.length * t) / 2 + i * t, 900, t - 4, t - 4); });
+  const b = await new Promise((r) => c.toBlob(r, 'image/png')), url = URL.createObjectURL(b);
+  const $v = document.createElement('dialog'); $v.className = 'rn-diploma'; $v.setAttribute('aria-label', 'Diploma');
+  $v.innerHTML = `<img src="${url}" alt="Diploma de ${esc(quien || 'los retos de Navidad')}"><p class="acciones"><button type="button" class="boton principal" data-d="imp">🖨️ Imprimir</button><a class="boton" href="${url}" download="Diploma de Navidad${quien ? ` - ${esc(quien.replace(/[\\/:*?"<>|]/g, ''))}` : ''}.png">⬇️ Guardar</a><button type="button" class="boton" data-d="fin">Cerrar</button></p>`;
+  document.body.append($v); $v.showModal();
+  $v.addEventListener('close', () => { $v.remove(); document.body.classList.remove('imprime-diploma'); setTimeout(() => URL.revokeObjectURL(url), 60000); });
+  $v.onclick = (e) => { const d = e.target.closest('[data-d]')?.dataset.d; if (d === 'fin') $v.close(); if (d === 'imp') { document.body.classList.add('imprime-diploma'); addEventListener('afterprint', () => document.body.classList.remove('imprime-diploma'), { once: true }); print(); } };
 }
