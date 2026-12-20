@@ -752,6 +752,7 @@ function portada() {
   ${tituloFiesta(`<h1 class="logo-grande">${gorroFiesta()}${logo}</h1>`)}
   <p class="subtitulo">${esc(COLE.subtitulo)}</p>
   ${lineaFiesta()}
+  ${panelRetos()}
   <div class="buscador"><span aria-hidden="true">🔎</span><input id="buscar" type="search" aria-label="Buscar materiales" placeholder="Busca entre ${nMat(lista().length)}…" autocomplete="off"><kbd title="Pulsa / para buscar">/</kbd></div>
   <div class="chips" role="group" aria-label="Buscar solo en un curso">
     <button type="button" class="chip${filtro ? '' : ' on'}" data-filtro="">Todos</button>
@@ -824,6 +825,7 @@ function paginaCurso(c) {
       <div class="cab-texto"><p class="antetitulo">${esc(c.ciclo || 'Materiales')}</p><h1>${esc(nombreCurso(c))}</h1><p class="cuenta">${nMat(de(c.slug).length)}</p></div>
       <div class="cab-botones">${botonCompartir()}<a class="boton peque cambiar-curso" href="#/">🔀 Otro curso</a></div></header>
     ${lineaFiesta()}
+    ${c.slug === '5-primaria' ? panelRetos() : ''}
     ${tablon(c.slug)}
     ${c.comun ? '' : tablonExamenes(c.slug)}
     ${tablonInfo(c.slug)}
@@ -2015,6 +2017,7 @@ function pintarPagina([cs, as], forzar) {
   else if (zona && ZONA_PAGINAS[cs] && (!as || ZONA_CON_ID.includes(cs))) ZONA_PAGINAS[cs](as);
   else if (cs === 'info' && !as) paginaInfo();
   else if (cs === 'libreta' && !as) paginaLibreta();
+  else if (cs === 'retos') paginaRetos(as);
   else if (cs === 'clase') paginaClase(as);
   else if (cs === 'deseos' && hayBuzon()) paginaDeseos(as);
   else if (cs === 'deseos') { marco({ titulo: 'El buzón de los deseos', color: '#e03131' }); migas([['El buzón de los deseos']]); $app.innerHTML = '<div class="vacio"><span>📪</span><p>El buzón de los deseos se abre el 1 de diciembre y se cierra el 7 de enero.</p></div>'; }

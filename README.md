@@ -18,6 +18,9 @@ Cualquiera puede verla; solo el profe puede cambiarla.
 - Etiqueta «¡Nuevo!» para lo subido en las 2 últimas semanas.
 - 🌙 Modo noche, 🔠 letra grande y 📲 instalar como app en tablets y móviles (sigue viendo lo ya abierto sin conexión).
 
+- 🏘️ **Retos de Navidad de 5.º** (`#/retos`, `retos.js`): un pueblo con ocho casas, una por tema dado, y un reto final. Dan diez pegatinas de la
+  libreta (`RETOS_NAV` en `libreta.js`). Las preguntas están en `RN_BANCO`: para añadir una, se copia una línea del mismo tipo.
+
 **Para el profe** (modo profe)
 - Subir archivos, carpetas y juegos; añadir enlaces y vídeos de YouTube.
 - ✏️ Cambiar, 📌 Destacar, 🔄 Nueva versión y 🗑️ Borrar (con ↩️ Deshacer).
