@@ -1598,3 +1598,33 @@ button:hover > .peg.holo { transform: rotate(calc(var(--g, 0deg) * -1)) scale(1.
 .rn-tira-sobre { top: 0; height: 13%; z-index: 1; background-color: #ffd43b; background-image: repeating-linear-gradient(90deg, #0002 0 2px, transparent 2px 9px), linear-gradient(#ffe066, #f59f00); clip-path: polygon(0 22%, 5% 0, 10% 22%, 15% 0, 20% 22%, 25% 0, 30% 22%, 35% 0, 40% 22%, 45% 0, 50% 22%, 55% 0, 60% 22%, 65% 0, 70% 22%, 75% 0, 80% 22%, 85% 0, 90% 22%, 95% 0, 100% 22%, 100% 100%, 0 100%); }
 .rn-cuerpo { top: 12.5%; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 4% 4% 8%; box-shadow: inset 12px 0 14px -8px #fff6, inset -14px 0 16px -8px #0005, inset 0 -18px 0 #f59f00; border-radius: 0 0 8px 8px; } .rn-cuerpo b { font: 700 clamp(1.1rem, 5.6vw, 1.75rem)/1.05 var(--titulo); -webkit-text-stroke: 6px #1d1b2c; paint-order: stroke fill; } .rn-cuerpo img { width: 58%; min-height: 0; } .rn-cuerpo small { padding: 2px 12px; font-weight: 800; font-size: 1rem; color: #3b2412; background: #ffe066; border-radius: 99px; }
 .rn-pack-pie { position: relative; z-index: 3; margin: 0; min-height: 1.6em; font-size: 1.25rem; font-weight: 800; } .rn-pack .acciones { position: relative; z-index: 3; justify-content: center; margin: 0; } .rn-pack .acciones[hidden] { display: flex; visibility: hidden; } .rn-pack .boton { font-size: 1.2rem; } .rn-chispa { position: absolute; z-index: 4; width: 12px; height: 12px; pointer-events: none; }
+
+/* ---------- La carta del búho (navidad.js) ---------- */
+.bu-carta[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vh; padding: 2vh 12px; background: #0b1030; }
+.bu-fondo { position: absolute; inset: -40px; background: url(figuras/nv-carta.webp) center / cover; filter: blur(22px) brightness(.45) saturate(1.2); }
+.bu-nieve { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.bu-nieve i { position: absolute; inset: -100% 0 0; background-image: radial-gradient(3px 3px at 10% 12%, #fff, transparent), radial-gradient(2px 2px at 25% 40%, #fffc, transparent), radial-gradient(4px 4px at 40% 22%, #fff, transparent), radial-gradient(2px 2px at 55% 70%, #fffc, transparent), radial-gradient(3px 3px at 70% 35%, #fff, transparent), radial-gradient(2px 2px at 85% 60%, #fffc, transparent), radial-gradient(3px 3px at 93% 15%, #fff, transparent), radial-gradient(2px 2px at 5% 80%, #fffc, transparent); background-size: 100% 50%; animation: buCae 9s linear infinite; }
+.bu-nieve i + i { animation-duration: 14s; opacity: .7; transform: scale(1.4); }
+@keyframes buCae { to { translate: 0 50%; } }
+.bu-titulo { position: absolute; z-index: 3; top: 62%; left: 0; right: 0; margin: 0; text-align: center; font-size: clamp(2rem, 6.5vw, 4rem); color: #ffd43b; -webkit-text-stroke: 8px #1d1b2c; paint-order: stroke fill; animation: buAparece 1s .3s ease-out both; transition: opacity .5s; }
+.bu-carta.posado .bu-titulo { opacity: 0; }
+@keyframes buAparece { from { opacity: 0; transform: translateY(-20px) scale(.8); } }
+.bu-escena { position: relative; z-index: 2; width: min(94vw, calc((100dvh - 4vh - 70px) * 2 / 3)); aspect-ratio: 2 / 3; }
+.bu-papel { display: block; width: 100%; height: 100%; border-radius: 10px; box-shadow: 0 18px 50px #000b; clip-path: inset(27% 3% 72% 37%); visibility: hidden; }
+.bu-carta.suelta .bu-papel { clip-path: inset(0 0 0 0); visibility: visible; }
+.bu-vuelo { position: absolute; left: 36.13%; top: 0; width: 63.87%; z-index: 2; transition: opacity .4s; }
+.bu-carta.leida .bu-vuelo { opacity: 0; pointer-events: none; }
+.bu-bota { position: relative; }
+.volando .bu-bota { animation: buBota .5s ease-in-out infinite alternate; } @keyframes buBota { to { transform: translateY(-12px); } }
+.bu-buho { position: relative; z-index: 2; display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 18px #0008); }
+.bu-ala { position: absolute; z-index: 1; width: 56%; top: 34%; transition: transform .5s ease-in, opacity .5s; }
+.bu-ala.izq { left: -42%; transform-origin: 95% 30%; } .bu-ala.der { right: -38%; transform-origin: 5% 30%; }
+.volando .bu-ala.izq { animation: buAlaI .25s ease-in-out infinite alternate; } .volando .bu-ala.der { animation: buAlaD .25s ease-in-out infinite alternate; }
+@keyframes buAlaI { from { transform: rotate(-38deg); } to { transform: rotate(30deg); } }
+@keyframes buAlaD { from { transform: rotate(38deg); } to { transform: rotate(-30deg); } }
+.posado .bu-ala { transform: scale(0) !important; opacity: 0; }
+.bu-plegada { position: absolute; z-index: 1; left: 0; right: 4%; top: 82%; height: 34%; border-radius: 4px; background: linear-gradient(#f6e7c8, #e9d3a6); border: 7px solid; border-image: repeating-linear-gradient(45deg, #d6312b 0 10px, #fff 10px 20px) 7; box-shadow: 0 8px 16px #0007; transition: opacity .3s; }
+.suelta .bu-plegada { opacity: 0; }
+.bu-carta .acciones { position: relative; z-index: 2; justify-content: center; margin: 0; opacity: 0; pointer-events: none; transition: opacity .5s; }
+.bu-carta.leida .acciones { opacity: 1; pointer-events: auto; } .bu-carta .boton { font-size: 1.15rem; }
+@media (prefers-reduced-motion: reduce) { .bu-carta *, .bu-carta { animation: none !important; transition: none !important; } }

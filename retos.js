@@ -204,10 +204,11 @@ function paginaRetosNav(id = '') {
     <div class="rn-reglas"><p><b>Cómo se gana.</b> Cada casa tiene ${RN_RONDAS} pruebas. Con ${RN_PASA} acertadas a la primera consigues la pegatina. Con las ${RN_RONDAS}, sale dorada. Si repites, las preguntas cambian.</p>
       <p><b>Sobres sorpresa.</b> Siempre que terminas un reto te llevas un sobre con una pegatina de España o de Asturias. Si lo haces perfecto, trae dos. Tienes ${CROMOS.filter((p) => tengo(p.id)).length} de ${CROMOS.length}.</p>
       <p>${profe ? '🏅 Has entrado como profe: al ganar, podrás dar la pegatina a todas tus libretas.' : nom ? `📒 Las pegatinas van a la libreta de <b>${esc(nom)}</b>.` : '📒 Pon tu nombre para guardar las pegatinas en tu libreta.'}</p>
-      <p class="acciones">${profe || nom ? '' : '<button class="boton peque principal" type="button" id="rn-nombre">✏️ Poner mi nombre</button>'}<a class="boton peque" href="${profe ? '#/clase' : '#/libreta'}">📒 Ver ${profe ? 'las libretas' : 'mi libreta'}</a>${profe ? '<button class="boton peque" type="button" data-rn-ensayo>🎬 Ensayar la gran fiesta</button>' : ''}</p></div>`;
+      <p class="acciones">${profe || nom ? '' : '<button class="boton peque principal" type="button" id="rn-nombre">✏️ Poner mi nombre</button>'}<a class="boton peque" href="${profe ? '#/clase' : '#/libreta'}">📒 Ver ${profe ? 'las libretas' : 'mi libreta'}</a>${profe ? '<button class="boton peque" type="button" data-rn-ensayo>🎬 Ensayar la gran fiesta</button><button class="boton peque" type="button" data-rn-carta>🦉 Ver la carta del búho</button>' : ''}</p></div>`;
   const $f = $app.querySelector('[data-rn-fiesta]'), $e = $app.querySelector('[data-rn-ensayo]');
   if ($f) $f.onclick = () => rnFiesta({ nombre: profe && libreta().id === 'clase' ? '' : nom, clase: libreta().id === 'clase', oro: !!ley.oro });
   if ($e) $e.onclick = () => rnFiesta({ ensayo: true, clase: true });
+  const $cb = $app.querySelector('[data-rn-carta]'); if ($cb) $cb.onclick = () => verEscena('carta');
   const $n = document.getElementById('rn-nombre'); if ($n) $n.onclick = async () => { await ponerNombre(); if (location.hash === '#/retos') paginaRetosNav(); };
 }
 

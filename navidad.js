@@ -632,3 +632,52 @@ function nvFarolillos($f, texto) { // el del deseo sube despacio, acompañado de
   uno(texto, 50, Math.min(210, innerWidth * 0.48), 17000, 0);
   for (let i = 0; i < 16; i++) uno('', 4 + ((i * 23) % 93), 30 + ((i * 17) % 44), 12000 + ((i * 1300) % 9000), 500 + i * 450);
 }
+
+// ---------- La carta del búho ----------
+// Solo el lunes 21 y el martes 22 de diciembre de 2026, la primera vez que alguien abre la web: el búho llega volando con
+// la carta del profe, se posa y la suelta, y la carta (figuras/nv-carta.webp) se despliega en grande. ?carta la fuerza.
+// El búho que vuela (nv-buho-vuela.png) está recortado de la propia carta, así que al posarse encaja con el de la imagen.
+const NV_CARTA = 'Buenos días, chicos: Os dejo una serie de retos interactivos para que consigáis unas pegatinas únicas. ¡Enhorabuena a todos por el esfuerzo y el trabajo de este trimestre! Os deseo unas felices fiestas. Os echo mucho de menos y espero que lo paséis genial durante las vacaciones. ¡Un abrazo!';
+const NV_CARTA_DIAS = ['2026-12-21', '2026-12-22'];
+function nvCartaBuho({ forzar = false } = {}) {
+  if (location.hash.startsWith('#/ver')) return;
+  if (!forzar && (!NV_CARTA_DIAS.includes(diaFiesta()) || nvPref.get('carta-buho', ''))) return;
+  const abierto = document.querySelector('dialog[open]');
+  if (abierto) { abierto.addEventListener('close', () => setTimeout(() => nvCartaBuho({ forzar }), 400), { once: true }); return; }
+  if (!forzar) nvPref.set('carta-buho', diaFiesta());
+  const quieto = nvQuieto(), $d = document.createElement('dialog');
+  const ala = (lado) => `<svg class="bu-ala ${lado}" viewBox="0 0 120 90" aria-hidden="true"><g${lado === 'der' ? ' transform="matrix(-1 0 0 1 120 0)"' : ''}><path d="M110 20C70 0 20 10 4 60c18-10 30-8 40-2-8 4-14 12-16 22 16-8 30-8 44-2 12-16 30-30 38-58z" fill="#8a5a32" stroke="#3b2414" stroke-width="3" stroke-linejoin="round"/><path d="M100 26C70 16 36 24 18 50M96 34C70 30 48 40 36 60M90 44c-16 2-30 12-40 26" fill="none" stroke="#e7c79b" stroke-width="4" stroke-linecap="round" opacity=".8"/></g></svg>`;
+  $d.className = 'nv-escena bu-carta'; $d.setAttribute('aria-label', 'Carta del profe');
+  $d.innerHTML = `<div class="bu-fondo" aria-hidden="true"></div><div class="bu-nieve" aria-hidden="true"><i></i><i></i></div>
+    <h2 class="bu-titulo">¡Ha llegado una carta!</h2>
+    <div class="bu-escena">
+      <img class="bu-papel" src="figuras/nv-carta.webp" alt="${esc(NV_CARTA)}">
+      <div class="bu-vuelo"><div class="bu-bota">${ala('izq')}${ala('der')}<span class="bu-plegada" aria-hidden="true"></span><img class="bu-buho" src="figuras/nv-buho-vuela.png" alt=""></div></div>
+    </div>
+    <p class="acciones"><a class="boton principal" href="#/retos" data-cierra>🏘️ ¡Ir a los retos!</a><button type="button" class="boton" data-cierra>Cerrar</button></p>`;
+  document.body.append($d); $d.showModal();
+  $d.addEventListener('close', () => $d.remove());
+  $d.addEventListener('click', (e) => { if (e.target.closest('[data-cierra]')) $d.close(); });
+  const $v = $d.querySelector('.bu-vuelo'), $p = $d.querySelector('.bu-papel'), $ir = $d.querySelector('.boton.principal');
+  const fin = () => { $d.classList.add('posado', 'suelta', 'leida'); $ir.focus({ preventScroll: true }); };
+  if (quieto) return fin();
+  $d.classList.add('volando');
+  const imgs = [...$d.querySelectorAll('img')].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok; })));
+  Promise.all(imgs).then(() => {
+    const vuelo = $v.animate([
+      { transform: 'translate(-85vw, 30vh) rotate(-14deg) scale(.45)' },
+      { transform: 'translate(-55vw, -6vh) rotate(8deg) scale(.55)', offset: 0.25 },
+      { transform: 'translate(-25vw, 22vh) rotate(-8deg) scale(.65)', offset: 0.5 },
+      { transform: 'translate(-6vw, -10vh) rotate(6deg) scale(.85)', offset: 0.75 },
+      { transform: 'translate(0, -3vh) rotate(-2deg) scale(1)', offset: 0.92 },
+      { transform: 'none' }], { duration: 4200, easing: 'ease-in-out', fill: 'backwards' });
+    vuelo.onfinish = () => {
+      $d.classList.replace('volando', 'posado');
+      setTimeout(() => {
+        $d.classList.add('suelta');
+        $p.animate([{ clipPath: 'inset(27% 3% 72% 37%)', filter: 'brightness(1.4)' }, { clipPath: 'inset(0 0 0 0)', filter: 'none' }], { duration: 1500, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' })
+          .onfinish = () => { fin(); nvSonar(); };
+      }, 500);
+    };
+  });
+}

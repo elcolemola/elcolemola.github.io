@@ -287,6 +287,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-sorpresa
 // El botón «🎬 Escenas» de la barra del profe enseña cualquier escena en cualquier fecha. Mientras dura, la web cree que es
 // ese día (ensayo) y las pegatinas van a una libreta de mentira: no cambia nada de la clase.
 const ESCENAS = [ // clave, dibujo, nombre, explicación, mes-día, hora (en segundos)
+  ['carta', '🦉', 'La carta del búho', '21 y 22 de diciembre, la primera vez que se abre la web', '12-21', 36000],
   ['noel', '🎅', 'Llega Papá Noel', '25 de diciembre', '12-25', 36000],
   ['regalos-n', '🎁', 'Los regalos de Papá Noel', 'Desde el 25 de diciembre, en el árbol', '12-25', 36000],
   ['campanadas', '🕛', 'Las campanadas', '31 de diciembre a las 17:40', '12-31', 63560],
@@ -304,6 +305,7 @@ function elegirEscena() {
 async function verEscena(k) {
   document.getElementById('dialog').close();
   if (k === 'retos') return verFiestaRetos({ ensayo: true, nombre: '', clase: true });
+  if (k === 'carta') { await cargarNavidad(); return typeof nvCartaBuho === 'undefined' ? toast('No se ha podido cargar la carta. Revisa la conexión y recarga la página.', true) : nvCartaBuho({ forzar: true }); }
   await cargarNavidad();
   if (typeof nvPuertaDelSol === 'undefined') return toast('No se han podido cargar las escenas. Revisa la conexión y recarga la página.', true);
   if (ensayo) acabarEnsayo();

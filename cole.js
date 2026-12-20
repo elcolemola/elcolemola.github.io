@@ -2086,6 +2086,7 @@ async function repararWeb(error) {
   }
   ruta();
   if (typeof nvEscenaDelDia !== 'undefined' && !location.hash.startsWith('#/ver')) nvEscenaDelDia();
+  if (typeof nvCartaBuho !== 'undefined') nvCartaBuho({ forzar: /[?&]carta\b/.test(location.search) });
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const habia = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then((reg) => {
