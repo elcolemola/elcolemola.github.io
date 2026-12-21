@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es"><head><script src="/almacen.js"></script><meta charset="utf-8"><title>Juegos de Navidad por equipos</title>
+<meta name="claude:search" content="Sesión de juegos navideños por equipos para primaria: ahorcado, crucigrama, sopa de letras, sudoku, murdoku y trivial con marcador de puntos y rebotes. Fondo nocturno nevado con luces y copos animados.">
+<meta name="description" content="Juegos de Navidad por equipos para primaria: ahorcado, crucigrama, sopa de letras, sudoku, murdoku y trivial con marcador y rebotes.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--gold:#f5c542;--red:#c0392b;--grn:#1e8449;--card:rgba(255,255,255,.12);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;font-family:Nunito,system-ui,sans-serif;font-weight:600;color:#fff;background:linear-gradient(#071a33,#0e3a35 70%,#14532d);background-attachment:fixed;overflow-x:hidden}
+h1,h2{font-family:'Mountains of Christmas',cursive,serif;color:var(--gold);text-shadow:0 2px 6px #000;margin:.3em 0}
+h1{font-size:2.6rem;text-align:center}
+.lights{height:26px;background:radial-gradient(circle at 15px 14px,#ff3b3b 6px,transparent 7px) 0 0/60px 26px,radial-gradient(circle at 45px 14px,#ffd93b 6px,transparent 7px) 0 0/60px 26px,radial-gradient(circle at 30px 14px,#3bff7a 6px,transparent 7px) 0 0/60px 26px;animation:tw 1.2s infinite alternate;border-top:3px solid #222}
+@keyframes tw{to{filter:hue-rotate(90deg) brightness(.7)}}
+.sf{position:fixed;top:-30px;color:#fff;opacity:.8;pointer-events:none;animation:fall linear infinite;z-index:0}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.hill{position:fixed;left:-20%;right:-20%;bottom:-70px;height:120px;background:#fff;border-radius:50%;opacity:.9;pointer-events:none;z-index:0}
+#app{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:8px 12px 110px}
+button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:10px;padding:8px 12px;color:#fff;background:var(--red)}
+button:disabled{opacity:.4}
+.big{background:var(--grn);font-size:1.1rem;margin-top:12px;padding:10px 18px}
+.card,#game{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:14px;backdrop-filter:blur(4px)}
+#sb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.team{background:var(--card);border:3px solid transparent;border-radius:14px;padding:6px 10px;text-align:center;min-width:130px}
+.team.on{border-color:var(--gold);box-shadow:0 0 16px var(--gold);transform:scale(1.05)}
+.team button{padding:3px 8px;margin:2px;background:#0006}
+.pts{display:block;font-size:2rem;color:var(--gold)}
+.reb{align-self:center;background:#8e44ad}
+#turn{text-align:center;font-size:1.2rem;margin:4px}
+#menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+#menu button{background:linear-gradient(var(--red),#7b241c);font-size:1rem;border:2px solid var(--gold)}
+.word{font-size:2.2rem;letter-spacing:4px;text-align:center;margin:10px;font-weight:800}
+.lives{text-align:center;font-size:1.4rem}
+.kb{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}.k{width:42px;background:#1b4f72}
+.opt{display:block;width:100%;margin:8px 0;font-size:1.15rem;background:#1b4f72;text-align:left}
+.opt.bad{background:#7b241c}.opt.good{background:var(--grn)}.q{font-size:1.4rem}
+.ok{color:#8aff9c;font-size:1.2rem}.bad{color:#ff9c9c}
+.cwwrap,.sgw{overflow-x:auto}
+.cwt{border-collapse:collapse;margin:auto}.cwt td{width:27px;height:30px;padding:0;position:relative}.cwt td.e{background:none}
+.cwt input{width:100%;height:100%;border:1px solid #555;background:#fffbe8;color:#222;text-align:center;font:800 1rem Nunito;padding:0;text-transform:uppercase}
+.cwt input.ok{background:#b9f5c4}.cwt input.no{background:#f7b7b7}
+.cwt i{position:absolute;top:0;left:1px;font-size:.55rem;color:#a00;font-style:normal;z-index:1;pointer-events:none}
+ul.cl{padding-left:18px}
+.sg{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;max-width:500px;margin:8px auto}
+.c{padding:0;aspect-ratio:1;background:#fffbe8;color:#222;font-size:1.1rem}.c.f{background:#58d68d}.c.s{background:var(--gold)}
+.wl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.wl span{background:#0005;padding:3px 8px;border-radius:8px}.wl .x{text-decoration:line-through;opacity:.5}
+.pz{border-collapse:collapse;margin:10px auto}.pz td{width:70px;height:70px;border:2px solid #666;background:#fffbe8;color:#222;text-align:center;font-size:2.2rem;font-weight:800;position:relative;cursor:pointer}
+.pz td.fx{background:#e5d9a8;cursor:default}.pz td.bd{outline:4px solid #e74c3c;outline-offset:-4px}
+.pz td.br{border-right:5px solid #222}.pz td.bb{border-bottom:5px solid #222}
+.pz i{position:absolute;top:2px;left:4px;font-size:.9rem;color:#a00;font-style:normal}
+#setup{max-width:520px;margin:auto}#setup input{width:100%;margin:4px 0;padding:8px;border-radius:8px;border:0;font:inherit}
+.nb button{margin:3px;background:#1b4f72;width:46px}.nb .on{background:var(--gold);color:#000}
+.mz{table-layout:fixed}.mz td{width:58px;height:58px;font-size:1.7rem}.mz i{font-size:.55rem;white-space:nowrap;line-height:1}.mzb{margin:3px}
+@keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes glow{50%{text-shadow:0 0 22px var(--gold),0 2px 6px #000}}
+@keyframes fly{from{transform:translateX(-200px)}to{transform:translateX(110vw)}}
+@keyframes pulse{50%{transform:scale(1.1)}}
+@keyframes cf{to{transform:translate(var(--x),110vh) rotate(720deg);opacity:0}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+h1{animation:glow 2.5s infinite}
+.sleigh{position:fixed;top:44px;left:0;font-size:2rem;white-space:nowrap;pointer-events:none;z-index:0;animation:fly 24s linear infinite}
+.sleigh b{display:inline-block;animation:bob 1s infinite}
+#menu button{transition:transform .2s}#menu button:hover{transform:translateY(-4px) rotate(-2deg) scale(1.05)}#menu button:active{transform:scale(.95)}
+.team{transition:all .3s}.team.on{animation:pulse 1.6s infinite}
+.pts.up{animation:pop .5s}
+.opt.good,.c.f,.cwt input.ok{animation:pop .4s}.opt.bad,.pz td.bd,.cwt input.no{animation:shake .4s}
+.big:hover,.reb:hover{filter:brightness(1.2)}.k:active,.c:active{transform:scale(.85)}
+.word{animation:pop .3s}
+@media(prefers-reduced-motion:reduce){.sleigh,.sf{display:none}}
+#app{max-width:1200px}#game{font-size:1.2rem}#game h2{font-size:2.2rem}
+.cwt td{width:clamp(30px,5.5vw,46px);height:clamp(34px,6vw,50px)}.cwt input{font-size:clamp(1rem,2.4vw,1.5rem)}.cwt i{font-size:.7rem}
+.sg{max-width:min(100%,760px);gap:3px}.c{font-size:clamp(1rem,3.2vw,1.9rem)}.wl span{font-size:1.2rem;padding:5px 12px}
+.pz td,.mz td{width:clamp(52px,11vw,100px)!important;height:clamp(52px,11vw,100px)!important;font-size:clamp(1.8rem,5vw,3rem)!important}
+.mz i{font-size:clamp(.55rem,1.4vw,.8rem)}.pz i{font-size:clamp(.8rem,2vw,1.2rem)}
+.word{font-size:clamp(1.8rem,6vw,3.6rem)}.lives{font-size:2rem}.k{width:clamp(36px,7vw,58px);height:clamp(40px,7vw,58px);font-size:1.3rem}
+.q{font-size:clamp(1.3rem,3.5vw,2.1rem)}.opt{font-size:clamp(1.1rem,2.8vw,1.7rem);padding:14px 18px}
+.big{font-size:1.3rem}.team{min-width:150px}.pts{font-size:2.4rem}.mzb{font-size:1.1rem;padding:8px 14px}
+</style></head><body>
+<div class="lights"></div><div class="hill"></div><div class="sleigh"><b>🦌</b><b style="animation-delay:.2s">🦌</b><b style="animation-delay:.4s">🛷</b><b style="animation-delay:.6s">🎅</b></div>
+<div id="app">
+<h1>🎄 Juegos de Navidad 🎄</h1>
+<div id="setup" class="card"><h2>Formad los equipos</h2><p>¿Cuántos equipos?</p><div class="nb" id="nb"></div><div id="names"></div><button class="big" onclick="go()">🎅 ¡Empezar!</button></div>
+<div id="main" hidden>
+<div id="sb"></div><div id="turn"></div>
+<div id="menu">
+<button onclick="hang()">🪢 Ahorcado</button><button onclick="cw()">✏️ Crucigrama</button><button onclick="sopa()">🔍 Sopa de letras</button><button onclick="puz('sud')">🎁 Sudoku</button><button onclick="mur()">🕵️ Murdoku</button><button onclick="triv()">🎅 Trivial</button></div>
+<div id="game"><h2>¡Elige un juego!</h2><p>Cada equipo juega en su turno. Si falla, ¡rebote para el siguiente equipo! Podéis ajustar los puntos con los botones del marcador.</p></div>
+</div></div>
+<script>
+const $=s=>document.querySelector(s);
+const NM=[["🦌","Renos"],["🧝","Elfos"],["⛄","Muñecos"],["⭐","Estrellas"],["🎁","Regalos"]];
+let T=[],cur=0;
+for(let i=0;i<40;i++){const f=document.createElement('i');f.className='sf';f.textContent='❄';f.style.cssText=`left:${Math.random()*100}%;font-size:${10+Math.random()*18}px;animation-duration:${6+Math.random()*10}s;animation-delay:-${Math.random()*12}s`;document.body.appendChild(f)}
+const IC=[["reno","🦌"],["elf","🧝"],["duende","🧝"],["muneco","⛄"],["nieve","⛄"],["estrella","⭐"],["regalo","🎁"],["trineo","🛷"],["campana","🔔"],["arbol","🎄"],["abeto","🎄"],["turron","🍬"],["dulce","🍬"],["noel","🎅"],["santa","🎅"],["vela","🕯️"],["copo","❄️"],["galleta","🍪"],["rey","👑"],["mago","👑"],["angel","👼"],["pinguino","🐧"],["polar","🐻‍❄️"],["acebo","🌿"],["luz","💡"],["grinch","💚"],["chimenea","🔥"],["fuego","🔥"],["villancico","🎶"],["musica","🎶"],["hielo","🧊"],["uva","🍇"],["belen","🌟"]];
+function ic(s,d){s=s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const m=IC.find(k=>s.includes(k[0]));return m?m[1]:d}
+function setN(n){$('#nb').innerHTML=[1,2,3,4,5].map(x=>`<button class="${x==n?'on':''}" onclick="setN(${x})">${x}</button>`).join('');$('#names').innerHTML=NM.slice(0,n).map((t,i)=>`<div style="display:flex;gap:8px;align-items:center"><span id="i${i}" style="font-size:1.8rem">${t[0]}</span><input id="n${i}" value="${t[1]}" oninput="$('#i${i}').textContent=ic(this.value,'${t[0]}')"></div>`).join('')}
+setN(5);
+function go(){const n=document.querySelectorAll('#names input').length;T=NM.slice(0,n).map((t,i)=>({e:ic($('#n'+i).value,t[0]),n:$('#n'+i).value||t[1],p:0}));$('#setup').hidden=1;$('#main').hidden=0;sb()}
+function sb(){$('#sb').innerHTML=T.map((t,i)=>`<div class="team ${i==cur?'on':''}"><b>${t.e} ${t.n}</b><span class="pts">${t.p}</span><button onclick="pt(${i},-1)">−1</button><button onclick="pt(${i},1)">+1</button><button onclick="pt(${i},5)">+5</button></div>`).join('')+'<button class="reb" onclick="nxt()">↪ Rebote</button>';$('#turn').innerHTML=`Turno de <b style="color:var(--gold)">${T[cur].e} ${T[cur].n}</b>`}
+function pt(i,n){T[i].p+=n;sb();const e=document.querySelectorAll('.pts')[i];if(e)e.classList.add('up');if(n>=2)boom()}
+function boom(){for(let i=0;i<30;i++){const e=document.createElement('i');e.textContent=['🎉','⭐','🎁','❄️','🔔'][i%5];e.style.cssText=`position:fixed;top:30%;left:${30+Math.random()*40}%;z-index:9;pointer-events:none;font-style:normal;font-size:${18+Math.random()*16}px;--x:${(Math.random()-.5)*600}px;animation:cf ${1.5+Math.random()}s ease-in forwards`;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}}
+function nxt(){cur=(cur+1)%T.length;sb()}
+/* AHORCADO */
+const HW=[["NOCHEBUENA","Cena del 24 de diciembre"],["VILLANCICO","Canción de Navidad"],["POLVORON","Dulce que se deshace en la boca"],["CHIMENEA","Por donde baja Papá Noel"],["MUERDAGO","Planta bajo la que se dan besos"],["GUIRNALDA","Adorno con luces que se cuelga"],["ADVIENTO","Las 4 semanas antes de Navidad"],["MAZAPAN","Dulce de almendra de Toledo"]];
+HW.splice(0,HW.length,["NOCHEVIEJA","Última noche del año"],["CABALGATA","Desfile de los Reyes Magos por las calles"],["NACIMIENTO","Belén: representa el portal con José, María y el Niño"],["SOLSTICIO","Momento del año con la noche más larga"],["CASCANUECES","Ballet de Chaikovski con un soldadito de madera"],["ZAMBOMBA","Instrumento de fricción típico de estas fiestas"],["LAPONIA","Región nórdica donde dicen que vive Papá Noel"],["ESCARCHA","Hielo fino que cubre las plantas en las madrugadas frías"],["VILLANCICO","Canción tradicional que se canta en Navidad"]);HW.sort(()=>Math.random()-.5);let hi=0,h;
+function hang(){const[w,c]=HW[hi++%HW.length];h={w,c,g:[],l:7,done:0,m:''};dH()}
+function dH(){const w=[...h.w].map(x=>h.g.includes(x)||h.done==2?x:'_').join(' ');
+$('#game').innerHTML=`<h2>🪢 Ahorcado</h2><p>Pista: ${h.c}</p><div class="lives">${'❄️'.repeat(h.l)}${'💧'.repeat(7-h.l)}</div><div class="word">${w}</div><div class="kb">${[...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'].map(x=>`<button class="k" ${h.g.includes(x)||h.done?'disabled':''} onclick="gu('${x}')">${x}</button>`).join('')}</div>${h.m}<button class="big" onclick="hang()">Nueva palabra</button>`}
+function gu(x){h.g.push(x);if([...h.w].every(c=>h.g.includes(c))){h.done=1;pt(cur,3);h.m=`<p class="ok">🎉 ¡Lo ha descubierto ${T[cur].n}! +3 puntos</p>`}
+else if(h.w.includes(x)){}else{h.l--;if(h.l<=0){h.done=2;h.m=`<p class="bad">💧 ¡Se derritió! Era ${h.w}. Rebote: si ${T[(cur+1)%T.length].n} la dice entera, ¡+1 punto!</p>`;nxt()}else nxt()}dH()}
+/* CRUCIGRAMA */
+const CW=[["NAVIDAD",0,8,1,"Fiesta del 25 de diciembre"],["NIEVE",0,8,0,"Cae blanca del cielo en invierno"],["ESTRELLA",1,1,0,"Brilla en lo alto del árbol"],["VELA",2,8,0,"Se enciende en Adviento y da luz"],["DULCES",4,8,0,"Los turrones y polvorones son…"],["CAMPANA",5,2,0,"Suena din-don en la torre"],["DESEOS",6,8,0,"Lo que pedimos a Papá Noel o a los Reyes"]];
+CW[0][4]="Viene del latín «nacimiento»; es el nombre de toda la fiesta";CW[1][4]="Precipitación de cristales de hielo; cubre los tejados";CW[2][4]="Según el Evangelio, guió a los Reyes Magos hasta Belén";CW[3][4]="Cuatro de ellas forman la corona de Adviento";CW[4][4]="Golosinas típicas de estas fiestas (plural)";CW[5][4]="Instrumento de metal con badajo que cuelga del campanario";CW[6][4]="Lo que se pide al soplar una vela o ver una estrella fugaz (plural)";let CM={},cwWon=0;
+function cw(){CM={};cwWon=0;const nm={};let n=0;CW.forEach(([w,r,c,v])=>{const k=r+','+c;if(!nm[k])nm[k]=++n;[...w].forEach((ch,i)=>CM[(r+v*i)+','+(c+(1-v)*i)]=ch)});
+let t='<table class="cwt">';for(let r=0;r<7;r++){t+='<tr>';for(let c=0;c<14;c++){const k=r+','+c;t+=CM[k]?`<td><i>${nm[k]||''}</i><input maxlength="1" data-k="${k}" oninput="this.value=this.value.toUpperCase();this.className=''"></td>`:'<td class="e"></td>'}t+='</tr>'}
+$('#game').innerHTML=`<h2>✏️ Crucigrama</h2><div class="cwwrap">${t}</table></div><ul class="cl">${CW.map(([w,r,c,v,x])=>`<li><b>${nm[r+','+c]}${v?'↓':'→'}</b> ${x} (${w.length} letras)</li>`).join('')}</ul><button class="big" onclick="chc()">✔️ Comprobar</button><div id="cm"></div>`}
+function chc(){let all=1;document.querySelectorAll('.cwt input').forEach(i=>{const ok=i.value==CM[i.dataset.k];if(!ok)all=0;i.className=i.value?(ok?'ok':'no'):''});
+$('#cm').innerHTML=all?(cwWon?'':(cwWon=1,pt(cur,10),`<p class="ok">🎉 ¡Crucigrama completo! +10 para ${T[cur].n}</p>`)):'<p class="bad">Aún hay letras mal o sin poner (en rojo las erróneas). ¡Rebote entre equipos!</p>'}
+/* SOPA */
+const SW=["NOCHEBUENA","VILLANCICO","POLVORON","CASCANUECES","GUIRNALDA","TRINEO","MUERDAGO","ZAMBOMBA","ADVIENTO","CABALGATA"];let S;
+function sopa(){const N=12,g=Array.from({length:N},()=>Array(N).fill('')),D=[[0,1],[1,0],[1,1],[-1,1]];
+SW.slice().sort((a,b)=>b.length-a.length).forEach(w=>{for(let t=0;t<800;t++){const[a,b]=D[Math.random()*4|0],r=Math.random()*N|0,c=Math.random()*N|0,er=r+a*(w.length-1),ec=c+b*(w.length-1);if(er<0||er>=N||ec<0||ec>=N)continue;if([...w].every((ch,i)=>!g[r+a*i][c+b*i]||g[r+a*i][c+b*i]==ch)){[...w].forEach((ch,i)=>g[r+a*i][c+b*i]=ch);break}}});
+const L='ABCDEFGHILMNOPRSTUV';g.forEach(row=>row.forEach((x,j)=>{if(!x)row[j]=L[Math.random()*L.length|0]}));S={g,sel:null,f:new Set(),cells:new Set(),m:''};dS()}
+function dS(){$('#game').innerHTML=`<h2>🔍 Sopa de letras</h2><p>Toca la primera y la última letra de la palabra (+2 puntos).</p><div class="sg">${S.g.map((row,r)=>row.map((x,c)=>`<button class="c ${S.cells.has(r+','+c)?'f':''} ${S.sel&&S.sel[0]==r&&S.sel[1]==c?'s':''}" onclick="sc(${r},${c})">${x}</button>`).join('')).join('')}</div><div class="wl">${SW.map(w=>`<span class="${S.f.has(w)?'x':''}">${w}</span>`).join('')}</div>${S.m}`}
+function sc(r,c){if(!S.sel){S.sel=[r,c];S.m='';return dS()}
+const[a,b]=S.sel;S.sel=null;if(!(r==a||c==b||Math.abs(r-a)==Math.abs(c-b))){S.m='<p class="bad">Tiene que ser una línea recta</p>';return dS()}
+const dr=Math.sign(r-a),dc=Math.sign(c-b),n=Math.max(Math.abs(r-a),Math.abs(c-b))+1,cs=[...Array(n)].map((_,i)=>[a+dr*i,b+dc*i]),s=cs.map(([x,y])=>S.g[x][y]).join(''),w=SW.find(w=>w==s||w==[...s].reverse().join(''));
+if(w&&!S.f.has(w)){S.f.add(w);cs.forEach(p=>S.cells.add(p[0]+','+p[1]));pt(cur,2);S.m=`<p class="ok">✅ ¡${w}! +2 para ${T[cur].n}${S.f.size==SW.length?' · ¡Sopa completa! 🎉':''}</p>`}else S.m='<p class="bad">❌ Esa no es. ¡Rebote!</p>';nxt();dS()}
+/* SUDOKU Y MORDOKU */
+const SY=['','🎄','⭐','🎁','🔔'],CL={A:'#ffd6d6',B:'#d6f0ff',C:'#d9ffd6',D:'#fff3c4',E:'#ead6ff',F:'#ffe0f0',G:'#d6fff3',H:'#ffe6c4'};
+const PZ={sud:{t:'🎁 Sudoku navideño',g:[[1,2,0,4],[0,4,1,0],[0,1,4,0],[4,0,0,1]],box:1,tx:'Toca las casillas para poner 🎄⭐🎁🔔 sin repetir en filas, columnas ni cuadrados de 2×2.'},
+};PZ.sud.g=[[1,2,0,4],[0,0,1,0],[0,1,0,0],[4,0,0,1]];let P;
+function puz(k){const p=PZ[k];P={k,p,v:p.g.map(r=>[...r]),bad:new Set(),m:'',w:0};dP()}
+function dP(){const{p,v,k}=P,sh={};let t='';for(let r=0;r<4;r++){t+='<tr>';for(let c=0;c<4;c++){const g=p.cg?p.cg[r][c]:'';let lab='';if(g&&!sh[g]){sh[g]=1;lab=`<i>${p.cs[g]}</i>`}
+t+=`<td class="${p.g[r][c]?'fx':''} ${P.bad.has(r+','+c)?'bd':''} ${p.box&&c==1?'br':''} ${p.box&&r==1?'bb':''}" ${g?`style="background:${CL[g]}"`:''} onclick="cyc(${r},${c})">${lab}${k=='sud'?SY[v[r][c]]:(v[r][c]||'')}</td>`}t+='</tr>'}
+$('#game').innerHTML=`<h2>${p.t}</h2><p>${p.tx}</p><table class="pz">${t}</table><button class="big" onclick="chp()">✔️ Comprobar (+10)</button>${P.m}`}
+function cyc(r,c){if(P.p.g[r][c])return;P.v[r][c]=(P.v[r][c]+1)%5;P.bad=new Set();P.m='';dP()}
+function chp(){const{p,v}=P;P.bad=new Set();const full=v.every(r=>r.every(x=>x));
+const dup=cs=>{const s={};cs.forEach(([r,c])=>{if(v[r][c])(s[v[r][c]]=s[v[r][c]]||[]).push(r+','+c)});Object.values(s).forEach(a=>a.length>1&&a.forEach(k=>P.bad.add(k)))};
+for(let i=0;i<4;i++){dup([0,1,2,3].map(j=>[i,j]));dup([0,1,2,3].map(j=>[j,i]))}
+if(p.box)for(let r=0;r<4;r+=2)for(let c=0;c<4;c+=2)dup([[r,c],[r,c+1],[r+1,c],[r+1,c+1]]);
+if(p.cg)Object.keys(p.cs).forEach(g=>{const cs=[];for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(p.cg[r][c]==g)cs.push([r,c]);if(cs.every(([r,c])=>v[r][c])&&cs.reduce((s,[r,c])=>s+v[r][c],0)!=p.cs[g])cs.forEach(([r,c])=>P.bad.add(r+','+c))});
+if(P.bad.size)P.m='<p class="bad">🔴 Hay casillas con error. ¡Rebote!</p>';else if(full){if(!P.w){P.w=1;pt(cur,10)}P.m=`<p class="ok">🎉 ¡Resuelto! +10 para ${T[cur].n}</p>`}else P.m='<p>Todo bien por ahora, ¡sigue!</p>';dP()}
+/* SUDOKU 3 NIVELES */
+SY.push('⛄','🍬');
+const SL=[{n:'⭐ Fácil',p:5,box:[2,2],g:[[1,0,3,4],[3,4,0,2],[0,1,4,3],[4,3,2,0]]},{n:'⭐⭐ Medio',p:10,box:[2,2],g:[[1,2,0,4],[0,0,1,0],[0,1,0,0],[4,0,0,1]]},{n:'⭐⭐⭐ Difícil 6×6',p:15,box:[2,3],g:[[0,2,0,4,5,0],[0,0,0,1,0,3],[0,0,0,0,6,4],[5,0,4,0,0,0],[0,1,2,0,0,0],[0,0,5,3,0,0]]}];
+function puz(k,l){l=l||0;const s=SL[l];P={k:'sud',l,s,N:s.g.length,v:s.g.map(r=>[...r]),bad:new Set(),m:'',w:{}};dP()}
+function dP(){const{s,v,N,l}=P,[br,bc]=s.box;let t='';for(let r=0;r<N;r++){t+='<tr>';for(let c=0;c<N;c++){t+=`<td class="${s.g[r][c]?'fx':''} ${P.bad.has(r+','+c)?'bd':''} ${(c+1)%bc==0&&c<N-1?'br':''} ${(r+1)%br==0&&r<N-1?'bb':''}" style="${N>4?'width:52px;height:52px;font-size:1.6rem':''}" onclick="cyc(${r},${c})">${SY[v[r][c]]}</td>`}t+='</tr>'}
+$('#game').innerHTML=`<h2>🎁 Sudoku navideño</h2><div>${SL.map((x,i)=>`<button class="mzb" style="${i==l?'background:var(--gold);color:#000':''}" onclick="puz('sud',${i})">${x.n}</button>`).join('')}</div><p>Toca las casillas para colocar ${SY.slice(1,N+1).join(' ')} sin repetir en filas, columnas ni en cada recuadro de ${br}×${bc}.</p><table class="pz">${t}</table><button class="big" onclick="chp()">✔️ Comprobar (+${s.p})</button>${P.m}`}
+function cyc(r,c){if(P.s.g[r][c])return;P.v[r][c]=(P.v[r][c]+1)%(P.N+1);P.bad=new Set();P.m='';dP()}
+function chp(){const{s,v,N}=P,[br,bc]=s.box;P.bad=new Set();const full=v.every(r=>r.every(x=>x));
+const dup=cs=>{const q={};cs.forEach(([r,c])=>{if(v[r][c])(q[v[r][c]]=q[v[r][c]]||[]).push(r+','+c)});Object.values(q).forEach(a=>a.length>1&&a.forEach(k=>P.bad.add(k)))};
+for(let i=0;i<N;i++){dup([...Array(N)].map((_,j)=>[i,j]));dup([...Array(N)].map((_,j)=>[j,i]))}
+for(let r=0;r<N;r+=br)for(let c=0;c<N;c+=bc){const cs=[];for(let a=0;a<br;a++)for(let b=0;b<bc;b++)cs.push([r+a,c+b]);dup(cs)}
+if(P.bad.size)P.m='<p class="bad">🔴 Hay casillas repetidas. ¡Rebote!</p>';else if(full){if(!P.w[P.l]){P.w[P.l]=1;pt(cur,s.p)}P.m=`<p class="ok">🎉 ¡Resuelto! +${s.p} para ${T[cur].n}</p>`}else P.m='<p>Todo bien por ahora, ¡sigue!</p>';dP()}
+/* MURDOKU */
+const MC=['','🎅','🧝','🦌','⛄','🍬'],MN=['','Papá Noel','Elfo','Reno','Muñeco','Turrón'],MR=['SSSCC','SSSCC','TTHHH','TTHHH','TTHHH'],MB={'1,3':'🎄','4,3':'🎁'},MRN={S:'🛋️ Salón',C:'🍳 Cocina',T:'🛠️ Taller',H:'🔥 Chimenea'},MCL={S:'#ffd6d6',C:'#fff3c4',T:'#d6f0ff',H:'#d9ffd6'},MS=[[0,1,0,0,0],[0,0,0,0,4],[2,0,0,0,0],[0,0,0,5,0],[0,0,3,0,0]],MK=['🎅 Papá Noel está en el Salón','🧝 El Elfo está en el Taller','⛄ El Muñeco está en la Cocina','🎅 Papá Noel está en una fila más arriba que el Muñeco','🧝 El Elfo está más a la izquierda que Papá Noel','🍬 El Turrón está en una fila más abajo que el Elfo','🦌 El Reno está en la última fila','🦌 El Reno no está en el Taller'];let M;
+MK.splice(0,MK.length,"🎅 Papá Noel está en la habitación del sofá","🧝 El Elfo está donde se guardan las herramientas","⛄ El Muñeco está donde huele a comida","🎅 Papá Noel está en una fila más arriba que el Muñeco","🧝 El Elfo está en una columna más a la izquierda que Papá Noel","🍬 El Elfo está en una fila más arriba que el Turrón","🦌 Nadie está más abajo que el Reno","🦌 El Reno no sabe de herramientas");Object.assign(MB,{'0,0':'🛋️','0,4':'🍽️','3,0':'🔨'});MK.splice(0,MK.length,"🎅 Papá Noel está justo a la derecha del sofá 🛋️","⛄ El Muñeco está justo debajo de la mesa 🍽️","🍬 El Turrón está justo encima del regalo 🎁","🧝 El Elfo está en el Taller, en una fila más arriba que el Turrón","🦌 El Reno está en la última fila");function mur(){M={v:MS.map(r=>r.map(()=>0)),bad:new Set(),m:'',m2:'',w:0,t:[],d:0};dM()}
+function dM(){let t='',sh={};for(let r=0;r<5;r++){t+='<tr>';for(let c=0;c<5;c++){const g=MR[r][c],b=MB[r+','+c];let lab='';if(!sh[g]){sh[g]=1;lab=`<i>${MRN[g]}</i>`}const bd=(c==4||MR[r][c+1]!=g?'border-right:5px solid #222;':'')+(r==4||MR[r+1][c]!=g?'border-bottom:5px solid #222;':'');t+=`<td class="${M.bad.has(r+','+c)?'bd':''}" style="background:${MCL[g]};${bd}" onclick="cm(${r},${c})">${lab}${b||MC[M.v[r][c]]}</td>`}t+='</tr>'}
+const acc=M.w?`<p>🕵️ ¿Quién se comió el turrón? El culpable es el que está <b>solo en su misma habitación</b>:</p>${[1,2,3,4].map(k=>`<button class="mzb" ${M.t.includes(k)||M.d?'disabled':''} onclick="ac(${k})">${MC[k]} ${MN[k]}</button>`).join('')}`:'';
+$('#game').innerHTML=`<h2>🕵️ Murdoku: ¿quién se comió el turrón?</h2><p>Toca las casillas para colocar 🎅 🧝 🦌 ⛄ y la víctima 🍬 (el turrón). Cada personaje va <b>una sola vez</b> y <b>nunca dos en la misma fila ni columna</b>. En las casillas con objetos (🛋️ 🍽️ 🔨 🎄 🎁) no puede haber nadie.</p><table class="pz mz">${t}</table><ul class="cl">${MK.map(x=>`<li>${x}</li>`).join('')}</ul><button class="big" onclick="chm()">✔️ Comprobar (+10)</button>${M.m}${acc}${M.m2}`}
+function cm(r,c){if(MB[r+','+c]||M.w)return;M.v[r][c]=(M.v[r][c]+1)%6;M.bad=new Set();M.m='';dM()}
+function chm(){const v=M.v,pos={};M.bad=new Set();for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(v[r][c])(pos[v[r][c]]=pos[v[r][c]]||[]).push([r,c]);
+Object.values(pos).forEach(a=>{if(a.length>1)a.forEach(p=>M.bad.add(p+''))});const all=[].concat(...Object.values(pos));all.forEach(a=>all.forEach(b=>{if(a!==b&&(a[0]==b[0]||a[1]==b[1]))M.bad.add(a+'')}));
+if(M.bad.size)M.m='<p class="bad">🔴 Hay personajes repetidos o en la misma fila/columna. ¡Rebote!</p>';else if(all.length<5)M.m='<p>Todo bien por ahora. Faltan personajes por colocar.</p>';else if(v.every((r,i)=>r.every((x,j)=>x==MS[i][j]))){if(!M.w){M.w=1;pt(cur,10)}M.m=`<p class="ok">🎉 ¡Escena resuelta! +10 para ${T[cur].n}</p>`}else M.m='<p class="bad">Filas y columnas bien, pero alguna pista no se cumple. ¡Revisadlas!</p>';dM()}
+function ac(k){if(k==3){M.d=1;pt(cur,5);M.m2=`<p class="ok">🦌 ¡Era el Reno! Estaba a solas con el turrón en la Chimenea. +5 para ${T[cur].n}</p>`}else{M.t.push(k);M.m2='<p class="bad">❌ Ese no estaba con el turrón. ¡Rebote!</p>';nxt()}dM()}
+/* MURDOKU 2 ESCENAS */
+Object.assign(MCL,{P:'#d9ffd6'});
+const SC=[{n:'🍬 Escena 1',what:'el turrón',rm:'la Chimenea',N:5,R:MR,B:MB,RN:MRN,CL:MCL,S:MS,K:MK,C:MC,NM:MN,culp:3,p:10},
+{n:'🍪 Escena 2 (6×6)',what:'las galletas',rm:'el Taller',N:6,R:['SSSCCC','SSSCCC','SSSCCC','TTTPPP','TTTPPP','TTTPPP'],B:{'0,2':'🛋️','1,1':'📺','1,5':'🍽️','5,2':'🔨','4,4':'🎄','3,5':'🎁'},RN:{S:'🛋️ Salón',C:'🍳 Cocina',T:'🛠️ Taller',P:'🚪 Portal'},CL:MCL,S:[[0,0,0,0,0,5],[0,0,4,0,0,0],[0,0,0,3,0,0],[0,0,0,0,2,0],[6,0,0,0,0,0],[0,1,0,0,0,0]],K:['⛄ El Muñeco está justo a la derecha de la tele 📺','🎅 Papá Noel está justo a la izquierda del banco 🔨','🧝 El Elfo está justo encima del árbol 🎄','👑 El Rey Mago está justo encima de la mesa 🍽️','⛄ El Muñeco está en una columna más a la izquierda que el Reno','🧝 El Elfo está en una fila más arriba que las Galletas'],C:['','🎅','🧝','🦌','⛄','👑','🍪'],NM:['','Papá Noel','Elfo','Reno','Muñeco','Rey Mago','Galletas'],culp:1,p:15}];
+function mur(l){l=l||0;const s=SC[l];M={l,s,N:s.N,v:s.S.map(r=>r.map(()=>0)),bad:new Set(),m:'',m2:'',w:0,t:[],d:0};dM()}
+function dM(){const{s,N,l}=M;let t='',sh={};for(let r=0;r<N;r++){t+='<tr>';for(let c=0;c<N;c++){const g=s.R[r][c],b=s.B[r+','+c];let lab='';if(!sh[g]){sh[g]=1;lab=`<i>${s.RN[g]}</i>`}const bd=(c==N-1||s.R[r][c+1]!=g?'border-right:5px solid #222;':'')+(r==N-1||s.R[r+1][c]!=g?'border-bottom:5px solid #222;':'');t+=`<td class="${M.bad.has(r+','+c)?'bd':''}" style="background:${s.CL[g]};${bd}" onclick="cm(${r},${c})">${lab}${b||s.C[M.v[r][c]]}</td>`}t+='</tr>'}
+const acc=M.w?`<p>🕵️ ¿Quién se comió ${s.what}? Es el sospechoso que está <b>solo en su misma habitación</b>:</p>${[...Array(N-1)].map((_,i)=>i+1).map(k=>`<button class="mzb" ${M.t.includes(k)||M.d?'disabled':''} onclick="ac(${k})">${s.C[k]} ${s.NM[k]}</button>`).join('')}`:'';
+$('#game').innerHTML=`<h2>🕵️ Murdoku: ¿quién se comió ${s.what}?</h2><div>${SC.map((x,i)=>`<button class="mzb" style="${i==l?'background:var(--gold);color:#000':''}" onclick="mur(${i})">${x.n}</button>`).join('')}</div><p>Toca las casillas para colocar ${s.C.slice(1,N).join(' ')} y la víctima ${s.C[N]} (${s.what}). Cada personaje va <b>una sola vez</b> y <b>nunca dos en la misma fila ni columna</b>. En las casillas con objetos (${Object.values(s.B).join(' ')}) no puede haber nadie.</p><table class="pz mz">${t}</table><ul class="cl">${s.K.map(x=>`<li>${x}</li>`).join('')}</ul><button class="big" onclick="chm()">✔️ Comprobar (+${s.p})</button>${M.m}${acc}${M.m2}`}
+function cm(r,c){const{s,N}=M;if(s.B[r+','+c]||M.w)return;M.v[r][c]=(M.v[r][c]+1)%(N+1);M.bad=new Set();M.m='';dM()}
+function chm(){const{s,N,v}=M,pos={};M.bad=new Set();for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(v[r][c])(pos[v[r][c]]=pos[v[r][c]]||[]).push([r,c]);
+Object.values(pos).forEach(a=>{if(a.length>1)a.forEach(p=>M.bad.add(p+''))});const all=[].concat(...Object.values(pos));all.forEach(a=>all.forEach(b=>{if(a!==b&&(a[0]==b[0]||a[1]==b[1]))M.bad.add(a+'')}));
+if(M.bad.size)M.m='<p class="bad">🔴 Hay personajes repetidos o en la misma fila/columna. ¡Rebote!</p>';else if(all.length<N)M.m='<p>Todo bien por ahora. Faltan personajes por colocar.</p>';else if(v.every((r,i)=>r.every((x,j)=>x==s.S[i][j]))){if(!M.w){M.w=1;pt(cur,s.p)}M.m=`<p class="ok">🎉 ¡Escena resuelta! +${s.p} para ${T[cur].n}</p>`}else M.m='<p class="bad">Filas y columnas bien, pero alguna pista no se cumple. ¡Revisadlas!</p>';dM()}
+function ac(k){const s=M.s;if(k==s.culp){M.d=1;pt(cur,5);M.m2=`<p class="ok">🕵️ ¡Era ${s.NM[k]}! Estaba a solas con ${s.what} en ${s.rm}. +5 para ${T[cur].n}</p>`}else{M.t.push(k);M.m2=`<p class="bad">❌ Ese no estaba a solas con ${s.what}. ¡Rebote!</p>`;nxt()}dM()}
+/* TRIVIAL */
+let Q=[["¿En qué país nació la tradición del árbol de Navidad?",["Alemania","México","Egipto"]],["¿Cómo se llama el reno de nariz roja?",["Rudolph","Dasher","Pedro"]],["¿Qué día es Nochebuena?",["24 de diciembre","25 de diciembre","1 de enero"]],["¿Cuántos Reyes Magos son?",["Tres","Dos","Cinco"]],["¿Cuál NO es un Rey Mago?",["Anselmo","Melchor","Baltasar"]],["¿Qué dulce navideño se hace con almendra?",["Turrón","Palomitas","Gofre"]],["¿Qué se toma en España con las campanadas?",["12 uvas","12 huevos","12 galletas"]],["¿Dónde vive Papá Noel según la tradición?",["Polo Norte","Desierto","Selva"]],["¿Qué personaje verde quiso robar la Navidad?",["El Grinch","Shrek","Hulk"]],["¿Cuántas velas tiene la corona de Adviento?",["Cuatro","Seis","Dos"]],["¿Qué día traen regalos los Reyes Magos?",["6 de enero","25 de diciembre","1 de enero"]],["¿Qué planta con bolitas rojas adorna en Navidad?",["Acebo","Cactus","Girasol"]],["Papá Noel deja 8 regalos en cada casa y visita 7 casas. ¿Cuántos regalos reparte?",["56","54","48"]],["Hay 24 galletas para repartir entre 6 elfos. ¿Cuántas toca a cada uno?",["4","6","3"]]];Q.splice(0,Q.length,["¿Cómo se llama el famoso ballet navideño de Chaikovski?",["El Cascanueces","El Lago de los Cisnes","La Bella Durmiente"]],["¿Cuántos días hay desde el 24 de diciembre al 6 de enero, ambos incluidos?",["14","12","13"]],["¿En qué región de Finlandia dice la tradición que vive Papá Noel?",["Laponia","Carelia","Cerdeña"]],["¿Quién escribió «Cuento de Navidad» con el avaro Scrooge?",["Charles Dickens","Julio Verne","Hans Andersen"]],["¿Qué significa la palabra «Adviento»?",["Venida o llegada","Regalo","Estrella"]],["¿En qué ciudad se celebra el sorteo de la Lotería de Navidad?",["Madrid","Sevilla","Bilbao"]],["¿Qué planta navideña roja se llama también flor de Pascua?",["Poinsettia","Rosa","Margarita"]],["¿Qué instrumento se frota con la mano en las zambombadas?",["La zambomba","El tambor","La flauta"]],["¿Qué día empieza el invierno (solsticio) en 2026?",["21 de diciembre","25 de diciembre","1 de enero"]],["Un árbol mide 1,80 m y le pones una estrella de 20 cm. ¿Cuánto mide todo?",["2 m","1,98 m","2,2 m"]],["3 elfos hacen 12 juguetes por hora. ¿Cuántos hacen 5 elfos en 2 horas?",["40","20","60"]],["Reparten 18 polvorones entre 4 niños por igual. ¿Cuántos sobran?",["2","1","3"]],["¿Qué Rey Mago lleva la mirra, según la tradición?",["Baltasar","Melchor","Gaspar"]],["Papá Noel sale a las 20:00 y viaja 7 horas y media. ¿A qué hora termina?",["3:30 h","4:30 h","3:00 h"]],["¿Qué planta parásita se cuelga en Navidad para darse un beso debajo?",["Muérdago","Acebo","Abeto"]]);let qi=0,qs;
+function triv(){if(!qi)Q.sort(()=>Math.random()-.5);const[q,o]=Q[qi%Q.length];qs={q,o:o.map((t,i)=>({t,ok:!i})).sort(()=>Math.random()-.5),out:[],n:0,done:0,m:''};dQ()}
+function dQ(){$('#game').innerHTML=`<h2>🎅 Trivial</h2><p class="q">${qs.q}</p><p>Acierto: 3 puntos · Rebote: 1 punto</p>${qs.o.map((o,i)=>`<button class="opt ${qs.out.includes(i)?'bad':''} ${qs.done&&o.ok?'good':''}" ${qs.out.includes(i)||qs.done?'disabled':''} onclick="an(${i})">${o.t}</button>`).join('')}${qs.m}${qs.done?'<button class="big" onclick="triv()">Siguiente ▶</button>':''}`}
+function an(i){if(qs.o[i].ok){const p=qs.n?1:3;qs.m=`<p class="ok">✅ ¡Correcto! +${p} para ${T[cur].n}</p>`;pt(cur,p);qs.done=1;qi++;nxt()}
+else{qs.out.push(i);qs.n++;if(qs.n>=T.length){qs.done=1;qi++;qs.m='<p class="bad">Nadie acertó. ¡Mirad la respuesta correcta!</p>';nxt()}else{nxt();qs.m=`<p>❌ ¡Rebote para ${T[cur].n}!</p>`}}dQ()}
+</script></body></html>
