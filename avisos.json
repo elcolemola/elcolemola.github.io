@@ -1,3 +1,14 @@
 {
-  "avisos": []
+  "avisos": [
+    {
+      "texto": "Feliz Navidad y Próspero Año Nuevo.\nQue se cumplan vuestros sueños y que podáis celebrarlo con vuestras familias.\nUn abrazo",
+      "emoji": "🎄🎄",
+      "curso": "",
+      "hasta": "2027-01-07",
+      "id": "e177cdfe",
+      "fecha": "2026-12-22T08:38:09.372Z",
+      "autor": "b65411fd",
+      "por": "Sonia"
+    }
+  ]
 }
