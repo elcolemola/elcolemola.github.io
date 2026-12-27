@@ -1,6 +1,13 @@
 {
   "cartas": [
     {
+      "id": "c621f0a0",
+      "de": "Deva",
+      "t": "Os deseo una muy Feliz Navidad y Prospero Año Nuevo.",
+      "e": 4,
+      "f": "2026-12-26"
+    },
+    {
       "id": "0857dbc8",
       "de": "Kylie",
       "t": "Feliz navidad a todos",
