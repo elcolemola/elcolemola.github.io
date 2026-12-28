@@ -7,8 +7,7 @@
 // (en la web, a la vista: esa llave solo sirve para echar cartas). Se abre con la clave privada, que está en la sala (buzon.json).
 // El primer profe que entra recoge las cartas y las guarda en su archivo de la sala (pegatinas/<id>.json: «deseos»).
 // Cada profe ve las suyas y las que son para todos los profes. Las que son para todos salen en el buzón grande, que es público
-// (cartas.json). Como a ese buzón puede escribir cualquiera que entre en la web, las que no se han escrito delante de un profe
-// esperan a que uno las lea y pulse «Publicar».
+// (cartas.json), y por eso ninguna sale hasta que un profe la lee y pulsa «Publicar», tampoco las que se escriben en clase.
 const DS_SELLOS = ['🎄', '⭐', '⛄', '🎁', '❤️', '🦌', '🔔', '🌈'];
 const DS_IDEAS = ['Te deseo una Navidad ', 'Gracias por ', 'Ojalá en el año nuevo ', 'Lo que más me gusta del cole es '];
 const DS_LARGO = 220;
@@ -311,13 +310,13 @@ async function dsEnClase() {
   $d.className = 'ds-clase'; $d.setAttribute('aria-label', 'Escribir cartas en clase');
   $d.innerHTML = `<button type="button" class="boton mini sol-cerrar">✕ Salir</button><div class="ds-hoja"></div>`;
   document.body.append($d); $d.showModal();
-  let n = 0; const todas = [];
+  let n = 0, todas = 0;
   const $h = $d.querySelector('.ds-hoja');
   const pinta = () => {
     $h.innerHTML = `<div class="ds-cab">${DS_BUZON}<div><h2>Una carta de Navidad</h2><p>Escribe un buen deseo y échalo al buzón.</p></div></div>${dsFormulario({ clase: true })}`;
     dsPonFormulario($h.querySelector('form'), async (w) => {
       $h.querySelector('.ds-enviar').disabled = true;
-      dsGuardar(w); n++; if (w.para === 'todos') todas.push(w);
+      dsGuardar(w); n++; if (w.para === 'todos') todas++;
       await dsViaje(w).echa(); if (!$d.isConnected) return;
       confeti();
       $h.innerHTML = `<div class="ds-fin echada">${DS_BUZON}<h2>¡Carta echada, ${esc(w.de)}!</h2><p>Tu carta ya está en el buzón.</p><button type="button" class="boton principal">✏️ Que escriba otro</button></div>`;
@@ -326,7 +325,7 @@ async function dsEnClase() {
     $h.querySelector('[name=de]').focus(); $d.scrollTop = 0;
   };
   $d.querySelector('.sol-cerrar').onclick = () => $d.close();
-  $d.addEventListener('close', () => { $d.remove(); dsPublicar(todas).then(() => dsRefresca()); if (n) toast(`📬 ${n === 1 ? 'Una carta nueva' : `${n} cartas nuevas`} en el buzón.`); if (location.hash === '#/deseos') paginaDeseos(); });
+  $d.addEventListener('close', () => { $d.remove(); if (n) toast(`📬 ${n === 1 ? 'Una carta nueva' : `${n} cartas nuevas`} en el buzón.${todas ? ' Las que son para todos esperan a que las leas y pulses «Publicar».' : ''}`); if (location.hash === '#/deseos') paginaDeseos(); });
   pinta();
 }
 const dsGuardar = (w) => apuntarProfe({ deseo: w });
@@ -359,7 +358,7 @@ async function dsActivar() {
   if (location.hash === '#/deseos') paginaDeseos();
 }
 async function dsQuitar(w) {
-  if (!(await dialogo({ title: `🗑️ Quitar la carta de ${w.de}`, html: 'Se borra la carta. No se puede deshacer.', ok: 'Quitar', danger: true }))) return;
+  if (!(await dialogo({ title: `🗑️ Quitar la carta de ${w.de}`, html: `Deja de verse. No se puede deshacer.${dsFuera(w) ? '<br><small>Como ya estaba publicada, en el historial de GitHub queda una copia.</small>' : ''}`, ok: 'Quitar', danger: true }))) return;
   const n = DS.num[w.id]; if (n) { delete DS.num[w.id]; Nube.buzon.cerrar(DS_PAT + DS.buz.k, n).catch(() => {}); }
   if (dsFuera(w) && !(await dsPublicar([w], false))) return;
   if (w.en === duenoPeg()) apuntarProfe({ quitarDeseo: w.id });
@@ -381,7 +380,7 @@ async function paginaDeseos(que = '') {
   const quitar = '<button type="button" class="boton peque peligro" data-ds="quitar" aria-label="Quitar la carta">🗑️</button>';
   const pie = (w) => { const b = (w.para === 'todos' ? '<button type="button" class="boton peque principal" data-ds="publicar">✅ Publicar</button>' : '') + (w.casa ? quitar : ''); return b && `<p class="acciones ds-pie">${b}</p>`; };
   const bloque = (t, xs, antes = '') => (xs.length ? `<h2 class="seccion">${t} (${xs.length})</h2>${antes}<ul class="ds-cartas">${xs.map((w) => dsTarjeta(w, pie(w))).join('')}</ul>` : '');
-  $app.innerHTML = `${dsCabecera('Aquí están las cartas que son para ti y para todos los profes: solo las veis vosotros. Las que son para todos salen en el buzón grande.', '<button type="button" class="boton principal" data-dsb="clase">✏️ Escribir en clase</button><button type="button" class="boton" data-dsb="mirar">🔄 Mirar si hay cartas</button>')}
+  $app.innerHTML = `${dsCabecera('Aquí están las cartas que son para ti y para todos los profes: solo las veis vosotros. Las que son para todos no salen en el buzón grande hasta que pulsas «Publicar».', '<button type="button" class="boton principal" data-dsb="clase">✏️ Escribir en clase</button><button type="button" class="boton" data-dsb="mirar">🔄 Mirar si hay cartas</button>')}
     ${avisa ? `<div class="ds-aviso"><p>${DS.fallo ? '⚠️ <b>La llave del buzón ha caducado.</b> Las cartas que escriben los niños no llegan.' : '⚠️ <b>Falta activar el buzón.</b> Hasta entonces, los niños solo pueden echar cartas con tu sesión abierta («Escribir en clase»).'}</p><button type="button" class="boton principal" data-dsb="activar">${DS.fallo ? '🔑 Renovar la llave' : '📮 Activar el buzón'}</button></div>` : ''}
     <p class="pista" id="lib-estado" role="status"></p>
     ${tapadas.length ? `<h2 class="seccion">🛡️ Ocultas (${tapadas.length})</h2><p class="pista">El robot cree que son mensajes de chat y no cartas. Solo las veis los profes. Léelas y decide si se quedan o se quitan.</p><ul class="ds-cartas">${tapadas.map((w) => `<li class="ds-carta ds-tapada" data-carta="${esc(w.id)}" style="--g:0deg"><p class="ds-para">Para ${esc(dsProfe(w.para))}</p><p class="ds-t">🙈 ${esCharla(w) === 'datos' ? 'Lleva un teléfono, un usuario, un correo o un enlace.' : 'Parece un mensaje de chat.'}</p><p class="ds-de">${esc(w.de.replace(/[\d@].*/, '…'))}</p><p class="acciones ds-pie"><button type="button" class="boton peque principal" data-ds="leer">👀 Leer</button>${w.casa ? quitar : ''}</p></li>`).join('')}</ul>` : ''}

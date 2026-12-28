@@ -11,6 +11,7 @@ on:
 permissions:
   contents: write
   pages: write
+  statuses: write
 concurrency:
   group: revisor
   cancel-in-progress: false
@@ -270,7 +271,19 @@ jobs:
             git("add", "revision.json");
             const fuera = Object.values(nuevos).filter((x) => x.r === "no").length;
             git("-c", "user.name=Robot revisor del cole", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit", "-q", "-m", `🤖 Robot revisor: ${Object.keys(nuevos).length} mirados${fuera ? `, ${fuera} apartados` : ""}`);
-            try { git("push", "-q", "origin", "revision:main"); console.log("Guardado."); await publicar(); break; } catch { if (intento === 5) { console.log("::error::No se ha podido guardar la revisión."); process.exitCode = 1; } else await espera(2000 * (intento + 1)); }
+            try { git("push", "-q", "origin", "revision:main"); console.log("Guardado."); await marcarRobot(git("rev-parse", "HEAD")); await publicar(); break; } catch { if (intento === 5) { console.log("::error::No se ha podido guardar la revisión."); process.exitCode = 1; } else await espera(2000 * (intento + 1)); }
+          }
+          // El vigilante deshace lo que no lleva firma: esta marca le dice que el cambio lo ha hecho un robot (los profes no pueden ponerla)
+          async function marcarRobot(sha) {
+            if (!process.env.GITHUB_TOKEN) return;
+            for (let i = 0; i < 5; i++) {
+              try {
+                const r = await fetch(`${process.env.API_URL || "https://api.github.com"}/repos/${process.env.GITHUB_REPOSITORY}/statuses/${String(sha).trim()}`, { method: "POST", headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" }, body: JSON.stringify({ state: "success", context: "cole/robot" }) });
+                if (r.ok) return;
+              } catch { /* otra vez */ }
+              await espera(1500 * (i + 1));
+            }
+            console.log("::error::No se ha podido marcar el cambio del robot."); process.exitCode = 1;
           }
           async function publicar() {
             if (!process.env.GITHUB_TOKEN) return;

@@ -5,10 +5,14 @@ name: Robot vigilante
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
 permissions:
   contents: write
   issues: write
   pages: write
+  statuses: write
 concurrency:
   group: guardian
   cancel-in-progress: false
@@ -42,7 +46,7 @@ jobs:
           import path from "node:path";
 
           const MAC_PUB = "qKihXpEB9Hji12_bc_uGHX7uivztXEvPyxiKH9MWIgg";
-          const [REPO = ".", ANTES = process.env.ANTES, DESPUES = process.env.DESPUES] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+          let [REPO = ".", ANTES = process.env.ANTES, DESPUES = process.env.DESPUES] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
           const SECO = process.argv.includes("--seco");
           const CERO = /^0+$/;
 
@@ -77,7 +81,7 @@ jobs:
           }
 
           // Compara listas con id (materiales, exámenes): lo añadido, quitado o cambiado tiene que ser del profe y de sus materias
-          function revisaLista(nombre, antes, despues, id, permisos, revisar) {
+          function revisaLista(nombre, antes, despues, id, permisos, revisar, esArchivo = () => true) {
             const A = new Map(antes.map((x) => [x.id, x])), D = new Map(despues.map((x) => [x.id, x]));
             const mal = [];
             for (const [k, x] of D) {
@@ -89,6 +93,8 @@ jobs:
               else if (!puedeEn(permisos, x.curso, x.asig) || (v && !puedeEn(permisos, v.curso, v.asig))) mal.push(`${que} en ${nombre} algo fuera de sus materias («${x.titulo || x.id}», ${x.curso}/${x.asig || ""})`);
               else if (x.url && !/^https?:\/\//i.test(String(x.url).trim())) mal.push(`pone un enlace que no es una web («${x.titulo || x.id}»)`);
               else if (x.ruta && (!String(x.ruta).startsWith(`archivos/${x.curso}/`) || String(x.ruta).includes(".."))) mal.push(`pone un material fuera de su carpeta («${x.titulo || x.id}»)`);
+              else if (nombre === "materiales.json" && x.ruta && !String(x.ruta).endsWith("/") && !esArchivo(x.ruta)) mal.push(`pone como archivo algo que es una carpeta o no existe («${x.titulo || x.id}»)`);
+              else if (x.url && /^https?:\/\/elcolemola\.github\.io\/+archivos\//i.test(String(x.url).trim())) mal.push(`pone un enlace directo a un archivo de la web, que se abriría sin aislar («${x.titulo || x.id}»)`);
               else if (v && !!v.destacado !== !!x.destacado) mal.push(`destaca o quita el destacado de «${x.titulo}» (solo el profe principal)`);
               else if (nombre === "materiales.json" && revisar && !x.pendiente) {
                 // Con la revisión activada: lo nuevo o lo cambiado de contenido espera al profe principal; cambiar el nombre o la carpeta, no
@@ -181,20 +187,60 @@ jobs:
           }
           // --- FIN CHARLA ---
 
+          // ---------- Marcas: por dónde va la revisión ----------
+          // El robot apunta en GitHub, como «estado» de cada commit, hasta dónde ha revisado. Las llaves de los profes no pueden poner
+          // estados (solo tienen permiso de contenido), así que nadie los puede falsificar. Si una revisión se cancela o no arranca
+          // («[skip ci]»), la siguiente (o la de la pasada automática) empieza en la última marca y no se salta nada.
+          //   cole/revisado: hasta aquí todo está bien · cole/deshecho: revisado, y lo malo ya está deshecho · cole/robot: lo ha hecho un robot
+          const API = process.env.API_URL || "https://api.github.com";
+          const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+          async function api(method, ruta, body) {
+            if (!process.env.GITHUB_TOKEN) throw new Error("sin GITHUB_TOKEN (prueba local)");
+            const r = await fetch(`${API}/repos/${process.env.GITHUB_REPOSITORY}${ruta}`, { method, headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" }, body: body && JSON.stringify(body) });
+            if (!r.ok) throw new Error(`${r.status}`);
+            return r.json().catch(() => null);
+          }
+          async function insiste(fn) { for (let i = 0; ; i++) try { return await fn(); } catch (e) { if (i === 3) throw e; await espera(1500 * (i + 1)); } }
+          const vistas = new Map();
+          async function marcas(sha) {
+            if (!vistas.has(sha)) vistas.set(sha, new Set((await insiste(() => api("GET", `/commits/${sha}/statuses?per_page=100`))).filter((x) => x.creator?.login === "github-actions[bot]" && x.state === "success").map((x) => x.context)));
+            return vistas.get(sha);
+          }
+          const marcar = (sha, context) => insiste(() => api("POST", `/statuses/${sha}`, { state: "success", context }));
+          async function esDeRobot(sha) {
+            if (SECO) return false;
+            for (let i = 0; i < 3; i++) { // el robot pone la marca justo después de subir: puede tardar un momento
+              if ((await marcas(sha)).has("cole/robot")) return true;
+              if (!/^(🛡️|🤖)/u.test(git("log", "-1", "--format=%s", sha))) return false;
+              vistas.delete(sha); await espera(3000);
+            }
+            return false;
+          }
+          // Último commit revisado antes de «sha». Lo anterior al sistema de marcas se da por revisado.
+          async function ultimaMarca(sha, cuales) {
+            const primero = git("log", "--format=%H", "-S", "statuses: write", sha, "--", ".github/workflows/guardian.yml").split("\n").filter(Boolean).pop();
+            const base = primero && git("rev-list", "--parents", "-n", "1", primero).split(" ")[1];
+            for (const c of git("rev-list", "--topo-order", sha, ...(base ? [`^${base}`] : [])).split("\n").filter(Boolean)) {
+              const m = await marcas(c);
+              if (cuales.some((x) => m.has(x))) return c;
+            }
+            return base || null;
+          }
+
           // Revisa un commit. Devuelve { ok, quien, motivos[], aviso }
-          function revisa(c) {
+          async function revisa(c) {
             const padres = git("rev-list", "--parents", "-n", "1", c).split(" ").slice(1);
             const padre = padres[0], arbol = git("rev-parse", `${c}^{tree}`);
             const msg = git("log", "-1", "--format=%B", c);
             const m = [...msg.matchAll(/^Firma: ([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\s*$/gm)].pop();
+            if (!m && await esDeRobot(c)) return { ok: true, quien: "un robot", motivos: [] };
             if (!m) return { ok: false, quien: "?", motivos: ["no lleva firma (no se ha hecho desde la web del cole ni desde el Mac)"] };
             const [, id, firma] = m;
             if (id === "mac") {
-              // Desde el Mac: vale con cualquiera de sus padres (o abuelos, por si se rehízo el commit con «amend»)
-              const candidatos = new Set(padres);
-              for (const p of padres) for (const pp of git("rev-list", "--parents", "-n", "1", p).split(" ").slice(1)) candidatos.add(pp);
-              if (!padres.length) candidatos.add("");
-              const ok = [...candidatos].some((p) => verifica(MAC_PUB, textoFirma(p, arbol), firma));
+              // La firma vale solo para su primer padre. En un «merge», ningún padre puede venir de otro: así no se puede
+              // reutilizar una firma antigua para devolver la web a un estado viejo
+              const repetido = padres.some((p, i) => padres.some((q, j) => i !== j && gitOk("merge-base", "--is-ancestor", p, q)));
+              const ok = !repetido && verifica(MAC_PUB, textoFirma(padre || "", arbol), firma);
               return { ok, quien: "el Mac", motivos: ok ? [] : ["la firma del Mac no es válida"] };
             }
             if (padres.length !== 1) return { ok: false, quien: id, motivos: ["la web nunca hace «merges»"] };
@@ -219,9 +265,10 @@ jobs:
             const cole = leer(padre, "cole.json", {});
             const permisos = cole.permisos?.[id] || null, revisar = cole.revisar !== false;
             const matA = leer(padre, "materiales.json", { materiales: [] }).materiales || [];
+            const matD = leer(c, "materiales.json", { materiales: [] }).materiales || [];
             const motivos = [];
             for (const { estado, ruta } of lista) {
-              if (ruta === "materiales.json") motivos.push(...revisaLista("materiales.json", matA, leer(c, ruta, { materiales: [] }).materiales || [], id, permisos, revisar));
+              if (ruta === "materiales.json") motivos.push(...revisaLista("materiales.json", matA, matD, id, permisos, revisar, (r) => { try { return git("cat-file", "-t", `${c}:${r}`) === "blob"; } catch { return false; } }));
               else if (ruta === "examenes.json") motivos.push(...revisaLista("examenes.json", leer(padre, ruta, { examenes: [] }).examenes || [], leer(c, ruta, { examenes: [] }).examenes || [], id, permisos, false));
               else if (ruta === "avisos.json") motivos.push(...revisaTablon("avisos.json", leer(padre, ruta, { avisos: [] }).avisos || [], leer(c, ruta, { avisos: [] }).avisos || [], id, permisos));
               else if (ruta === "info.json") motivos.push(...revisaTablon("info.json", leer(padre, ruta, { info: [] }).info || [], leer(c, ruta, { info: [] }).info || [], id, permisos));
@@ -242,20 +289,44 @@ jobs:
                 if (!puedeEn(permisos, cs, as === "general" ? "" : as)) { motivos.push(`toca un archivo fuera de sus materias (${ruta})`); continue; }
                 const dueño = matA.find((x) => x.ruta && (x.ruta === ruta || (x.ruta.endsWith("/") && ruta.startsWith(x.ruta))) && x.autor !== id);
                 if (dueño) motivos.push(`toca un archivo de otro profe (${ruta})`);
+                // Todo archivo tiene que verse en la web: nada escondido
+                if (estado !== "D" && !matD.some((x) => x.ruta && (x.ruta === ruta || (x.ruta.endsWith("/") && ruta.startsWith(x.ruta))))) motivos.push(`sube un archivo que no sale en ninguna lista (${ruta})`);
               } else motivos.push(`cambia ${ruta} (solo el profe principal)`);
             }
             return { ok: !motivos.length, quien, motivos: [...new Set(motivos)], aviso };
           }
 
           // ---------- Programa ----------
-          if (!ANTES || !DESPUES || CERO.test(ANTES) || CERO.test(DESPUES)) { console.log("Nada que revisar."); process.exit(0); }
+          // Sin ANTES (la pasada automática) se mira hasta el último commit
+          if (!SECO && (!DESPUES || CERO.test(DESPUES))) DESPUES = git("rev-parse", "HEAD");
+          if (SECO && (!ANTES || !DESPUES || CERO.test(ANTES) || CERO.test(DESPUES))) { console.log("Nada que revisar."); process.exit(0); }
           const informe = [], avisos = [];
-          let bueno = ANTES, malos = [];
-          if (!gitOk("merge-base", "--is-ancestor", ANTES, DESPUES)) {
+          let bueno = ANTES, malos = [], reescrito = false;
+          const previo = ANTES && !CERO.test(ANTES) ? ANTES : "";
+          // Con un push forzado, el commit de antes ya no está en la copia: hay que pedirlo por su número
+          if (previo && !gitOk("cat-file", "-e", `${previo}^{commit}`)) gitOk("fetch", "-q", "origin", previo);
+          if (previo && !gitOk("merge-base", "--is-ancestor", previo, DESPUES)) {
+            reescrito = true;
             malos.push({ c: DESPUES, quien: "?", motivos: ["ha reescrito el historial (push forzado)"] });
+            if (!gitOk("cat-file", "-e", `${previo}^{commit}`)) {
+              await avisar("🚨 Han reescrito el historial y no se ha podido deshacer", `El commit anterior (\`${previo}\`) ya no está en GitHub. Hay que recuperarlo desde la copia del Mac.`);
+              console.log("::error::No se ha podido recuperar el commit anterior."); process.exit(1);
+            }
+            if (!SECO) {
+              // Se vuelve al último cambio bueno de antes, aunque el de justo antes estuviera sin revisar
+              bueno = (await ultimaMarca(previo, ["cole/revisado"])) || previo;
+              for (const c of git("rev-list", "--reverse", "--topo-order", `${bueno}..${previo}`).split("\n").filter(Boolean)) {
+                if (!(await revisa(c)).ok) break;
+                bueno = c;
+              }
+            }
           } else {
-            for (const c of git("rev-list", "--reverse", "--topo-order", `${ANTES}..${DESPUES}`).split("\n").filter(Boolean)) {
-              const r = revisa(c);
+            const desde = SECO ? ANTES : (await ultimaMarca(DESPUES, ["cole/revisado", "cole/deshecho"])) || previo;
+            if (!desde) { console.log("::error::No se sabe desde dónde revisar."); process.exit(1); }
+            bueno = desde;
+            if (!SECO && desde === DESPUES) { console.log("Ya estaba todo revisado."); process.exit(0); }
+            for (const c of git("rev-list", "--reverse", "--topo-order", `${desde}..${DESPUES}`).split("\n").filter(Boolean)) {
+              const r = await revisa(c);
               informe.push(`${r.ok ? "✅" : "❌"} ${c.slice(0, 7)} ${r.quien}${r.motivos.length ? ": " + r.motivos.join("; ") : ""}`);
               if (r.aviso) avisos.push(r.aviso);
               if (r.ok && !malos.length) bueno = c;
@@ -265,7 +336,7 @@ jobs:
           console.log(informe.join("\n") || "Sin commits nuevos.");
           const salida = { bueno, malos, avisos };
           if (SECO) { console.log(JSON.stringify(salida, null, 2)); process.exit(0); }
-          if (!malos.length) { await limpiaCartas(); if (avisos.length) await avisar("🔑 " + avisos[0], avisos.join("\n")); process.exit(0); }
+          if (!malos.length) { await marcar(DESPUES, "cole/revisado"); await limpiaCartas(); if (avisos.length) await avisar("🔑 " + avisos[0], avisos.join("\n")); process.exit(0); }
 
           // Buzón grande: oculta las cartas que parecen un chat y que ningún profe ha leído aún (al publicarlas tras leerlas llevan v: 1).
           // No se pierden: la carta sigue en la sala de profes, tapada, hasta que uno la lea. El aviso es público: no dice ni quién ni qué.
@@ -283,6 +354,7 @@ jobs:
               const t = `🛡️ ${n === 1 ? "Ocultada una carta" : `Ocultadas ${n} cartas`} del buzón grande`;
               git("add", "cartas.json"); git("commit", "-q", "-m", `${t}\n\nParecen mensajes de chat: esperan a que las lea un profe.`);
               if (!gitOk("push", "-q", "origin", "limpio:main")) continue;
+              await marcar(git("rev-parse", "HEAD"), "cole/robot");
               console.log(t);
               await avisar(t, "El buzón de los deseos es para cartas. El robot ha ocultado lo que parecía una conversación o llevaba teléfonos, usuarios o enlaces. No se ha borrado: está en el buzón de los profes, en «Ocultas», y cualquiera de ellos puede leerlo y publicarlo.");
               try { await api("POST", "/pages/builds"); } catch { /* GitHub Pages se publica solo */ }
@@ -296,26 +368,29 @@ jobs:
           const cuerpo = `El robot vigilante ha deshecho estos cambios porque no estaban permitidos:\n\n${malos.map((x) => `- \`${x.c.slice(0, 7)}\` (${x.quien}): ${x.motivos.join("; ")}`).join("\n")}\n\nLa web ha vuelto a como estaba en \`${bueno.slice(0, 7)}\`.${informe.length > malos.length ? `\n\nRevisión completa:\n\n${informe.map((l) => "    " + l).join("\n")}` : ""}`;
           git("config", "user.name", "Robot vigilante del cole");
           git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com");
-          for (let intento = 0; intento < 5; intento++) {
+          // Historial reescrito: se pone otra vez el de antes, tal cual, si nadie ha guardado nada encima
+          let repuesto = false;
+          if (reescrito) {
+            repuesto = gitOk("push", "-q", `--force-with-lease=main:${DESPUES}`, "origin", `${bueno}:refs/heads/main`);
+            console.log(repuesto ? "Historial repuesto." : "No se ha podido reponer el historial: se deshacen los cambios.");
+          }
+          let hecho = repuesto;
+          for (let intento = 0; intento < 5 && !hecho; intento++) {
             git("fetch", "-q", "origin", "main");
             git("checkout", "-q", "-B", "arreglo", "origin/main");
             for (const { estado, ruta } of rutas) {
               if (estado === "A") { if (gitOk("cat-file", "-e", `HEAD:${ruta}`)) git("rm", "-q", "--", ruta); }
               else git("checkout", bueno, "--", ruta);
             }
-            if (!git("status", "--porcelain")) { console.log("Ya estaba arreglado."); break; }
+            if (!git("status", "--porcelain")) { console.log("Ya estaba arreglado."); hecho = true; break; }
             git("commit", "-q", "-m", `${titulo}\n\n${malos.map((x) => `${x.c.slice(0, 7)}: ${x.motivos.join("; ")}`).join("\n")}`);
-            if (gitOk("push", "-q", "origin", "arreglo:main")) { console.log("Deshecho."); break; }
+            if (gitOk("push", "-q", "origin", "arreglo:main")) { await marcar(git("rev-parse", "HEAD"), "cole/robot"); hecho = true; console.log("Deshecho."); break; }
           }
+          if (hecho && !repuesto) await marcar(DESPUES, "cole/deshecho");
+          if (!hecho) { console.log("::error::No se ha podido deshacer el cambio."); process.exitCode = 1; }
           await avisar(titulo, cuerpo);
           try { await api("POST", "/pages/builds"); } catch { /* GitHub Pages se publica solo */ }
 
-          async function api(method, path, body) {
-            if (!process.env.GITHUB_TOKEN) throw new Error("sin GITHUB_TOKEN (prueba local)");
-            const r = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}${path}`, { method, headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json" }, body: body && JSON.stringify(body) });
-            if (!r.ok) throw new Error(`${r.status}`);
-            return r.json().catch(() => null);
-          }
           async function avisar(title, body) { try { await api("POST", "/issues", { title, body }); } catch (e) { console.log("No se ha podido abrir el aviso:", e.message); } }
           GUARDIAN
           node "$RUNNER_TEMP/guardian.mjs" .

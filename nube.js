@@ -21,11 +21,15 @@ const Nube = (() => {
   let sesion = leerSesion();
   // Desde que GitHub vigila las firmas, una sesión sin clave de firma no puede guardar: hay que volver a entrar
   if (sesion && !sesion.firma && !sesion.sinFirma) { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); sesion = null; }
-  let token = sesion?.token || null;
+  // «Recordarme» dura 7 días. A las sesiones de antes se les empieza a contar ahora
+  const DIAS_RECORDAR = 7;
+  if (sesion && !sesion.desde) { sesion.desde = Date.now(); (sesion.recordar ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(sesion)); }
+  if (sesion?.recordar && Date.now() - sesion.desde > DIAS_RECORDAR * 864e5) { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); sesion = null; }
+  let token = sesion?.token || null, bloqueada = false;
   function guardarSesion(s) {
-    sesion = s; token = s?.token || null;
+    sesion = s && { ...s, desde: s.desde || Date.now() }; token = s?.token || null; bloqueada = false;
     sessionStorage.removeItem(KEY); localStorage.removeItem(KEY);
-    if (s) (s.recordar ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(s));
+    if (s) (s.recordar ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(sesion));
   }
   const MAX_FILE = 25 * 1024 * 1024, MAX_TOTAL = 100 * 1024 * 1024, MAX_FILES = 1000;
 
@@ -406,6 +410,17 @@ const Nube = (() => {
     async historial() {
       const r = await gh('/commits?per_page=40');
       return r.map((c) => ({ mensaje: c.commit.message.split('\n')[0], quien: [...c.commit.message.matchAll(/^Firma: ([A-Za-z0-9_-]+)\./gm)].pop()?.[1] || '', fecha: c.commit.author?.date, url: c.html_url }));
+    },
+    // Sin uso: la sesión se quita del navegador (si recargan la página, están fuera) y se queda solo en la memoria de esta
+    // pestaña, para que quien vuelva a poner su contraseña siga donde estaba sin perder nada
+    bloqueada: () => bloqueada,
+    recordada: () => !!sesion?.recordar,
+    bloquear() { if (!sesion || bloqueada) return; bloqueada = true; sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); },
+    async desbloquear(password) {
+      const slot = (await readLlave()).llaves.find((x) => x.id === sesion?.id);
+      if (!slot) throw new NubeError('No se ha podido comprobar. Revisa la conexión y prueba otra vez.', 0);
+      await descifrar(slot, password);
+      guardarSesion({ ...sesion, desde: undefined });
     },
     logout() { guardarSesion(null); caches = {}; },
 

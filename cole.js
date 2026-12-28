@@ -283,7 +283,7 @@ async function entrar() {
           ...(profes.length > 1 ? [{ name: 'id', label: '¿Quién eres?', type: 'select', value: ultimo, options: profes.map((x) => [x.id, x.rol === 'jefe' ? `👑 ${x.nombre}` : x.nombre]) }] : []),
           { name: 'pw', label: 'Contraseña', type: 'password' },
         ], ok: 'Entrar', error,
-        check: 'Recordarme en este dispositivo (no lo marques en ordenadores compartidos)',
+        check: 'Recordarme 7 días en este dispositivo (solo en el tuyo, nunca en el del aula)',
       });
       document.getElementById('usar-llave').onclick = (e) => { e.preventDefault(); conLlave = true; document.getElementById('dialog').close(); };
       const r = await p;
@@ -305,7 +305,7 @@ async function entrar() {
       title: tiene ? 'Nueva contraseña: entra con tu llave' : 'Primera vez: entra con tu llave',
       html: 'Pega tu <b>llave de GitHub</b> (empieza por <code>github_pat_</code>). Solo hace falta esta vez: después eliges <b>tu propia contraseña</b> y entrarás siempre con ella, desde cualquier dispositivo.',
       fields: [{ name: 'llave', label: 'Llave de GitHub', type: 'password', placeholder: 'github_pat_…' }], ok: 'Siguiente', error,
-      check: 'Recordarme en este dispositivo (no lo marques en ordenadores compartidos)',
+      check: 'Recordarme 7 días en este dispositivo (solo en el tuyo, nunca en el del aula)',
     });
     if (!r) return false;
     try { await Nube.loginKey(r.llave, r.check); break; } catch (err) { error = err.message; }
@@ -399,6 +399,50 @@ function salir(caducada = false) {
   pintarPie();
   toast(caducada ? 'Tu acceso ha caducado. Vuelve a entrar.' : 'Has salido del modo profe.', caducada);
   if (location.hash.startsWith('#/ajustes')) location.hash = '#/'; else ruta();
+}
+// ---------- Bloqueo por falta de uso ----------
+// Tras una hora sin tocar nada se tapa la página y se pide la contraseña. Lo que hubiera a medias sigue debajo, tal cual.
+// No cuenta mientras se proyecta algo (visor, pizarra, aula o pantalla completa) ni en un dispositivo recordado.
+const SIN_USO = 60 * 60 * 1000;
+let ultimoUso = Date.now();
+const proyectando = () => !!document.fullscreenElement || !!document.querySelector('.pizarra, dialog.visor[open], dialog.ds-clase[open]') || location.hash.startsWith('#/aula');
+function mirarUso() {
+  if (!Nube.isAdmin() || Nube.bloqueada()) return;
+  if (proyectando() || Nube.recordada()) ultimoUso = Date.now();
+  else if (Date.now() - ultimoUso > SIN_USO) ponerCandado();
+}
+function ponerCandado() {
+  Nube.bloquear();
+  const $d = document.createElement('dialog');
+  $d.className = 'candado'; $d.setAttribute('aria-labelledby', 'candado-t');
+  $d.innerHTML = `<form><h2 id="candado-t">🔒 ¿Sigues ahí, ${esc(yo()?.nombre || '')}?</h2><p>Hace más de una hora que nadie toca nada. Pon tu contraseña y seguirás donde estabas.</p>
+    <div class="campo"><label for="candado-pw">Contraseña</label><input id="candado-pw" type="password" autocomplete="current-password"></div>
+    <p class="dlg-error" role="alert"></p><div class="acciones fin"><button class="boton" type="button">Salir</button><button class="boton principal">Seguir</button></div></form>`;
+  const $pw = $d.querySelector('input'), $err = $d.querySelector('.dlg-error'), [$salir, $ok] = $d.querySelectorAll('button');
+  const quitar = () => { ultimoUso = Date.now(); $d.remove(); };
+  $d.addEventListener('cancel', (e) => e.preventDefault());
+  $d.addEventListener('close', () => { if ($d.isConnected) $d.showModal(); }); // con Esc dos veces algunos navegadores la cierran
+  $salir.onclick = () => { quitar(); salir(); location.reload(); }; // recarga: no queda nada del profe a la vista
+  $d.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    if (!$pw.value) { $err.textContent = 'Escribe tu contraseña.'; return; }
+    $ok.disabled = true; $err.textContent = '';
+    try { await Nube.desbloquear($pw.value); quitar(); }
+    catch (er) { $err.textContent = er.message; $pw.select(); }
+    finally { $ok.disabled = false; }
+  };
+  document.body.append($d); $d.showModal(); $pw.focus();
+}
+setInterval(mirarUso, 30000);
+document.addEventListener('visibilitychange', mirarUso);
+document.addEventListener('wheel', () => { mirarUso(); ultimoUso = Date.now(); }, { capture: true, passive: true });
+for (const ev of ['pointerdown', 'keydown']) {
+  document.addEventListener(ev, (e) => {
+    const antes = Nube.bloqueada();
+    mirarUso(); // al volver de la suspensión, el primer toque ya encuentra el candado
+    if (!antes && Nube.bloqueada()) { if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); return; }
+    ultimoUso = Date.now();
+  }, true);
 }
 function pintarBarraProfe() {
   const $b = document.getElementById('profe');
@@ -1136,7 +1180,7 @@ function abrirVisor(m) {
   const yt = m.url && youtube(m.url);
   if (yt) $c.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" title="${esc(m.titulo)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
   else if (m.url) $c.innerHTML = tarjetaAbrir(`Es un enlace a otra web: <span class="enlace-url">${esc(m.url)}</span>`);
-  else if (tipo === 'PDF') $c.innerHTML = tactil() ? tarjetaAbrir('En tablets y móviles los PDF se ven mejor en su propia ventana.') : `<iframe src="${esc(url)}#view=FitH" title="${esc(m.titulo)}"></iframe>`;
+  else if (tipo === 'PDF') $c.innerHTML = tactil() ? tarjetaAbrir('En tablets y móviles los PDF se ven mejor en su propia ventana.') : '<div class="visor-texto"><p class="pista">Cargando…</p></div>';
   else if (tipo === 'Imagen' && ext !== 'heic') $c.innerHTML = `<div class="visor-img"><img src="${esc(url)}" alt="${esc(m.titulo)}"></div>`;
   else if (tipo === 'Vídeo') $c.innerHTML = `<video src="${esc(url)}" controls playsinline preload="metadata"></video>`;
   else if (tipo === 'Audio') $c.innerHTML = `<div class="visor-aviso"><span class="visor-grande bailar">🎵</span><p><b>${esc(m.titulo)}</b></p><audio src="${esc(url)}" controls preload="metadata"></audio></div>`;
@@ -1146,13 +1190,27 @@ function abrirVisor(m) {
     $c.innerHTML = '<div class="visor-texto"><p class="pista">Cargando…</p></div>';
     fetch(url).then((r) => r.text()).then((t) => { if (visorActual === m) $c.firstElementChild.innerHTML = `<pre>${esc(t.slice(0, 200000))}</pre>`; }).catch(() => {});
   } else $c.innerHTML = tarjetaAbrir(tipo === 'Comprimido' ? 'Es un archivo comprimido: descárgalo y ábrelo en el ordenador.' : 'Este tipo de archivo no se puede ver aquí. Descárgalo para abrirlo.');
+  // Un PDF se enseña solo si de verdad lo es: una página web disfrazada de PDF podría leer la sesión del profe
+  if (tipo === 'PDF' && !tactil()) verPdf(url).then((u) => {
+    if (visorActual !== m) return URL.revokeObjectURL(u);
+    if (visorPdf) URL.revokeObjectURL(visorPdf);
+    visorPdf = u; $c.innerHTML = `<iframe src="${u}#view=FitH" title="${esc(m.titulo)}"></iframe>`;
+  }).catch(() => { if (visorActual === m) $c.innerHTML = '<div class="visor-aviso"><span class="visor-grande">📄</span><p class="pista">No se ha podido abrir este PDF. Revisa la conexión y vuelve a intentarlo.</p></div>'; });
   const img = $c.querySelector('.visor-img');
   if (img) img.onclick = () => img.classList.toggle('zoom');
   if (!$visor.open) $visor.showModal();
   document.body.classList.add('con-visor');
   document.getElementById('visor-cerrar').focus();
 }
+let visorPdf = '';
+async function verPdf(url) {
+  const r = await fetch(url);
+  const b = r.ok && !r.redirected ? new Uint8Array(await r.arrayBuffer()) : [];
+  if (!new TextDecoder('latin1').decode(b.slice(0, 1024)).includes('%PDF-')) throw new Error('No es un PDF');
+  return URL.createObjectURL(new Blob([b], { type: 'application/pdf' }));
+}
 function cerrarVisorSolo() {
+  if (visorPdf) { URL.revokeObjectURL(visorPdf); visorPdf = ''; }
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   if ($visor.open) $visor.close();
   document.getElementById('visor-cuerpo').innerHTML = '';

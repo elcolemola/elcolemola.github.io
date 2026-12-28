@@ -101,6 +101,8 @@ Las soluciones y solucionarios se guardan en la sala con «_» delante, así que
 - **La primera vez** (o si la olvidas) la web pide una **llave de GitHub** y después eliges tu contraseña.
   La llave se guarda en `llave.json` **cifrada con tu contraseña** (PBKDF2 + AES-GCM): sin la contraseña no sirve para nada.
 - Para cambiarla: entra y pulsa **🔑 Contraseña**.
+- Tras **una hora sin tocar nada** la web pide otra vez la contraseña y se sigue donde se estaba. No cuenta mientras se proyecta algo.
+  «Recordarme» dura 7 días y es solo para el dispositivo propio.
 - La llave es una *fine-grained personal access token* con acceso solo al repositorio `elcolemola.github.io` de la organización **elcolemola**,
   **Contents: Read and write** (y, si quieres que la web avise cuando ya está publicado, **Pages: Read-only**). Si caduca, la web pide una nueva al entrar y la contraseña sigue siendo la misma.
 - El profe principal puede cambiar la llave de cualquiera en Ajustes, con **🔑 Cambiar llave**, sin saber ni cambiar su contraseña.
