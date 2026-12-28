@@ -1,6 +1,6 @@
 // sw.js — Permite instalar la web como app y seguir viendo lo ya abierto aunque falle Internet.
 // Siempre intenta traer lo más nuevo; si no hay conexión, usa la última copia guardada.
-const CACHE = 'mi-cole-v67';
+const CACHE = 'mi-cole-v68';
 // Las herramientas del profe no van aquí: se guardan solas la primera vez que se usan
 const BASICO = ['./', 'index.html', 'cole.css', 'cole.js', 'fiestas.js', 'panda.js', 'libreta.js', 'nube.js', 'qr.js', 'manifest.webmanifest', 'iconos/icono.svg', 'iconos/icono-192.png'];
 
@@ -10,6 +10,22 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
+
+// Lo subido a archivos/ (juegos, webs) comparte dirección con la web: abierto tal cual podría leer la sesión de un profe.
+// Una página abierta por su dirección directa se manda al visor, que la aísla. Lo demás que pueda llevar código (un marco,
+// un SVG…) se abre aislado («sandbox»). Los PDF se quedan igual: no pueden leer nada de la web.
+const AISLADO = 'sandbox allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock allow-downloads';
+function aislar(req, url, res) {
+  if (req.mode !== 'navigate' || !url.pathname.includes('/archivos/') || res.type === 'opaqueredirect') return res;
+  const tipo = (res.headers.get('content-type') || '').toLowerCase();
+  if (tipo.startsWith('application/pdf')) return res;
+  if (res.ok && tipo.startsWith('text/html') && req.destination === 'document') {
+    const base = new URL('./', location), ruta = decodeURIComponent(url.pathname.slice(base.pathname.length));
+    return Response.redirect(`${base.href}#/archivo/${encodeURIComponent(ruta)}`, 302);
+  }
+  const h = new Headers(res.headers); h.set('Content-Security-Policy', AISLADO);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
 
 const sinConsulta = (u) => { const x = new URL(u); x.search = ''; return x.href; };
 
@@ -35,10 +51,10 @@ self.addEventListener('fetch', (e) => {
         const copia = res.clone();
         caches.open(CACHE).then((c) => c.put(clave, copia));
       }
-      return res;
+      return aislar(req, url, res);
     } catch (err) {
       const guardada = await caches.match(clave);
-      if (guardada) return guardada;
+      if (guardada) return aislar(req, url, guardada);
       if (req.mode === 'navigate' && !url.pathname.includes('/archivos/')) { const p = await caches.match(portada); if (p) return p; }
       throw err;
     }

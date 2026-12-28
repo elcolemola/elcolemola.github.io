@@ -1,10 +1,18 @@
 // almacen.js — Permite que los juegos guarden el progreso aunque se abran aislados en el visor.
 // Dentro del marco aislado (sandbox) el navegador prohíbe localStorage. Aquí se sustituye por uno propio de ese juego:
 // la web le pasa lo guardado en window.name y recibe los cambios con postMessage (ver «guardado de los juegos» en cole.js).
-// El juego nunca ve lo guardado por la web ni por otros juegos. Fuera del visor no hace nada.
+// El juego nunca ve lo guardado por la web ni por otros juegos.
+// Si en la web del cole se abre una página de archivos/ por su dirección directa, sin aislar, se manda al visor.
 // Se añade solo a las páginas al subirlas (nube.js y Publicar/subir-github.mjs).
 (function () {
-  try { window.localStorage.getItem('x'); return; } catch (e) { /* aislado: seguimos */ }
+  try {
+    window.localStorage.getItem('x');
+    if (window.top === window && location.protocol === 'https:' && location.pathname.indexOf('/archivos/') === 0) {
+      window.stop();
+      location.replace('/#/archivo/' + encodeURIComponent(decodeURIComponent(location.pathname.slice(1))));
+    }
+    return;
+  } catch (e) { /* aislado: seguimos */ }
   var MARCA = 'mi-cole-juego:', datos = new Map(), sesion = new Map();
   try { if (window.name.indexOf(MARCA) === 0) datos = new Map(Object.entries(JSON.parse(window.name.slice(MARCA.length)))); } catch (e) { /* vacío */ }
   function avisar() {

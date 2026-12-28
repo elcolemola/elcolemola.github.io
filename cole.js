@@ -2087,6 +2087,11 @@ addEventListener('online', conexion); addEventListener('offline', conexion);
 let paginaPintada = null;
 function ruta(forzar = true) {
   const partes = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  if (partes[0] === 'archivo') { // alguien ha abierto una página de archivos/ por su dirección: se enseña en el visor, aislada
+    const r = (partes[1] || '').replace(/\/index\.html$/, '/');
+    const m = lista().find((x) => x.ruta && (x.ruta === partes[1] || x.ruta === r)) || lista().find((x) => x.ruta?.endsWith('/') && r.startsWith(x.ruta));
+    if (m) return location.replace('#/ver/' + m.id);
+  }
   if (partes[0] === 'ver') {
     const m = lista().find((x) => x.id === partes[1]);
     if (!m) { cerrarVisorSolo(); noEncontrado(); paginaPintada = null; return; }
@@ -2186,6 +2191,8 @@ async function repararWeb(error) {
   if (typeof nvCartaBuho !== 'undefined') nvCartaBuho({ forzar: /[?&]carta\b/.test(location.search) });
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const habia = !!navigator.serviceWorker.controller;
+    // El único ayudante de la web es sw.js: si una página subida hubiera dejado otro, se quita
+    navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => { if (r.scope !== Nube.config.base) r.unregister(); })).catch(() => {});
     navigator.serviceWorker.register('sw.js').then((reg) => {
       // La web no se recarga sola: al volver a la pestaña se mira si hay una versión nueva
       const mirar = () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); };
