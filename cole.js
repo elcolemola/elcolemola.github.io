@@ -1849,7 +1849,7 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   const nombre = document.querySelector('#dlg-fields [name=nombre]')?.value.trim() || 'profe';
   const u = new URL('https://github.com/settings/personal-access-tokens/new');
-  u.search = new URLSearchParams({ name: `${COLE.titulo} - ${nombre} - ${new Date().toLocaleDateString('sv')}`, description: `Llave de ${nombre} para subir materiales a la web del cole`, target_name: Nube.config.owner, expires_in: 'none', contents: 'write' });
+  u.search = new URLSearchParams({ name: `${COLE.titulo} - ${nombre} - ${new Date().toLocaleDateString('sv')}`, description: `Llave de ${nombre} para subir materiales a la web del cole`, target_name: Nube.config.owner, expires_in: '366', contents: 'write' });
   open(u.href, '_blank', 'noopener');
 });
 document.addEventListener('click', async (e) => {
