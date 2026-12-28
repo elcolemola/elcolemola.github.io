@@ -292,7 +292,11 @@ async function entrar() {
       const id = r.id || profes[0].id;
       ultimo = id;
       try { await Nube.loginPassword(id, r.pw, r.check); pref.set('ultimo-profe', id); return await alEntrar(); }
-      catch (err) { error = err.message; if (err.status === 401) break; }
+      catch (err) {
+        error = err.message;
+        if (err.renovar) { if (await renovarLlave(id, r.pw, r.check)) return alEntrar(); continue; }
+        if (err.status === 401) break;
+      }
     }
   }
   let error = '';
@@ -309,6 +313,40 @@ async function entrar() {
   if (await elegirContrasena(!tiene)) toast('¡Listo! A partir de ahora entra con tu contraseña.');
   else toast('Has entrado con la llave. Puedes poner tu contraseña con el botón 🔑.');
   return alEntrar(true);
+}
+// La contraseña es buena, pero su llave de GitHub ya no vale: se pega la nueva y la contraseña sigue igual
+async function renovarLlave(id, pw, recordar) {
+  let error = '';
+  for (;;) {
+    const r = await dialogo({
+      title: '🔑 Hace falta una llave nueva',
+      html: 'Tu contraseña es correcta, pero tu llave de GitHub ya no vale. Pega la nueva y seguirás entrando con <b>la misma contraseña</b>.<br><small>Si no la tienes, pídesela al profe principal.</small>',
+      fields: [{ name: 'llave', label: 'Llave de GitHub nueva', type: 'password', placeholder: 'github_pat_…' }], ok: 'Entrar', error,
+      validate: (v) => (v.llave ? '' : 'Pega la llave nueva.'),
+    });
+    if (!r) return false;
+    try { await Nube.renovarLlave(id, pw, r.llave, recordar); return true; } catch (e) { error = e.message; }
+  }
+}
+async function cambiarLlave(id, nombre) {
+  let error = '';
+  for (;;) {
+    const r = await dialogo({
+      title: `🔑 Cambiar la llave de ${nombre}`,
+      html: `Su contraseña <b>no cambia</b>.
+        <ol class="pasos"><li>Abre <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">tus llaves de GitHub ↗</a> y entra en la de <b>${esc(nombre)}</b>.</li>
+        <li>Pulsa <b>Regenerate token</b>, elige cuándo caduca y copia la llave nueva.</li>
+        <li>Pégala aquí. Hasta que lo hagas, ${esc(nombre)} no podrá guardar cambios.</li></ol>`,
+      fields: [{ name: 'llave', label: 'Llave nueva', type: 'password', placeholder: 'github_pat_…' }], ok: 'Cambiar llave', error,
+      validate: (v) => (v.llave ? '' : 'Pega la llave nueva.'),
+    });
+    if (!r) return;
+    try {
+      await Nube.cambiarLlave(id, r.llave);
+      vigilarPublicacion();
+      return toast(`✅ Llave de ${nombre} cambiada. Su contraseña sigue siendo la misma.`);
+    } catch (e) { error = e.message; }
+  }
 }
 async function cargarFresco() {
   const [l, c, a, ex, inf, rv] = await Promise.all([Nube.fresco(), Nube.leer('cole.json', COLE), Nube.leer('avisos.json', { avisos: AVISOS }),
@@ -1713,7 +1751,7 @@ async function pintarProfes() {
   $l.innerHTML = profes.map((p) => `<li style="--a:${p.rol === 'jefe' ? '#f7c531' : '#3b8fe6'}">
       <span class="emoji peque">${p.rol === 'jefe' ? '👑' : '🧑‍🏫'}</span>
       <span class="fila-txt"><b>${esc(p.nombre)}${p.id === yo().id ? ' (tú)' : ''}</b><small>${p.rol === 'jefe' ? 'Profe principal: lo controla todo' : textoMaterias(p.id)} · ${nMat(cuenta(p.id))} · ${p.firma ? '🔏 Firma lista' : '⏳ Su firma se creará cuando vuelva a entrar'}</small></span>
-      <span class="fila-ops">${p.rol === 'jefe' ? '' : `<button class="boton mini" type="button" data-profe-materias="${esc(p.id)}" data-nombre="${esc(p.nombre)}">🎯 Materias</button><button class="boton mini peligro" type="button" data-profe-quitar="${esc(p.id)}" data-nombre="${esc(p.nombre)}">🚫 Quitar</button>`}</span></li>`).join('');
+      <span class="fila-ops">${p.firma ? `<button class="boton mini" type="button" data-profe-llave="${esc(p.id)}" data-nombre="${esc(p.nombre)}">🔑 Cambiar llave</button>` : ''}${p.rol === 'jefe' ? '' : `<button class="boton mini" type="button" data-profe-materias="${esc(p.id)}" data-nombre="${esc(p.nombre)}">🎯 Materias</button><button class="boton mini peligro" type="button" data-profe-quitar="${esc(p.id)}" data-nombre="${esc(p.nombre)}">🚫 Quitar</button>`}</span></li>`).join('');
 }
 function textoMaterias(id) {
   const p = COLE.permisos?.[id];
@@ -1811,7 +1849,7 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   const nombre = document.querySelector('#dlg-fields [name=nombre]')?.value.trim() || 'profe';
   const u = new URL('https://github.com/settings/personal-access-tokens/new');
-  u.search = new URLSearchParams({ name: `${COLE.titulo} - ${nombre} - ${new Date().toLocaleDateString('sv')}`, description: `Llave de ${nombre} para subir materiales a la web del cole`, target_name: Nube.config.owner, expires_in: '366', contents: 'write' });
+  u.search = new URLSearchParams({ name: `${COLE.titulo} - ${nombre} - ${new Date().toLocaleDateString('sv')}`, description: `Llave de ${nombre} para subir materiales a la web del cole`, target_name: Nube.config.owner, expires_in: 'none', contents: 'write' });
   open(u.href, '_blank', 'noopener');
 });
 document.addEventListener('click', async (e) => {
@@ -1864,6 +1902,7 @@ document.addEventListener('click', (e) => {
   else if ((b = q('[data-rechazar]'))) borrar(b.dataset.rechazar, true);
   else if ((b = q('[data-aprobar]'))) aprobar(b.dataset.aprobar);
   else if ((b = q('[data-educativo]'))) esEducativo(b.dataset.educativo);
+  else if ((b = q('[data-profe-llave]'))) cambiarLlave(b.dataset.profeLlave, b.dataset.nombre);
   else if ((b = q('[data-profe-quitar]'))) quitarProfe(b.dataset.profeQuitar, b.dataset.nombre);
   else if ((b = q('[data-profe-materias]'))) elegirMaterias(b.dataset.profeMaterias, b.dataset.nombre);
   else if (q('#aj-profe')) anadirProfe();

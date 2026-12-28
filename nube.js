@@ -213,6 +213,40 @@ const Nube = (() => {
       return { llave, seed };
     } catch { throw new NubeError('Contraseña incorrecta.', 0); }
   }
+  // Cambiar la llave de GitHub de un profe sin saber su contraseña: el profe principal la cierra para la clave pública
+  // de ese profe («pub», Ed25519 pasada a X25519) y la deja en «nueva». Solo se abre con su clave de firma, y esa
+  // solo se abre con su contraseña de siempre.
+  const P25519 = 2n ** 255n - 19n;
+  const PKCS8X = Uint8Array.from([0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6e, 0x04, 0x22, 0x04, 0x20]);
+  const unb64url = (s) => unb64(s.replace(/-/g, '+').replace(/_/g, '/'));
+  function aX25519(pub) { // u = (1 + y) / (1 - y)
+    let y = 0n;
+    pub.forEach((v, i) => { y |= BigInt(i === 31 ? v & 127 : v) << BigInt(8 * i); });
+    let base = (((1n - y) % P25519) + P25519) % P25519, inv = 1n;
+    for (let e = P25519 - 2n; e; e >>= 1n) { if (e & 1n) inv = (inv * base) % P25519; base = (base * base) % P25519; }
+    let u = ((1n + y) * inv) % P25519;
+    return Uint8Array.from({ length: 32 }, () => { const v = Number(u & 255n); u >>= 8n; return v; });
+  }
+  async function claveSobre(privada, publica, efimera, id) {
+    const pub = await crypto.subtle.importKey('raw', publica, { name: 'X25519' }, false, []);
+    const secreto = await crypto.subtle.deriveBits({ name: 'X25519', public: pub }, privada, 256);
+    const base = await crypto.subtle.importKey('raw', secreto, 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: efimera, info: enc.encode(`elcolemola-llave-nueva:${id}`) }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function cerrarPara(slot, llave) {
+    const par = await crypto.subtle.generateKey({ name: 'X25519' }, true, ['deriveBits']);
+    const e = new Uint8Array(await crypto.subtle.exportKey('raw', par.publicKey)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await claveSobre(par.privateKey, aX25519(unb64url(slot.pub)), e, slot.id);
+    return { e: b64(e), iv: b64(iv), data: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(llave)))), fecha: now() };
+  }
+  async function abrirNueva(slot, seed) {
+    if (!slot.nueva || !seed) return null;
+    try {
+      const der = new Uint8Array(48); der.set(PKCS8X); der.set(new Uint8Array(await crypto.subtle.digest('SHA-512', seed)).subarray(0, 32), 16);
+      const priv = await crypto.subtle.importKey('pkcs8', der, { name: 'X25519' }, false, ['deriveBits']), e = unb64(slot.nueva.e);
+      return dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(slot.nueva.iv) }, await claveSobre(priv, e, e, slot.id), unb64(slot.nueva.data)));
+    } catch { return null; }
+  }
   const nuevaSeed = () => crypto.getRandomValues(new Uint8Array(32));
   function checkKeyShape(t) {
     const v = (t || '').trim();
@@ -288,13 +322,16 @@ const Nube = (() => {
     async loginPassword(id, password, remember) {
       const slot = (await readLlave()).llaves.find((x) => x.id === id);
       if (!slot) throw new NubeError('Ese profe ya no está en la lista. Recarga la página.', 0);
-      const { llave: t, seed } = await descifrar(slot, password);
-      try { await probar(t); }
-      catch (e) {
-        if (e.status === 401 || e.status === 404) throw new NubeError(slot.rol === 'jefe'
-          ? 'La contraseña es correcta, pero tu llave de GitHub ha caducado. Entra con una llave nueva y vuelve a poner tu contraseña.'
-          : 'La contraseña es correcta, pero tu llave ya no vale (ha caducado o te la han quitado). Pide una nueva al profe principal.', 401);
-        throw e;
+      const { llave: vieja, seed } = await descifrar(slot, password);
+      // Primero la llave que haya puesto el profe principal; si no vale, la guardada con la contraseña
+      const llaves = [await abrirNueva(slot, seed), vieja].filter(Boolean);
+      let t = '';
+      for (const [i, k] of llaves.entries()) {
+        try { await probar(k); t = k; break; }
+        catch (e) {
+          if (e.status !== 401 && e.status !== 404) throw e;
+          if (i === llaves.length - 1) throw Object.assign(new NubeError('La contraseña es correcta, pero la llave de GitHub ya no vale.', 401), { renovar: true });
+        }
       }
       if (seed) { guardarSesion({ token: t, id: slot.id, nombre: slot.nombre, rol: slot.rol, recordar: !!remember, firma: b64(seed) }); return; }
       if (slot.pub) throw new NubeError('Tu clave de firma no se puede abrir. Pide al profe principal que te dé una contraseña nueva.', 0);
@@ -305,6 +342,34 @@ const Nube = (() => {
       await guardarLlaves(`Firma de ${slot.nombre} registrada`, (l) => ({ ...l, llaves: l.llaves.map((x) => (x.id === slot.id ? { ...x, ...c } : x)) }));
     },
     loginKey,
+    // Entra con la contraseña de siempre y una llave de GitHub nueva, y la deja guardada (cuando la vieja ya no vale)
+    async renovarLlave(id, password, llave, remember) {
+      const slot = (await readLlave()).llaves.find((x) => x.id === id);
+      if (!slot) throw new NubeError('Ese profe ya no está en la lista. Recarga la página.', 0);
+      const { seed: s } = await descifrar(slot, password);
+      if (!s && slot.pub) throw new NubeError('Tu clave de firma no se puede abrir. Pide ayuda al profe principal.', 0);
+      const seed = s || nuevaSeed(), t = llave.trim();
+      await probar(t);
+      const c = await cifrar(t, password, seed);
+      guardarSesion({ token: t, id: slot.id, nombre: slot.nombre, rol: slot.rol, recordar: !!remember, firma: b64(seed) });
+      await guardarLlaves(`Llave de ${slot.nombre} renovada`, (l) => ({ ...l, llaves: l.llaves.map((x) => (x.id === id ? { ...x, ...c } : x)) }));
+    },
+    // El profe principal cambia la llave de GitHub de cualquiera; su contraseña y su firma no cambian
+    async cambiarLlave(id, llave) {
+      if (sesion?.rol !== 'jefe') throw new NubeError('Solo el profe principal puede cambiar las llaves.', 0);
+      const t = llave.trim();
+      await probar(t);
+      const slot = (await readLlave()).llaves.find((x) => x.id === id);
+      if (!slot?.pub) throw new NubeError('Este profe tiene que entrar una vez en la web antes de cambiarle la llave.', 0);
+      const nueva = await cerrarPara(slot, t);
+      if (id === sesion.id) guardarSesion({ ...sesion, token: t }); // la vieja puede haber dejado de valer ya
+      await guardarLlaves(`Llave de ${slot.nombre} cambiada`, (l) => {
+        const x = l.llaves.find((y) => y.id === id);
+        if (x?.pub !== slot.pub) throw new NubeError('La firma de ese profe acaba de cambiar. Vuelve a intentarlo.', 0);
+        x.nueva = nueva;
+        return l;
+      });
+    },
     tieneFirma: () => !!sesion?.firma,
     // Cambia la contraseña (y el nombre) de quien ha entrado
     async setPassword(password, nombre) {
