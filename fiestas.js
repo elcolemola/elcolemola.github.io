@@ -12,6 +12,9 @@ function domingoPascua(a) { // cálculo de Butcher: Carnaval depende de él
   const p = i + m - 7 * n + 114;
   return `${a}-${String(Math.floor(p / 31)).padStart(2, '0')}-${String((p % 31) + 1).padStart(2, '0')}`;
 }
+// Año Nuevo chino: depende de la luna (fechas oficiales; al acabarse la lista, esa fiesta deja de salir)
+const ANYO_CHINO = { 2027: '02-06', 2028: '01-26', 2029: '02-13', 2030: '02-03', 2031: '01-23', 2032: '02-11', 2033: '01-31', 2034: '02-19', 2035: '02-08' };
+const viernesMayo = (a) => { const d = new Date(`${a}-05-01T12:00`); return sumaDias(`${a}-05-01`, (12 - d.getDay()) % 7); }; // el primer viernes: Lletres Asturianes
 const cuenta = (n, que) => (n === 1 ? `¡Mañana es ${que}!` : `Faltan ${n} días para ${que}`);
 
 // De más concreto a más general: se usa el primero que coincide. Fechas «mes-día», las dos incluidas.
@@ -45,9 +48,36 @@ const FIESTAS = [
   { id: 'paz', de: '01-27', a: '01-31', nombre: 'Día de la Paz', cae: ['🕊️', '🤍', '☮'], guirnalda: 'banderines', dibujos: ['🕊️', '🤝', '🌍', '💙', '🌈', '☮️'],
     frase: (f) => { const n = faltan(f, `${f.slice(0, 4)}-01-30`); return ['🕊️', n > 0 ? cuenta(n, 'el Día de la Paz') : n === 0 ? '¡Hoy es el Día de la Paz!' : 'La paz se hace cada día']; },
     sorpresas: [['¿A quién recordamos el 30 de enero, el Día de la Paz en la escuela?', 'A Mahatma Gandhi, que defendió sus ideas sin violencia 🕊️'], ['Reto: si hoy te enfadas, cuenta hasta 10 antes de hablar.', 'Hablar con calma es el primer paso para arreglarlo 🤝'], ['¿Cómo se dice «paz» en inglés?', 'Peace ☮️'], ['Reto: invita a jugar a alguien con quien no sueles jugar.', '¡Seguro que descubres algo nuevo! 🌈'], ['¿Qué animal es el símbolo de la paz?', 'La paloma blanca 🕊️']] },
-  { id: 'carnaval', rango: (a) => [sumaDias(domingoPascua(a), -52), sumaDias(domingoPascua(a), -46)], nombre: 'Carnaval', cae: ['🎊', '🎉', '●', '■', '▲'], colores: true, guirnalda: 'banderines', dibujos: ['🎭', '🎉', '🤡', '🎺', '🪅', '🎈'],
-    frase: () => ['🎭', '¡Es Carnaval!'],
+  { id: 'carnaval', rango: (a) => [sumaDias(domingoPascua(a), -52), sumaDias(domingoPascua(a), -46)], nombre: 'Antroxu y Carnaval', cae: ['🎊', '🎉', '●', '■', '▲'], colores: true, dibujos: ['🎭', '🎉', '🤡', '🎺', '🥞', '🐟'],
+    frase: (f) => { const n = faltan(f, domingoPascua(+f.slice(0, 4))); return n === 52 ? ['🎭', '¡Hoy es Xueves de Comadres! Empieza el Antroxu'] : n === 47 ? ['🥞', '¡Martes d’Antroxu!'] : n === 46 ? ['🐟', 'Hoy se entierra la sardina: adiós al Antroxu'] : ['🎭', '¡Es Antroxu, el Carnaval de Asturias!']; },
     sorpresas: [['Me pongo en la cara, pero no soy crema. Cuando me quitas, todos te reconocen. ¿Qué soy?', 'La careta 🎭'], ['¿Cómo se llama el Carnaval en asturiano?', 'Antroxu 🎉'], ['Con 3 gorros y 4 narices distintas, ¿cuántos disfraces puedes hacer?', '12: 3 × 4 = 12 🤡'], ['¿Qué dulces son típicos del Antroxu en Asturias?', 'Los frixuelos, entre otros 🥞'], ['Reto: imita a un animal sin hacer ruido. ¿Lo adivinan?', '¡Eso es hacer mimo! 🎭']] },
+  { id: 'ciencia', de: '02-09', a: '02-11', nombre: 'Niña en la Ciencia', cae: ['⚛', '🧪', '🔭', '★'], colores: true, guirnalda: 'banderines', dibujos: ['🔬', '🚀', '🧪', '🔭', '🧲', '🪐'],
+    frase: (f) => { const n = faltan(f, `${f.slice(0, 4)}-02-11`); return ['🔬', n > 0 ? cuenta(n, 'el Día de la Mujer y la Niña en la Ciencia') : '¡Hoy es el Día de la Mujer y la Niña en la Ciencia!']; },
+    sorpresas: [['¿Qué científica ganó dos premios Nobel, uno de Física y otro de Química?', 'Marie Curie ⚛️'], ['¿Qué pesa más: un kilo de hierro o un kilo de plumas?', 'Pesan lo mismo: un kilo ⚖️'], ['¿Cuántos planetas tiene el sistema solar?', 'Ocho 🪐'], ['Reto: haz una pregunta que empiece por «¿Por qué…?».', 'Así empieza toda la ciencia 🔬']] },
+  { id: 'chino', dia: (a) => ANYO_CHINO[a] && `${a}-${ANYO_CHINO[a]}`, rango: (a) => (ANYO_CHINO[a] ? [sumaDias(`${a}-${ANYO_CHINO[a]}`, -5), sumaDias(`${a}-${ANYO_CHINO[a]}`, 14)] : ['', '']), nombre: 'Año Nuevo chino', cae: ['🏮', '🧧', '✨', '🎆'], dibujos: ['🐉', '🏮', '🧧', '🥟', '🎆', '🥢'],
+    frase: (f) => { const a = +f.slice(0, 4), n = faltan(f, `${a}-${ANYO_CHINO[a]}`); return ['🐉', n > 0 ? cuenta(n, 'el Año Nuevo chino') : n === 0 ? '¡Feliz Año Nuevo chino!' : n === -14 ? 'Hoy es la Fiesta de los Faroles' : 'En China siguen de fiesta por el Año Nuevo']; },
+    sorpresas: [['¿Cuántos animales tiene el horóscopo chino?', 'Doce, uno para cada año 🐉'], ['¿Cómo se dice «hola» en chino?', '«Nǐ hǎo» (se lee «ni jao») 👋'], ['¿De qué color son los sobres con dinero que se regalan en el Año Nuevo chino?', 'Rojos, porque es el color de la buena suerte 🧧'], ['Si un dragón lo llevan 9 personas y cada una tiene 2 palos, ¿cuántos palos hay?', '18 palos: 9 × 2 = 18 🐲'], ['¿Qué construcción china mide miles de kilómetros?', 'La Gran Muralla 🧱'], ['Reto: come algo con palillos… ¡o con dos lápices limpios!', 'Con práctica sale 🥢']] },
+  { id: 'mujer', de: '03-05', a: '03-08', nombre: 'Día de la Mujer', cae: ['💜', '♀', '✿'], guirnalda: 'banderines', dibujos: ['💜', '👩‍🚀', '👩‍🔬', '⚽', '👩‍🚒', '🎻'],
+    frase: (f) => { const n = faltan(f, `${f.slice(0, 4)}-03-08`); return ['💜', n > 0 ? cuenta(n, 'el Día de la Mujer') : '¡Hoy es el Día de la Mujer!']; },
+    sorpresas: [['¿Quién fue la primera mujer que viajó al espacio?', 'Valentina Tereshkova, en 1963 👩‍🚀'], ['¿Qué consiguió Clara Campoamor en 1931?', 'Que las mujeres pudieran votar en España 🗳️'], ['Reto: pregunta a una mujer de tu familia qué quería ser de pequeña.', 'Mañana lo cuentas en clase 💜'], ['¿Cuántos años pasaron de 1931 a 2027?', '96 años: 2027 − 1931 = 96']] },
+  { id: 'pintos', rango: (a) => [domingoPascua(a), sumaDias(domingoPascua(a), 5)], dia: (a) => sumaDias(domingoPascua(a), 2), nombre: 'Güevos Pintos', cae: ['🥚', '🌼', '🐣', '🌸'], guirnalda: 'banderines', dibujos: ['🥚', '🐣', '🎨', '🌼', '🐇', '🖌️'],
+    frase: (f) => { const n = faltan(f, sumaDias(domingoPascua(+f.slice(0, 4)), 2)); return ['🥚', n > 0 ? cuenta(n, 'los Güevos Pintos de Pola de Siero') : n === 0 ? '¡Hoy son los Güevos Pintos en Pola de Siero!' : 'Es tiempo de Güevos Pintos']; },
+    sorpresas: [['Blanco por fuera, amarillo por dentro, y no soy un plátano. ¿Qué soy?', 'El huevo 🥚'], ['¿En qué villa asturiana se celebran los Güevos Pintos?', 'En Pola de Siero, el martes después de Pascua 🎨'], ['Con 4 docenas de huevos, ¿cuántos puedes pintar?', '48: 4 × 12 = 48 🖌️'], ['Reto: dibuja un huevo y decóralo con cosas de tu pueblo.', '¡Ya tienes tu güevu pintu! 🎨']] },
+  { id: 'lletres', rango: (a) => { const v = viernesMayo(a); return [sumaDias(v, -4), v]; }, dia: (a) => viernesMayo(a), nombre: 'Lletres Asturianes', cae: ['ñ', 'x', 'ḥ', 'ḷḷ', '💙', '💛'], colores: true, guirnalda: 'asturias', dibujos: ['📖', '💙', '🖋️', '🐻', '⛰️', '💛'],
+    frase: (f) => { const n = faltan(f, viernesMayo(+f.slice(0, 4))); return ['💙', n > 0 ? cuenta(n, 'el Día de les Lletres Asturianes') : '¡Feliz Día de les Lletres Asturianes!']; },
+    sorpresas: [['¿Cómo se dice «niño» en asturiano?', 'Neñu, rapacín o guaje 💛'], ['¿Qué significa «fesoria»?', 'Azada 🌱'], ['¿Qué significa «prestar» en asturiano cuando dices «préstame muncho»?', 'Que te gusta mucho 💙'], ['¿Qué animal es el «esguil»?', 'La ardilla 🐿️'], ['Reto: aprende una palabra en asturiano y úsala hoy tres veces.', '¡Puxa! 💙']] },
+  { id: 'ambiente', de: '06-02', a: '06-06', nombre: 'Medio Ambiente', cae: ['🌱', '🍃', '💧', '♻'], guirnalda: 'banderines', dibujos: ['🌍', '♻️', '🌳', '💧', '🐝', '🚲'],
+    frase: (f) => { const n = faltan(f, `${f.slice(0, 4)}-06-05`); return ['🌍', n > 0 ? cuenta(n, 'el Día del Medio Ambiente') : n === 0 ? '¡Hoy es el Día del Medio Ambiente!' : 'Cuidar el planeta es cosa de cada día']; },
+    sorpresas: [['¿En qué contenedor van las latas y los envases de plástico?', 'En el amarillo 💛'], ['¿En qué contenedor va el papel?', 'En el azul 💙'], ['Un grifo que gotea pierde 30 litros al día. ¿Cuántos pierde en una semana?', '210 litros: 30 × 7 = 210 💧'], ['Reto: apaga hoy una luz que no haga falta.', '¡El planeta te da las gracias! 🌍'], ['¿Qué gas toman las plantas del aire y qué gas sueltan en la fotosíntesis?', 'Toman dióxido de carbono y sueltan oxígeno 🌳']] },
+  { id: 'fin', de: '06-07', a: '06-30', nombre: 'Fin de curso', cae: ['🎓', '🎉', '⭐', '☀️', '🎈'], dibujos: ['🎓', '🎉', '🏖️', '🏆', '🎈', '📷'],
+    frase: () => ['🎓', '¡Llega el fin de curso!'],
+    sorpresas: [['¿Te acuerdas de lo primero que aprendiste este curso? Cuéntaselo a alguien.', '¡Mira cuánto has aprendido! 🏆'], ['Reto: da las gracias a un compañero que te haya ayudado este año.', 'Seguro que le alegras el día 💛'], ['Si las vacaciones duran 11 semanas, ¿cuántos días son?', '77 días: 11 × 7 = 77 ☀️'], ['Reto: elige el mejor momento del curso y dibújalo.', 'Guárdalo para cuando seas mayor 📷'], ['¿Qué día del año tiene más horas de luz en España?', 'El solsticio de verano, hacia el 21 de junio ☀️'], ['Me abres en septiembre y me cierras en junio, llevo libros y no soy una biblioteca. ¿Qué soy?', 'La mochila 🎒']] },
+  { id: 'infancia', de: '11-18', a: '11-20', nombre: 'Día de la Infancia', cae: ['🪁', '🎈', '⭐', '💙'], guirnalda: 'banderines', dibujos: ['🪁', '🧸', '⚽', '📚', '🤗', '🎨'],
+    frase: (f) => { const n = faltan(f, `${f.slice(0, 4)}-11-20`); return ['🪁', n > 0 ? cuenta(n, 'el Día de la Infancia') : '¡Hoy es el Día de la Infancia!']; },
+    sorpresas: [['Di tres derechos que tienen todos los niños y niñas.', 'Por ejemplo: aprender, jugar y estar sanos 💙'], ['¿En qué año se aprobó la Convención sobre los Derechos del Niño: 1889 o 1989?', 'En 1989 📜'], ['Reto: juega hoy en el recreo con alguien de otra clase.', '¡Jugar también es un derecho! ⚽']] },
+  { id: 'musica', de: '11-21', a: '11-23', nombre: 'Santa Cecilia', cae: ['♪', '♫', '♩', '♬'], colores: true, guirnalda: 'banderines', dibujos: ['🎵', '🎻', '🥁', '🎺', '🎹', '🎤'],
+    frase: (f) => ['🎵', f.endsWith('22') ? '¡Feliz Santa Cecilia, día de la Música!' : f.endsWith('21') ? '¡Mañana es Santa Cecilia!' : 'La música sigue: ayer fue Santa Cecilia'],
+    sorpresas: [['¿Cuántas líneas tiene un pentagrama?', 'Cinco 🎼'], ['¿Qué instrumento asturiano tiene fuelle y se sopla?', 'La gaita 💙'], ['Una negra vale 1 tiempo y una blanca, 2. ¿Cuántos tiempos suman 3 negras y 2 blancas?', '7 tiempos: 3 + 4 = 7 🎵']] },
   { id: 'libro', de: '04-20', a: '04-24', nombre: 'Día del Libro', cae: ['📖', '📚', 'A', 'b', 'C', 'ñ', '?'], colores: true, guirnalda: 'banderines', dibujos: ['📚', '🐉', '🌹', '🖋️', '🦄', '🔖'],
     frase: (f) => { const n = faltan(f, `${f.slice(0, 4)}-04-23`); return ['📚', n > 0 ? cuenta(n, 'el Día del Libro') : n === 0 ? '¡Feliz Día del Libro!' : '¿Qué estás leyendo?']; },
     sorpresas: [['Tengo hojas y no soy árbol, tengo lomo y no soy caballo. ¿Qué soy?', 'El libro 📖'], ['¿Quién escribió «Don Quijote de la Mancha»?', 'Miguel de Cervantes 🖋️'], ['Lees 15 páginas al día. ¿Cuántas lees en una semana?', '105 páginas: 15 × 7 = 105 📚'], ['Reto: inventa otro final para tu cuento favorito.', '¡Así empiezan muchos escritores! 🐉'], ['¿Cómo se llama quien hace los dibujos de un libro?', 'Ilustrador o ilustradora 🎨']] },
@@ -63,26 +93,36 @@ const FIESTAS = [
   { id: 'amagüestu', de: '11-02', a: '11-15', nombre: 'El amagüestu', cae: ['🌰', '🍂', '🍁'], dibujos: ['🌰', '🍂', '🔥', '🍁', '🍏', '🐿️'],
     frase: () => ['🌰', 'Es tiempo de castañas: ¡amagüestu!'],
     sorpresas: [['Por fuera pincho, por dentro soy marrón, y asada en otoño te doy calor. ¿Qué soy?', 'La castaña 🌰'], ['¿Qué se bebe en el amagüestu con las castañas?', 'Sidra dulce: zumo de manzana recién hecho 🍏'], ['Con 50 castañas haces cucuruchos de 8. ¿Cuántos llenas y cuántas sobran?', '6 cucuruchos y sobran 2 🌰'], ['¿Cómo se llaman los árboles que pierden la hoja en otoño?', 'Árboles de hoja caduca 🍂']] },
-  { id: 'otono', de: '09-21', a: '11-30', nombre: 'Otoño', cae: ['🍂', '🍁', '🍃'], dibujos: ['🍁', '🍄', '🐿️', '🍂', '🌰', '🦔'],
+  { id: 'otono', estacion: true, de: '09-21', a: '11-30', nombre: 'Otoño', cae: ['🍂', '🍁', '🍃'], dibujos: ['🍁', '🍄', '🐿️', '🍂', '🌰', '🦔'],
     frase: () => ['🍂', '¡Ya es otoño!'],
     sorpresas: [['Caigo del árbol y no me hago daño; crujo si me pisas al final del año. ¿Qué soy?', 'La hoja seca 🍂'], ['¿Por qué cambian de color las hojas en otoño?', 'Porque pierden la clorofila, que es lo que las hace verdes 🍁'], ['Una ardilla guarda 7 nueces cada día. ¿Cuántas tiene en 9 días?', '63 nueces: 7 × 9 = 63 🐿️'], ['Las setas, ¿son plantas?', 'No: son hongos, que forman su propio reino 🍄'], ['Reto: busca tres hojas de formas distintas camino de casa.', '¡Ya tienes el principio de un herbario! 🍃']] },
-  { id: 'invierno', de: '01-08', a: '03-20', nombre: 'Invierno', cae: ['❄', '❅', '❆', '•'], nieve: true, dibujos: ['⛄', '❄️', '🧣', '🐧', '🧤', '☕'],
+  { id: 'invierno', estacion: true, de: '01-08', a: '03-20', nombre: 'Invierno', cae: ['❄', '❅', '❆', '•'], nieve: true, dibujos: ['⛄', '❄️', '🧣', '🐧', '🧤', '☕'],
     frase: () => ['❄️', '¡Abrígate, que es invierno!'],
     sorpresas: [['Somos cinco hermanos y en invierno dormimos en la misma casa de lana. ¿Quiénes somos?', 'Los dedos, dentro del guante 🧤'], ['¿A qué temperatura se congela el agua?', 'A 0 °C ❄️'], ['¿Qué animal de Asturias pasa buena parte del invierno durmiendo en una cueva?', 'El oso pardo 🐻'], ['Si fuera hay 3 grados bajo cero y sube 5 grados, ¿qué temperatura hace?', '2 °C: de −3 a 2 🌡️'], ['¿Dónde viven los pingüinos: en el Polo Norte o en el hemisferio sur?', 'En el hemisferio sur 🐧']] },
-  { id: 'primavera', de: '03-21', a: '06-09', nombre: 'Primavera', cae: ['🌸', '🌼', '🍃', '🦋'], dibujos: ['🌸', '🐝', '🌷', '🦋', '🌻', '🐞'],
+  { id: 'primavera', estacion: true, de: '03-21', a: '06-30', nombre: 'Primavera', cae: ['🌸', '🌼', '🍃', '🦋'], dibujos: ['🌸', '🐝', '🌷', '🦋', '🌻', '🐞'],
     frase: () => ['🌸', '¡Ya es primavera!'],
     sorpresas: [['Voy de flor en flor, hago miel y llevo un traje de rayas. ¿Quién soy?', 'La abeja 🐝'], ['¿Cuántas patas tienen los insectos?', 'Seis 🐞'], ['Primero fui oruga y ahora tengo alas. ¿Quién soy?', 'La mariposa 🦋'], ['Un jardín tiene 8 filas de 9 tulipanes. ¿Cuántos tulipanes hay?', '72 tulipanes: 8 × 9 = 72 🌷'], ['¿Qué necesitan las plantas para fabricar su alimento?', 'Luz, agua, sales minerales y dióxido de carbono: es la fotosíntesis 🌱']] },
-  { id: 'verano', de: '06-10', a: '08-31', nombre: 'Verano', cae: ['☀️', '🫧', '🐚', '🍉'], guirnalda: 'banderines', dibujos: ['☀️', '🏖️', '🍦', '🐬', '⛱️', '🍉'],
-    frase: (f) => ['☀️', f.slice(5) < '06-21' ? '¡Ya huele a verano!' : '¡Feliz verano!'],
+  { id: 'verano', estacion: true, de: '07-01', a: '08-31', nombre: 'Verano', cae: ['☀️', '🫧', '🐚', '🍉'], guirnalda: 'banderines', dibujos: ['☀️', '🏖️', '🍦', '🐬', '⛱️', '🍉'],
+    frase: () => ['☀️', '¡Feliz verano!'],
     sorpresas: [['Verde por fuera, roja por dentro, con pepitas negras, en verano me encuentro. ¿Qué soy?', 'La sandía 🍉'], ['¿Qué mar baña las playas de Asturias?', 'El mar Cantábrico 🌊'], ['El delfín, ¿es un pez?', 'No: es un mamífero y sube a respirar 🐬'], ['Un helado cuesta 1,50 €. ¿Cuánto cuestan 4?', '6 €: 1,50 × 4 = 6 🍦'], ['Reto: lee hoy diez minutos a la sombra.', '¡Y no olvides la crema solar! 😎']] },
 ];
+// [primer día, último día, el día grande] de una fiesta que empieza en el año «a»
+function fechasFiesta(t, a) {
+  const [x, y] = t.rango ? t.rango(a) : [`${a}-${t.de}`, `${t.de <= t.a ? a : a + 1}-${t.a}`];
+  const dia = t.dia?.(a) || (GRANDES_DIAS[t.id] ? `${a}-${GRANDES_DIAS[t.id]}` : t.id === 'carnaval' ? sumaDias(x, 3) : x);
+  return [x, y, dia];
+}
+const GRANDES_DIAS = { paz: '01-30', ciencia: '02-11', mujer: '03-08', libro: '04-23', ambiente: '06-05', asturias: '09-08', halloween: '10-31', infancia: '11-20', musica: '11-22', fin: '06-21' };
 function fiestaDe(f = diaFiesta()) {
-  const md = f.slice(5);
-  return FIESTAS.find((t) => {
-    if (t.rango) { const [x, y] = t.rango(+f.slice(0, 4)); return f >= x && f <= y; }
+  const md = f.slice(5), a = +f.slice(0, 4);
+  return FIESTAS.find((t) => t.dia?.(a) === f) || FIESTAS.find((t) => { // su día grande manda sobre las demás
+    if (t.rango) { const [x, y] = t.rango(a); return f >= x && f <= y; }
     return t.de <= t.a ? md >= t.de && md <= t.a : md >= t.de || md <= t.a; // Navidad cruza el año
   });
 }
+// Pasado el 7 de enero, lo de Navidad (retos, cartas, materiales) solo lo ven los profes, en «Navidad y fiestas» (epocas.js)
+const navidadAbierta = () => fiestaDe()?.id === 'navidad';
+const deNavidad = (m) => /\bnavid|villancic|\bbelen(es)?\b|reyes magos|papa noel/.test(norm(`${m.titulo || ''} ${m.grupo || ''}`));
 const fiestaActiva = () => (ensayo ? fiestaDe() : pref.get('decorado', true) ? fiestaDe() : null);
 
 // ---------- Decorado ----------
@@ -136,8 +176,9 @@ const gorroFiesta = () => (fiestaActiva()?.id === 'navidad' ? GORRO : '');
 function lineaFiesta() {
   const t = fiestaActiva();
   if (!t) return hayBuzon() ? panelDeseos() : '';
+  const tira = typeof panelEpoca === 'undefined' ? '' : panelEpoca();
   const [ico, txt] = t.frase(diaFiesta());
-  return `<p class="fiesta-linea"><span>${ico} ${esc(txt)}</span><button type="button" data-sorpresa>${t.id === 'navidad' ? '🎁' : '✨'} Sorpresa del día</button>${enNavidad() ? `<button type="button" class="nv-verde" data-nv-arbol>🎄 Ver el árbol</button>${nvEscenaDe() && nvEscenaDe() !== 'campanadas' ? `<button type="button" class="nv-rojo" data-nv-escena>${NV_ESC_BOTON[nvEscenaDe()]}</button>` : ''}` : ''}</p>${enNavidad() ? nvPanelSol() : ''}${hayBuzon() ? panelDeseos() : ''}`;
+  return `${tira}<p class="fiesta-linea"><span>${ico} ${esc(txt)}</span><button type="button" data-sorpresa>${t.id === 'navidad' ? '🎁' : '✨'} Sorpresa del día</button>${enNavidad() ? `<button type="button" class="nv-verde" data-nv-arbol>🎄 Ver el árbol</button>${nvEscenaDe() && nvEscenaDe() !== 'campanadas' ? `<button type="button" class="nv-rojo" data-nv-escena>${NV_ESC_BOTON[nvEscenaDe()]}</button>` : ''}` : ''}</p>${enNavidad() ? nvPanelSol() : ''}${hayBuzon() ? panelDeseos() : ''}`;
 }
 // ---------- Mis dibujos ----------
 // Dibujos elegidos en este dispositivo (por ejemplo, la pantalla de clase). Nunca se suben: se guardan solo aquí.
@@ -302,6 +343,20 @@ function elegirEscena() {
   dialogo({ title: '🎬 Escenas de Navidad', ok: 'Cerrar', sinCancelar: true, ancho: true,
     html: `<span class="escenas-txt">Puedes verlas cuando quieras. Es un ensayo: no se guarda nada ni se dan pegatinas.</span><span class="escenas">${ESCENAS.map(([k, e, n, t]) => `<button type="button" data-escena="${k}"><i aria-hidden="true">${e}</i><span><b>${n}</b><small>${t}</small></span></button>`).join('')}</span>` });
 }
+function ponerEnsayo(dia, seg, casa) {
+  ensayo = { dia, seg, t0: performance.now(), casa, lib: { id: 'ensayo', nombre: '', peg: {} }, p: { 'luz-vista': dia, 'campanadas-vistas': dia } };
+  if (typeof nvAntes !== 'undefined') nvAntes = null; // navidad.js puede no estar
+  document.body.classList.add('ensayo');
+}
+function empezarEnsayo(dia, nombre, otra, seg = 36000) { // la portada, como si hoy fuera ese día
+  ponerEnsayo(dia, seg, true);
+  if (!enPortada()) location.hash = '#/';
+  aplicarFiesta(); ruta();
+  const $b = document.createElement('div');
+  $b.className = 'ensayo-barra'; $b.setAttribute('role', 'status');
+  $b.innerHTML = `<span>🎬 Ensayo: <b>${nombre}</b>. No se guarda nada.</span>${otra}<button type="button" class="boton peque principal" data-ensayo-fin>Terminar</button>`;
+  document.body.append($b);
+}
 async function verEscena(k) {
   document.getElementById('dialog').close();
   if (k === 'retos') return verFiestaRetos({ ensayo: true, nombre: '', clase: true });
@@ -311,28 +366,20 @@ async function verEscena(k) {
   if (ensayo) acabarEnsayo();
   const [, , nombre, , md, seg] = ESCENAS.find((x) => x[0] === k), h = new Date(), a = h.getFullYear() - (h.getMonth() === 0 ? 1 : 0), dia = `${md < '02' ? a + 1 : a}-${md}`;
   const casa = k.startsWith('regalos') || k === 'encender';
-  ensayo = { dia, seg, t0: performance.now(), casa, lib: { id: 'ensayo', nombre: '', peg: {} }, p: { 'luz-vista': dia, 'campanadas-vistas': dia } };
-  nvAntes = null;
-  document.body.classList.add('ensayo');
-  if (!casa) return k === 'campanadas' ? nvPuertaDelSol() : nvEscena(k);
-  if (!enPortada()) location.hash = '#/';
-  aplicarFiesta(); ruta();
-  const $b = document.createElement('div');
-  $b.className = 'ensayo-barra'; $b.setAttribute('role', 'status');
-  $b.innerHTML = `<span>🎬 Ensayo: <b>${nombre}</b>. No se guarda nada.</span><button type="button" class="boton peque" data-escenas>Ver otra</button><button type="button" class="boton peque principal" data-ensayo-fin>Terminar</button>`;
-  document.body.append($b);
+  if (casa) empezarEnsayo(dia, nombre, '<button type="button" class="boton peque" data-escenas>Ver otra</button>', seg);
+  else { ponerEnsayo(dia, seg, false); return k === 'campanadas' ? nvPuertaDelSol() : nvEscena(k); }
   setTimeout(() => { document.querySelector('.nv-marco')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (k === 'encender') setTimeout(() => ensayo && nvEncender(25, true), 900); }, 450);
 }
 function acabarEnsayo() {
   if (!ensayo) return;
-  ensayo = null; nvAntes = null;
-  nvApagarMagia?.();
+  ensayo = null;
+  if (typeof nvAntes !== 'undefined') { nvAntes = null; nvApagarMagia?.(); }
   document.body.classList.remove('ensayo');
   document.querySelector('.ensayo-barra')?.remove();
   aplicarFiesta();
   if (enPortada()) ruta();
 }
-document.addEventListener('nv-cerrada', () => { if (ensayo && !ensayo.casa) { acabarEnsayo(); setTimeout(() => { if (!ensayo && !document.querySelector('dialog[open]')) elegirEscena(); }, 50); } }); // al cerrar una escena, se vuelve a la lista
+document.addEventListener('nv-cerrada', () => { if (ensayo && !ensayo.casa) { acabarEnsayo(); setTimeout(() => { if (!ensayo && !document.querySelector('dialog[open]') && location.hash !== '#/fiestas') elegirEscena(); }, 50); } }); // al cerrar una escena, se vuelve a la lista
 addEventListener('hashchange', () => { if (!enPortada()) acabarEnsayo(); });
 document.addEventListener('click', (e) => {
   const k = e.target.closest('[data-escena]');

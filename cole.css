@@ -1629,3 +1629,33 @@ button:hover > .peg.holo { transform: rotate(calc(var(--g, 0deg) * -1)) scale(1.
 .bu-carta .acciones { position: relative; z-index: 2; justify-content: center; margin: 0; opacity: 0; pointer-events: none; transition: opacity .5s; }
 .bu-carta.leida .acciones { opacity: 1; pointer-events: auto; } .bu-carta .boton { font-size: 1.15rem; }
 @media (prefers-reduced-motion: reduce) { .bu-carta *, .bu-carta { animation: none !important; transition: none !important; } }
+
+/* ===== Fiestas del curso: tira dibujada y escena a pantalla completa (epocas.js) ===== */
+:root[data-fiesta="paz"] { --papel: #eef7ff; } :root[data-fiesta="ciencia"] { --papel: #e9fbff; } :root[data-fiesta="carnaval"] { --papel: #f7efff; } :root[data-fiesta="chino"] { --papel: #fff1ec; } :root[data-fiesta="mujer"] { --papel: #f6f0ff; }
+:root[data-fiesta="pintos"] { --papel: #f3fff4; } :root[data-fiesta="libro"] { --papel: #fffbe8; } :root[data-fiesta="lletres"], :root[data-fiesta="asturias"] { --papel: #edf6ff; } :root[data-fiesta="ambiente"] { --papel: #f0fff1; } :root[data-fiesta="fin"] { --papel: #fff9e3; } :root[data-fiesta="cole"] { --papel: #f0f9ff; } :root[data-fiesta="infancia"] { --papel: #fff3f8; } :root[data-fiesta="musica"] { --papel: #f5f0ff; }
+:root[data-tema="noche"][data-fiesta] { --papel: #17162a; }
+.ep-tira { position: relative; display: block; width: 100%; height: clamp(96px, 19vw, 220px); margin: 0 auto 20px; padding: 0; overflow: hidden; cursor: pointer; background: none; border: 3px solid var(--linea); border-radius: 22px; box-shadow: 5px 6px 0 var(--linea); font: inherit; transition: transform .15s; }
+.ep-tira:hover { transform: translateY(-3px) rotate(-.3deg); } .ep-tira:focus-visible { outline: 4px solid #3b8fe6; outline-offset: 3px; }
+.ep-tira svg { display: block; width: 100%; height: 100%; }
+.ep-ver { position: absolute; right: 10px; bottom: 8px; padding: 2px 12px; font-weight: 800; font-size: .84rem; color: #1d1b2c; background: #fff; border: 2.5px solid #1d1b2c; border-radius: 99px; }
+.ep-bota, .ep-mece, .ep-flota, .ep-late, .ep-gira, .ep-ala, .ep-llama { transform-box: fill-box; animation-delay: var(--d, 0s); }
+.ep-bota { transform-origin: 50% 100%; animation: epBota 1.3s ease-in-out infinite; animation-delay: var(--d, 0s); } .ep-mece { transform-origin: 50% 100%; animation: epMece 3.2s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.ep-flota { animation: epFlota 4.5s ease-in-out infinite; animation-delay: var(--d, 0s); } .ep-late { transform-origin: 50% 50%; animation: epLate 2s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.ep-gira { transform-box: view-box; transform-origin: 0 0; animation: epGira 40s linear infinite; } .ep-gira.rapido { animation-duration: 7s; }
+.ep-ala { transform-origin: 50% 100%; animation: epAla .7s ease-in-out infinite; } .ep-llama { transform-origin: 50% 100%; animation: epLlama .6s ease-in-out infinite; }
+@keyframes epBota { 0%, 100% { transform: none; } 45% { transform: translateY(-9px) scale(1.02, 1.03); } 90% { transform: scale(1.03, .97); } }
+@keyframes epMece { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes epFlota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes epLate { 50% { transform: scale(1.05); } } @keyframes epGira { to { transform: rotate(360deg); } } @keyframes epAla { 50% { transform: scaleY(.45); } } @keyframes epLlama { 50% { transform: scale(.94, 1.1); } }
+.ep-escena .nv-texto { top: 7%; transform: translateX(-50%); } .ep-escena .nv-texto p { max-width: 46ch; }
+.ep-suelo { position: absolute; left: 0; right: 0; bottom: 0; height: min(50vh, 40vw); min-height: 240px; z-index: 2; } .ep-suelo svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ep-vuelos, .ep-lluvia { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.ep-vuelos span { position: absolute; left: 0; transform: translateX(-700px); animation: epCruza var(--t) linear infinite both; } .ep-vuelos svg { display: block; overflow: visible; }
+@keyframes epCruza { 0% { transform: translate(-700px, 0) rotate(-3deg); } 25% { transform: translate(calc(25vw - 300px), 26px) rotate(3deg); } 50% { transform: translate(50vw, 0) rotate(-3deg); } 75% { transform: translate(80vw, 24px) rotate(3deg); } 100% { transform: translate(115vw, 0) rotate(-3deg); } }
+.ep-lluvia i { position: absolute; top: -50px; font-style: normal; animation: epCae 9s linear infinite; } @keyframes epCae { to { transform: translateY(calc(100vh + 90px)) rotate(300deg); } }
+.ep-fiestas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.ep-fiestas button { display: block; width: 100%; padding: 0 0 10px; overflow: hidden; text-align: left; font: inherit; color: var(--texto); background: var(--blanco); border: 3px solid var(--linea); border-radius: 18px; box-shadow: 4px 5px 0 var(--linea); cursor: pointer; } .ep-fiestas button:hover { transform: translateY(-3px); }
+.ep-fiestas svg { display: block; width: 100%; height: 96px; border-bottom: 3px solid var(--linea); margin-bottom: 8px; } .ep-fiestas b { display: block; padding: 0 12px; font-family: var(--titulo); } .ep-fiestas small { display: block; padding: 0 12px; font-weight: 700; } .ep-fiestas [class^="ep-"] { animation: none; }
+@media (max-width: 600px) { .ep-tira { margin-bottom: 12px; border-radius: 16px; } .ep-ver { font-size: .74rem; right: 6px; bottom: 5px; padding: 1px 9px; } }
+@media (prefers-reduced-motion: reduce) { .ep-tira *, .ep-escena * { animation: none !important; } }
+@media print { .ep-tira, .ep-escena { display: none !important; } }

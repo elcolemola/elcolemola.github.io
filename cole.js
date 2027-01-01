@@ -123,7 +123,7 @@ const asignatura = (s) => COLE.asignaturas.find((a) => a.slug === s);
 // Lo pendiente de revisar solo lo ven el profe principal y quien lo subió
 const yo = () => Nube.quien();
 const esJefe = () => Nube.esJefe();
-const visible = (m) => ((!m.pendiente || !revisar()) && !apartado(m)) || esJefe() || (yo() && m.autor === yo().id);
+const visible = (m) => ((!m.pendiente || !revisar()) && !apartado(m) && (Nube.isAdmin() || navidadAbierta() || !deNavidad(m))) || esJefe() || (yo() && m.autor === yo().id);
 // Robot revisor (.github/workflows/revisor.yml): mira si lo que se sube es educativo y lo apunta en revision.json.
 // «no» = apartado (no se ve hasta que el profe principal decida); «duda» = se ve, pero se le avisa a él.
 let REVISION = { items: {} };
@@ -453,7 +453,7 @@ function pintarBarraProfe() {
       ${pend ? `<a class="boton peque aviso-revisar" href="#/ajustes">🔔 ${pend} por revisar</a>` : ''}
       <a class="boton peque" href="#/profe">🧰 Zona del profe</a>
       <a class="boton peque" href="#/clase">🏅 Pegatinas</a>
-      <button class="boton peque" type="button" data-escenas>🎬 Escenas</button>
+      <a class="boton peque" href="#/fiestas">🎄 Navidad y fiestas</a>
       <a class="boton peque" href="#/sala">🗄️ Sala</a>
       ${esJefe() ? '<a class="boton peque" href="#/ajustes">⚙️ Ajustes</a>' : ''}
       <button class="boton peque" id="cambiar-pw" type="button">🔑 Contraseña</button>
@@ -2121,7 +2121,13 @@ function pintarPagina([cs, as], forzar) {
   else if (cs === 'libreta' && !as) paginaLibreta();
   else if (cs === 'retos') paginaRetos(as);
   else if (cs === 'clase') paginaClase(as);
-  else if (cs === 'deseos' && hayBuzon()) paginaDeseos(as);
+  else if (cs === 'fiestas' && !as && Nube.isAdmin()) paginaFiestas();
+  else if (cs === 'deseos' && typeof paginaDeseos !== 'undefined' && (hayBuzon() || Nube.isAdmin())) paginaDeseos(as);
+  else if (cs === 'deseos' && Nube.isAdmin()) { // fuera de Navidad, las cartas siguen ahí para los profes
+    const aqui = location.hash;
+    $app.innerHTML = '<p class="pista">⏳ Abriendo el buzón…</p>';
+    cargarNavidad().then(() => { if (location.hash === aqui) { if (typeof paginaDeseos !== 'undefined') paginaDeseos(as); else toast('No se ha podido abrir el buzón. Revisa la conexión y recarga la página.', true); } });
+  }
   else if (cs === 'deseos') { marco({ titulo: 'El buzón de los deseos', color: '#e03131' }); migas([['El buzón de los deseos']]); $app.innerHTML = '<div class="vacio"><span>📪</span><p>El buzón de los deseos se abre el 1 de diciembre y se cierra el 7 de enero.</p></div>'; }
   else if (cs === 'repaso' && repasos().some((r) => r.id === as)) paginaRepaso(repasos().find((r) => r.id === as));
   else if (a) paginaAsignatura(c, a);
@@ -2188,6 +2194,7 @@ async function repararWeb(error) {
   }
   ruta();
   if (typeof nvEscenaDelDia !== 'undefined' && !location.hash.startsWith('#/ver')) nvEscenaDelDia();
+  if (typeof epEscenaDelDia !== 'undefined' && !location.hash.startsWith('#/ver')) epEscenaDelDia();
   if (typeof nvCartaBuho !== 'undefined') nvCartaBuho({ forzar: /[?&]carta\b/.test(location.search) });
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const habia = !!navigator.serviceWorker.controller;
